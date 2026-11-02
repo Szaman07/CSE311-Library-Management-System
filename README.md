@@ -23,9 +23,10 @@ CSE311 (Database Systems, NSU), Group 5: a university library management system.
 
 ## First time setup
 
-1. **Get the code:**
+1. **Get the code** into XAMPP's `htdocs` folder (the instructor asked for the project to be there):
 
    ```bash
+   cd /c/xampp/htdocs
    git clone https://github.com/Szaman07/CSE311-Library-Management-System.git
    cd CSE311-Library-Management-System
    ```
