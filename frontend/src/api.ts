@@ -23,12 +23,26 @@ export type Book = {
   authors: string | null
   total_copies: number
   available_copies: number
+  shelf_barcodes: string | null
 }
 
 export type ProfileChanges = { phone?: string | null; password?: string }
 
 export const SESSION_EXPIRED_EVENT = 'library:session-expired'
 export const getToken = () => localStorage.getItem('token')
+
+// Runs `reload` when the person comes back to this page (switches back to its window or
+// tab), so a change made by the other role shows up without pressing F5.
+// Returns the cleanup for useEffect.
+export function onReturnToPage(reload: () => void) {
+  const whenVisible = () => { if (document.visibilityState === 'visible') reload() }
+  window.addEventListener('focus', reload)
+  document.addEventListener('visibilitychange', whenVisible)
+  return () => {
+    window.removeEventListener('focus', reload)
+    document.removeEventListener('visibilitychange', whenVisible)
+  }
+}
 
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'The request failed. Please try again.'

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { getBooks, type Book } from './api'
+import { getBooks, onReturnToPage, type Book } from './api'
 
-function BookRow({ book }: { book: Book }) {
+function BookRow({ book, librarian }: { book: Book; librarian: boolean }) {
   const onShelf = book.available_copies > 0
   return <li className="catalogue-row">
     <div className="record-title"><h2>{book.title}</h2><p>{book.authors || 'Author unlisted'}</p></div>
@@ -9,11 +9,12 @@ function BookRow({ book }: { book: Book }) {
     <div className="availability">
       <span className={onShelf ? 'in-stock' : ''}>{onShelf ? 'On shelf' : 'Unavailable'}</span>
       <small>{book.available_copies} of {book.total_copies} available</small>
+      {librarian && book.shelf_barcodes && <small>Copies on shelf: {book.shelf_barcodes}</small>}
     </div>
   </li>
 }
 
-export function Catalogue() {
+export function Catalogue({ librarian }: { librarian: boolean }) {
   const [books, setBooks] = useState<Book[] | null>(null)
   const [query, setQuery] = useState('')
   const [genre, setGenre] = useState('')
@@ -28,6 +29,9 @@ export function Catalogue() {
     return () => { current = false }
   }, [retry])
 
+  // Copy counts change when the desk issues or returns a book in another window.
+  useEffect(() => onReturnToPage(() => setRetry(value => value + 1)), [])
+
   const search = query.trim().toLowerCase()
   const collection = books ?? []
   const genres = new Set<string>()
@@ -40,6 +44,7 @@ export function Catalogue() {
     const names = [book.title, book.title_banglish, book.authors]
     return names.some(name => name?.toLowerCase().includes(search))
   })
+  const filtered = search || genre || availableOnly
 
   function clearFilters() {
     setQuery('')
@@ -67,9 +72,11 @@ export function Catalogue() {
     {error && <div className="form-error" role="alert">{error} <button onClick={retryLoading}>Retry</button></div>}
     {!error && books === null && <p role="status">Loading catalogue…</p>}
     {books !== null && <>
-      <p className="result-count" role="status">{results.length} {results.length === 1 ? 'title' : 'titles'} {search || genre || availableOnly ? 'match your filters' : 'listed'}</p>
+      <p className="result-count" role="status">
+        {results.length} {results.length === 1 ? 'title' : 'titles'} {filtered ? (results.length === 1 ? 'matches your filters' : 'match your filters') : 'listed'}
+      </p>
       {results.length > 0 && <ul className="records">
-        {results.map(book => <BookRow key={book.book_id} book={book} />)}
+        {results.map(book => <BookRow key={book.book_id} book={book} librarian={librarian} />)}
       </ul>}
       {results.length === 0 && <div className="empty">
         <h2>{books.length ? 'No matching titles' : 'The catalogue is empty'}</h2>

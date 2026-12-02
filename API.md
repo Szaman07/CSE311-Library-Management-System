@@ -111,8 +111,10 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 `GET /api/books` (already built)
 ```json
 [ { "book_id": 8, "title": "The Hobbit", "title_banglish": null, "published_year": 1937,
-    "genre": "Fantasy", "authors": "J. R. R. Tolkien", "total_copies": 2, "available_copies": 0 } ]
+    "genre": "Fantasy", "authors": "J. R. R. Tolkien", "total_copies": 2, "available_copies": 0, "shelf_barcodes": null } ]
 ```
+
+`shelf_barcodes` lists the barcodes of the copies on the shelf, such as `"C0031, C0032"`, or `null` when none is available. The librarian’s catalogue shows it so the desk knows which copy to issue.
 
 `GET /api/isbn/9780547928227` (Open Library has no description; the librarian types one)
 ```json

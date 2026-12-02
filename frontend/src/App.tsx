@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
-import { getProfile, getToken, logOut, SESSION_EXPIRED_EVENT, type Profile } from './api'
+import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
 import { Catalogue } from './Catalogue'
 import { Fines } from './Fines'
 import { Loans } from './Loans'
@@ -63,6 +63,9 @@ export default function App() {
     return () => { current = false }
   }, [token, retry])
 
+  // My account follows changes made in another window, such as a new card after a fine payment.
+  useEffect(() => onReturnToPage(() => setRetry(value => value + 1)), [])
+
   async function signOut() {
     setSigningOut(true)
     setError('')
@@ -107,7 +110,7 @@ export default function App() {
   } else if (page === 'fines') {
     content = <Fines librarian={librarian} />
   } else {
-    content = <Catalogue />
+    content = <Catalogue librarian={librarian} />
   }
 
   return (

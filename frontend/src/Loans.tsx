@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, errorMessage } from './api'
+import { api, errorMessage, onReturnToPage } from './api'
 
 type Loan = {
   loan_id: number
@@ -26,10 +26,13 @@ export function Loans({ librarian }: { librarian: boolean }) {
     let current = true
     const query = filter === 'all' ? '' : `?status=${filter}`
     api<Loan[]>(`/api/loans${query}`)
-      .then(loans => { if (current) setRows(loans) })
+      .then(loans => { if (current) { setRows(loans); setListError('') } })
       .catch((error: Error) => { if (current) setListError(error.message) })
     return () => { current = false }
   }, [filter, revision])
+
+  // Reload quietly when you come back to this page, so the other role's changes appear.
+  useEffect(() => onReturnToPage(() => setRevision(value => value + 1)), [])
 
   function refresh() {
     setRows(null)

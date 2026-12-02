@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, errorMessage, type Account } from './api'
+import { api, errorMessage, onReturnToPage, type Account } from './api'
 
 export function PendingRegistrations() {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
@@ -15,6 +15,9 @@ export function PendingRegistrations() {
       .catch((cause: Error) => { if (current) setError(cause.message) })
     return () => { current = false }
   }, [revision])
+
+  // A student who just registered in another window appears when you come back here.
+  useEffect(() => onReturnToPage(() => setRevision(value => value + 1)), [])
 
   function refresh() {
     setAccounts(null)
