@@ -79,7 +79,7 @@ CREATE TABLE hold (
   book_id     INT UNSIGNED NOT NULL,
   account_id  INT UNSIGNED NOT NULL,
   placed_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  -- ready = a returned copy is set aside for this member.
+  -- Returning a copy marks all waiting holds on the title ready. The next issue updates them.
   status      ENUM('waiting', 'ready', 'fulfilled', 'cancelled') NOT NULL DEFAULT 'waiting',
 
   FOREIGN KEY (book_id)    REFERENCES book (book_id)               ON DELETE CASCADE,

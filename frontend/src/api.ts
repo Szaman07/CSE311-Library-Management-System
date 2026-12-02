@@ -1,38 +1,96 @@
-// Calls the backend and returns the JSON answer.
-// Throws an Error with the backend's message if the request is refused.
-export async function api(path: string, method = 'GET', body?: unknown) {
-  // The token from logging in, if there is one (see logIn below).
-  const token = localStorage.getItem('token')
+export type Account = {
+  account_id: number
+  name: string
+  email: string
+  role: 'student' | 'librarian'
+  status: 'pending' | 'active' | 'suspended' | 'deactivated'
+  student_no: string | null
+  phone: string | null
+}
 
-  const res = await fetch(path, {
-    method,
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+export type Profile = Account & {
+  card: { card_no: string; expires_on: string } | null
+  open_loans: number
+  borrowing_blocked: 0 | 1
+}
 
-  if (res.status === 204) {
-    return null
+export type Book = {
+  book_id: number
+  title: string
+  title_banglish: string | null
+  published_year: number | null
+  genre: string | null
+  authors: string | null
+  total_copies: number
+  available_copies: number
+}
+
+export type ProfileChanges = { phone?: string | null; password?: string }
+
+export const SESSION_EXPIRED_EVENT = 'library:session-expired'
+export const getToken = () => localStorage.getItem('token')
+
+export function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'The request failed. Please try again.'
+}
+
+export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const isPublic = path === '/api/auth/login' || path === '/api/auth/register'
+  const token = isPublic ? null : getToken()
+  const headers = new Headers({ Accept: 'application/json' })
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+
+  let res: Response
+  try {
+    res = await fetch(path, { method, headers, body: JSON.stringify(body) })
+  } catch {
+    throw new Error('Could not reach the library. Check your connection and try again.')
   }
+
+  // A response for an old login must not end a newer session in another tab.
+  if (res.status === 401 && !isPublic && getToken() === token) {
+    localStorage.removeItem('token')
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    throw new Error('Your session ended. Sign in again.')
+  }
+  if (res.status === 204) return null as T
+  if (res.status >= 500) throw new Error('The library service is unavailable. Try again shortly.')
+
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    throw new Error(data?.message ?? `Request failed (${res.status})`)
+    const validation = Object.values(data?.errors ?? {}).flat().filter(Boolean).join(' ')
+    throw new Error(validation || data?.message || `Request failed (${res.status}).`)
   }
-  return data
+  if (data === null) throw new Error('The library service returned an unreadable response.')
+  return data as T
 }
 
-// Logs in, keeps the token for the next requests, and returns the account.
 export async function logIn(email: string, password: string) {
-  const { token, account } = await api('/api/auth/login', 'POST', { email, password })
-  localStorage.setItem('token', token)
-  return account
+  const result = await api<{ token: string; account: Account }>('/api/auth/login', 'POST', { email, password })
+  localStorage.setItem('token', result.token)
+  return result.account
 }
 
-// Logs out and forgets the token.
 export async function logOut() {
+  const token = getToken()
   await api('/api/auth/logout', 'POST')
-  localStorage.removeItem('token')
+  if (getToken() === token) localStorage.removeItem('token')
+}
+
+export const getProfile = () => api<Profile>('/api/me')
+export const getBooks = () => api<Book[]>('/api/books')
+
+export function registerStudent(fields: {
+  name: string
+  email: string
+  student_no: string
+  password: string
+  phone?: string
+}) {
+  return api<Account>('/api/auth/register', 'POST', fields)
+}
+
+export function updateProfile(changes: ProfileChanges) {
+  return api<Account>('/api/me', 'PATCH', changes)
 }

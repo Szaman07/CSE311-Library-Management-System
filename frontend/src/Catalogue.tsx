@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react'
+import { getBooks, type Book } from './api'
+
+function BookRow({ book }: { book: Book }) {
+  const onShelf = book.available_copies > 0
+  return <li className="catalogue-row">
+    <div className="record-title"><h2>{book.title}</h2><p>{book.authors || 'Author unlisted'}</p></div>
+    <div className="record-meta">{[book.genre, book.published_year].filter(Boolean).join(' · ')}</div>
+    <div className="availability">
+      <span className={onShelf ? 'in-stock' : ''}>{onShelf ? 'On shelf' : 'Unavailable'}</span>
+      <small>{book.available_copies} of {book.total_copies} available</small>
+    </div>
+  </li>
+}
+
+export function Catalogue() {
+  const [books, setBooks] = useState<Book[] | null>(null)
+  const [query, setQuery] = useState('')
+  const [genre, setGenre] = useState('')
+  const [availableOnly, setAvailableOnly] = useState(false)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+
+  useEffect(() => {
+    let current = true
+    getBooks().then(rows => { if (current) setBooks(rows) })
+      .catch((cause: Error) => { if (current) setError(cause.message) })
+    return () => { current = false }
+  }, [retry])
+
+  const search = query.trim().toLowerCase()
+  const collection = books ?? []
+  const genres = new Set<string>()
+  for (const book of collection) {
+    if (book.genre) genres.add(book.genre)
+  }
+  const results = collection.filter(book => {
+    if (availableOnly && book.available_copies <= 0) return false
+    if (genre && book.genre !== genre) return false
+    const names = [book.title, book.title_banglish, book.authors]
+    return names.some(name => name?.toLowerCase().includes(search))
+  })
+
+  function clearFilters() {
+    setQuery('')
+    setGenre('')
+    setAvailableOnly(false)
+  }
+
+  function retryLoading() {
+    setError('')
+    setRetry(value => value + 1)
+  }
+
+  return <section>
+    <div className="page-heading"><h1>Library catalogue</h1>{books && <span>{books.length} titles in the collection</span>}</div>
+    <div className="catalogue-controls">
+      <label className="form-field">Title or author<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the catalogue" /></label>
+      <label className="form-field">Genre
+        <select value={genre} onChange={e => setGenre(e.target.value)}>
+          <option value="">All genres</option>
+          {[...genres].sort().map(name => <option key={name}>{name}</option>)}
+        </select>
+      </label>
+      <label className="check"><input type="checkbox" checked={availableOnly} onChange={e => setAvailableOnly(e.target.checked)} /> On shelf only</label>
+    </div>
+    {error && <div className="form-error" role="alert">{error} <button onClick={retryLoading}>Retry</button></div>}
+    {!error && books === null && <p role="status">Loading catalogue…</p>}
+    {books !== null && <>
+      <p className="result-count" role="status">{results.length} {results.length === 1 ? 'title' : 'titles'} {search || genre || availableOnly ? 'match your filters' : 'listed'}</p>
+      {results.length > 0 && <ul className="records">
+        {results.map(book => <BookRow key={book.book_id} book={book} />)}
+      </ul>}
+      {results.length === 0 && <div className="empty">
+        <h2>{books.length ? 'No matching titles' : 'The catalogue is empty'}</h2>
+        {books.length > 0 && <button onClick={clearFilters}>Clear filters</button>}
+      </div>}
+    </>}
+  </section>
+}

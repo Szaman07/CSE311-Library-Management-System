@@ -20,7 +20,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string'],
         ]);
 
         // Hash::check compares the password with the stored bcrypt hash.
@@ -34,10 +34,8 @@ class AuthController extends Controller
             abort(403, 'This account is '.$account->status.'.');
         }
 
-        DB::connection('lib_members')->update(
-            'UPDATE account SET last_login_at = NOW() WHERE account_id = ?',
-            [$account->account_id]
-        );
+        $account->last_login_at = DB::raw('NOW()');
+        $account->save();
 
         // A new token for this login. Laravel stores only a hash of it.
         $token = $account->createToken('login')->plainTextToken;
@@ -65,22 +63,16 @@ class AuthController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
         ]);
 
-        $db = DB::connection('lib_members');
-        $db->insert(
-            'INSERT INTO account (name, email, password_hash, student_no, phone)
-             VALUES (?, ?, ?, ?, ?)',
-            [
-                $data['name'],
-                $data['email'],
-                Hash::make($data['password']),   // never store the password itself
-                $data['student_no'],
-                $data['phone'] ?? null,
-            ]
-        );
+        $account = new Account;
+        $account->name = $data['name'];
+        $account->email = $data['email'];
+        $account->student_no = $data['student_no'];
+        $account->phone = $data['phone'] ?? null;
+        $account->password_hash = Hash::make($data['password']);
+        $account->save();
 
-        $account = Account::find($db->getPdo()->lastInsertId());
-
-        return response()->json($account, 201);
+        // Read the role and status that MariaDB assigned to the new student.
+        return response()->json($account->refresh(), 201);
     }
 
     /**
@@ -101,27 +93,19 @@ class AuthController extends Controller
     {
         $me = $request->user();
 
-        $card = DB::connection('lib_members')->selectOne(
-            "SELECT card_no, expires_on FROM library_card
-             WHERE account_id = ? AND status = 'active'",
-            [$me->account_id]
-        );
-
+        $card = DB::connection('lib_members')->table('library_card')
+            ->where('account_id', $me->account_id)->where('status', 'active')
+            ->first(['card_no', 'expires_on']);
         $catalog = DB::connection('lib_catalog');
-        $openLoans = $catalog->selectOne(
-            'SELECT COUNT(*) AS n FROM loan WHERE account_id = ? AND returned_at IS NULL',
-            [$me->account_id]
-        )->n;
-        $blocking = $catalog->selectOne(
-            'SELECT COUNT(*) AS n FROM loan_fine_status
-             WHERE account_id = ? AND blocks_borrowing = 1',
-            [$me->account_id]
-        )->n;
+        $openLoans = $catalog->table('loan')->where('account_id', $me->account_id)
+            ->whereNull('returned_at')->count();
+        $blocked = $catalog->table('loan_fine_status')->where('account_id', $me->account_id)
+            ->where('blocks_borrowing', 1)->exists();
 
         return response()->json($me->toArray() + [
             'card' => $card,
             'open_loans' => $openLoans,
-            'borrowing_blocked' => $blocking > 0 ? 1 : 0,
+            'borrowing_blocked' => $blocked ? 1 : 0,
         ]);
     }
 
@@ -137,23 +121,16 @@ class AuthController extends Controller
         ]);
 
         $me = $request->user();
-        $db = DB::connection('lib_members');
-
-        if (array_key_exists('phone', $data)) {
-            $db->update(
-                'UPDATE account SET phone = ? WHERE account_id = ?',
-                [$data['phone'], $me->account_id]
-            );
-        }
-        if (isset($data['password'])) {
-            $db->update(
-                'UPDATE account SET password_hash = ? WHERE account_id = ?',
-                [Hash::make($data['password']), $me->account_id]
-            );
-
-            // A new password signs out every other device: their tokens are deleted.
-            $me->tokens()->where('id', '!=', $me->currentAccessToken()->id)->delete();
-        }
+        DB::connection('lib_members')->transaction(function () use ($me, $data) {
+            if (array_key_exists('phone', $data)) {
+                $me->phone = $data['phone'];
+            }
+            if (isset($data['password'])) {
+                $me->password_hash = Hash::make($data['password']);
+                $me->tokens()->where('id', '!=', $me->currentAccessToken()->id)->delete();
+            }
+            $me->save();
+        });
 
         return response()->json($me->refresh());
     }

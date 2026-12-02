@@ -1,64 +1,138 @@
 import { useEffect, useState } from 'react'
+import { AuthView, ProfileView } from './AccountViews'
+import { getProfile, getToken, logOut, SESSION_EXPIRED_EVENT, type Profile } from './api'
+import { Catalogue } from './Catalogue'
+import { Fines } from './Fines'
+import { Loans } from './Loans'
+import { PendingRegistrations } from './PendingRegistrations'
 
-// One row of GET /api/books (see backend/app/Http/Controllers/BookController.php).
-type Book = {
-  book_id: number
-  title: string
-  title_banglish: string | null
-  published_year: number | null
-  genre: string | null
-  authors: string | null
-  total_copies: number
-  available_copies: number
+function activePage() {
+  const hash = window.location.hash.slice(1)
+  return hash === 'account' || hash === 'loans' || hash === 'fines' ? hash : 'catalogue'
 }
 
-function App() {
-  const [books, setBooks] = useState<Book[]>([])
-  const [error, setError] = useState<string | null>(null)
-
-  // Load the books once, when the page first appears.
-  useEffect(() => {
-    fetch('/api/books')
-      .then((res) => {
-        if (!res.ok) throw new Error(`Server answered ${res.status}`)
-        return res.json()
-      })
-      .then(setBooks)
-      .catch((err: Error) => setError(err.message))
-  }, [])
-
+function ReaderGuide() {
   return (
-    <main className="mx-auto max-w-6xl p-6">
-      <h1 className="mb-1 text-3xl font-bold">Library catalogue</h1>
-      <p className="mb-6 text-gray-500">{books.length} books</p>
-
-      {error && (
-        <p className="rounded bg-red-100 p-3 text-red-700">
-          Could not load books: {error}. Is the backend running?
-        </p>
-      )}
-
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {books.map((book) => (
-          <li key={book.book_id} className="rounded-lg border border-gray-200 p-4 shadow-sm">
-            <h2 className="font-semibold">{book.title}</h2>
-            <p className="text-sm text-gray-600">{book.authors}</p>
-            <p className="mt-2 text-xs text-gray-500">
-              {book.genre}
-              {book.published_year && ` · ${book.published_year}`}
-            </p>
-            <p
-              className={`mt-3 text-sm font-medium ${
-                book.available_copies > 0 ? 'text-green-700' : 'text-red-700'
-              }`}
-            >
-              {book.available_copies} of {book.total_copies} available
-            </p>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <aside className="reading-slip" aria-label="Library borrowing guide">
+      <div className="slip-heading"><span>North South University</span><span>Library desk</span></div>
+      <h2>Borrowing<br />guide</h2>
+      <dl className="slip-facts">
+        <div><dt>Standard loan</dt><dd>14 days</dd></div>
+        <div><dt>Borrowing limit</dt><dd>3 books</dd></div>
+      </dl>
+      <p>Find a title in the catalogue, then take your chosen copy to the library desk.</p>
+    </aside>
   )
 }
 
-export default App
+export default function App() {
+  const [token, setToken] = useState(getToken)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [page, setPage] = useState(activePage)
+  const [retry, setRetry] = useState(0)
+  const [error, setError] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+
+  useEffect(() => {
+    function syncSession(message = '') {
+      setToken(getToken())
+      setProfile(null)
+      setError(message)
+    }
+    function syncStorage(event: StorageEvent) {
+      if (event.key === 'token' || event.key === null) syncSession()
+    }
+    const navigate = () => setPage(activePage())
+    const expired = () => syncSession('Your session ended. Sign in again.')
+    window.addEventListener('hashchange', navigate)
+    window.addEventListener('storage', syncStorage)
+    window.addEventListener(SESSION_EXPIRED_EVENT, expired)
+    return () => {
+      window.removeEventListener('hashchange', navigate)
+      window.removeEventListener('storage', syncStorage)
+      window.removeEventListener(SESSION_EXPIRED_EVENT, expired)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!token) return
+    let current = true
+    getProfile()
+      .then(data => { if (current) setProfile(data) })
+      .catch((cause: Error) => { if (current && getToken() === token) setError(cause.message) })
+    return () => { current = false }
+  }, [token, retry])
+
+  async function signOut() {
+    setSigningOut(true)
+    setError('')
+    try {
+      await logOut()
+      if (getToken()) return
+      setToken(null)
+      setProfile(null)
+      window.location.hash = 'catalogue'
+    } catch (cause) {
+      if (getToken()) setError(cause instanceof Error ? cause.message : 'Sign-out failed. Try again.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
+  function signedIn() {
+    setError('')
+    setToken(getToken())
+  }
+
+  function retryProfile() {
+    setError('')
+    setRetry(value => value + 1)
+  }
+
+  const librarian = profile?.role === 'librarian'
+  let content
+  if (!token) {
+    content = <div className="welcome"><AuthView onSignedIn={signedIn} /><ReaderGuide /></div>
+  } else if (!profile) {
+    content = <section aria-live="polite">
+      {error ? <button onClick={retryProfile}>Retry loading account</button> : <p>Opening your account…</p>}
+    </section>
+  } else if (page === 'account') {
+    content = <>
+      <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
+      {librarian && <PendingRegistrations />}
+    </>
+  } else if (page === 'loans') {
+    content = <Loans librarian={librarian} />
+  } else if (page === 'fines') {
+    content = <Fines librarian={librarian} />
+  } else {
+    content = <Catalogue />
+  }
+
+  return (
+    <>
+      <header className="masthead">
+        <div className="wrap masthead-inner">
+          <a className="brand" href="#catalogue" aria-label="University Library catalogue">
+            <span className="book-mark" aria-hidden="true"><i /><i /><i /></span>
+            <span><small>North South University</small><strong>University Library</strong></span>
+          </a>
+          {token && <button className="signout" disabled={signingOut} onClick={signOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>}
+        </div>
+      </header>
+      {profile && <nav className="navigation" aria-label="Library">
+        <div className="wrap nav-inner">
+          <a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}>Catalogue</a>
+          <a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}>{librarian ? 'Circulation' : 'My loans'}</a>
+          <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
+          <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
+        </div>
+      </nav>}
+      <main className="wrap main-content">
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {content}
+      </main>
+    </>
+  )
+}

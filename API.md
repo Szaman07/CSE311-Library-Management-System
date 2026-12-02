@@ -177,16 +177,27 @@ Placing a hold returns `409` if a copy is on the shelf (borrow it instead) or if
 | `GET /api/fines?status=unpaid` | both | Reads the `loan_fine_status` view. Students see their own; librarians see all. `status=unpaid|paid|blocking` |
 | `POST /api/fines` | librarian | Records a payment: `{ "loan_id": 4 }` |
 
-The page never sends an amount. The server reads the amount from `loan_fine_status` (100, 200 or 300 Tk) and saves it, with the librarian as `received_by`. Paying a loan that is already paid returns `409`.
+The page never sends an amount. The server reads the amount from `loan_fine_status` (100, 200 or 300 Tk) and saves it, with the librarian as `received_by`. Paying a loan that is already paid returns `409`; a loan with no fine returns `404`.
+
+Paying a fine for a loan 31 or more days overdue also **reissues the card**, in the same transaction as the payment: the student's active card becomes `replaced` and a new active card is issued (`LIB-0005` → `LIB-0005-2`, valid for one year), once the student has no other blocking fine. A 100 or 200 Tk payment only records the payment.
 
 `GET /api/fines` returns a list of rows like this:
 
 ```json
-{ "loan_id": 4, "account_id": 5, "name": "Sadia Islam", "days_overdue": 40,
-  "fine_amount": 300, "is_paid": 0, "blocks_borrowing": 1 }
+{ "loan_id": 4, "account_id": 5, "name": "Sadia Islam", "student_no": "2211000045",
+  "title": "The Hobbit", "barcode": "C0014", "due_date": "2026-10-23", "returned_at": null,
+  "days_overdue": 40, "fine_amount": 300, "is_paid": 0, "blocks_borrowing": 1 }
 ```
 
-`POST /api/fines` returns `201` with the loan's row from the view, now with `"is_paid": 1` and `"blocks_borrowing": 0`.
+`POST /api/fines` returns `201` with the loan's row from the view, now with `"is_paid": 1` and `"blocks_borrowing": 0`, plus the card change:
+
+```json
+{ "loan_id": 4, "fine_amount": 300, "is_paid": 1, "blocks_borrowing": 0,
+  "replaced_card": "LIB-0005",
+  "new_card": { "card_no": "LIB-0005-2", "issued_on": "2026-12-02", "expires_on": "2027-12-02" } }
+```
+
+For a payment that does not clear a block, `replaced_card` and `new_card` are `null`.
 
 ## 7. Smart Discovery (later)
 

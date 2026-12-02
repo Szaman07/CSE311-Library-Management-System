@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:ship": "tsc -b && vite build --outDir ../backend/public/library --base=/library/ --emptyOutDir",
     "lint": "oxlint",
     "preview": "vite preview"
   },
