@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
 import { Catalogue } from './Catalogue'
+import { Loans } from './Loans'
 import { PendingRegistrations } from './PendingRegistrations'
 
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'account' ? hash : 'catalogue'
+  return hash === 'account' || hash === 'loans' ? hash : 'catalogue'
 }
 
 function ReaderGuide() {
@@ -107,6 +108,8 @@ export default function App() {
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
       {librarian && <PendingRegistrations />}
     </>
+  } else if (page === 'loans') {
+    content = <Loans librarian={librarian} />
   } else {
     content = <Catalogue librarian={librarian} />
   }
@@ -125,6 +128,7 @@ export default function App() {
       {profile && <nav className="navigation" aria-label="Library">
         <div className="wrap nav-inner">
           <a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}>Catalogue</a>
+          <a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}>{librarian ? 'Circulation' : 'My loans'}</a>
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
         </div>
       </nav>}

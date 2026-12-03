@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CopyController;
 use App\Http\Controllers\GenreController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,4 +48,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/genres', [GenreController::class, 'index']);
     Route::post('/genres', [GenreController::class, 'store']);
     Route::patch('/genres/{id}', [GenreController::class, 'update']);
+
+    // Loans
+    Route::get('/loans', [LoanController::class, 'index']);
+    Route::post('/loans', [LoanController::class, 'store']);
+    Route::patch('/loans/{id}/return', [LoanController::class, 'markReturned']);
+    Route::patch('/loans/{id}/renewal', [LoanController::class, 'requestRenewal']);
+    Route::patch('/loans/{id}/renewal/verdict', [LoanController::class, 'renewalVerdict']);
 });
