@@ -44,6 +44,19 @@ export function onReturnToPage(reload: () => void) {
   }
 }
 
+// Where the Laravel app starts: one folder above this page, because the built pages sit
+// in <app>/library/. Working it out from the page's own address lets the same pages run
+//   with START-LIBRARY.cmd:  http://127.0.0.1:8000/library/index.html  -> http://127.0.0.1:8000/
+//   in XAMPP's htdocs:       http://localhost/<folder>/backend/public/library/index.html
+//                                                     -> http://localhost/<folder>/backend/public/
+//   with npm run dev:        http://localhost:5173/  -> http://localhost:5173/ (Vite passes /api on)
+const appAddress = new URL('..', window.location.href)
+
+// '/api/books' becomes '<app>/api/books'.
+function addressOf(path: string) {
+  return new URL(path.slice(1), appAddress).href
+}
+
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'The request failed. Please try again.'
 }
@@ -57,7 +70,7 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
 
   let res: Response
   try {
-    res = await fetch(path, { method, headers, body: JSON.stringify(body) })
+    res = await fetch(addressOf(path), { method, headers, body: JSON.stringify(body) })
   } catch {
     throw new Error('Could not reach the library. Check your connection and try again.')
   }

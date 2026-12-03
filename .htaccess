@@ -1,0 +1,11 @@
+# Used only when this folder sits in XAMPP's htdocs and Apache serves it:
+# open http://localhost/<this folder>/ (START-LIBRARY.cmd does not need this file).
+#
+# Apache may show just two things from this folder:
+#   index.php        sends the browser on to backend/public/start.php
+#   backend/public/  the library itself (Laravel's own .htaccess takes over there)
+# Everything else is refused, for example backend/.env, which holds the database password.
+RewriteEngine On
+RewriteRule ^(index\.php)?$ - [L]
+RewriteRule ^backend/public/ - [L]
+RewriteRule ^ - [F]

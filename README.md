@@ -11,6 +11,16 @@ You need only XAMPP (PHP 8.2 and MariaDB). The ZIP already contains the PHP depe
 3. Open **http://127.0.0.1:8000/library/index.html**. Sign in as `librarian@northsouth.edu` or `rahim@northsouth.edu`, password `password`.
 4. Before each rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET` to get the original sample data back.
 
+## Or run it in XAMPP's Apache from htdocs (no launcher)
+
+The same folder also works as an ordinary XAMPP website, without `START-LIBRARY.cmd`:
+
+1. Put the extracted folder (or your clone) in `C:\xampp\htdocs`, for example `C:\xampp\htdocs\library`.
+2. In the XAMPP Control Panel, press **Start** next to **Apache** and **MySQL**.
+3. Open **http://localhost/library/** (your folder's name in place of `library`). The first visit creates `backend/.env` and the two databases with the sample data, then opens the library. Later visits open it straight away.
+
+The browser can only reach `backend/public`; the `.htaccess` file in the project folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` and reload the page. A source checkout needs `composer install` and the built pages first (steps 4 and 5 below, then `npm run build:ship` in `frontend`).
+
 The rest of this file is for developing from source.
 
 ## Folders

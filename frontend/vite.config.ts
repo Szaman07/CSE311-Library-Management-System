@@ -4,6 +4,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Built pages point at their files relative to themselves (./assets/...), so they work
+  // in any folder: http://127.0.0.1:8000/library/ or inside XAMPP's htdocs.
   base: './',
   plugins: [react(), tailwindcss()],
   server: {
