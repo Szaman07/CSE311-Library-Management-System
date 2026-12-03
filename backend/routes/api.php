@@ -4,7 +4,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CopyController;
+use App\Http\Controllers\FineController;
 use App\Http\Controllers\GenreController;
+use App\Http\Controllers\HoldController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
@@ -55,4 +57,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/loans/{id}/return', [LoanController::class, 'markReturned']);
     Route::patch('/loans/{id}/renewal', [LoanController::class, 'requestRenewal']);
     Route::patch('/loans/{id}/renewal/verdict', [LoanController::class, 'renewalVerdict']);
+
+    // Holds and fines
+    Route::get('/holds', [HoldController::class, 'index']);
+    Route::post('/holds', [HoldController::class, 'store']);
+    Route::patch('/holds/{id}', [HoldController::class, 'update']);
+    Route::get('/fines', [FineController::class, 'index']);
+    Route::post('/fines', [FineController::class, 'store']);
 });

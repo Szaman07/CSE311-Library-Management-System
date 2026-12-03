@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
 import { Catalogue } from './Catalogue'
+import { Fines } from './Fines'
 import { Loans } from './Loans'
 import { PendingRegistrations } from './PendingRegistrations'
 
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'account' || hash === 'loans' ? hash : 'catalogue'
+  return hash === 'account' || hash === 'loans' || hash === 'fines' ? hash : 'catalogue'
 }
 
 function ReaderGuide() {
@@ -110,6 +111,8 @@ export default function App() {
     </>
   } else if (page === 'loans') {
     content = <Loans librarian={librarian} />
+  } else if (page === 'fines') {
+    content = <Fines librarian={librarian} />
   } else {
     content = <Catalogue librarian={librarian} />
   }
@@ -129,6 +132,7 @@ export default function App() {
         <div className="wrap nav-inner">
           <a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}>Catalogue</a>
           <a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}>{librarian ? 'Circulation' : 'My loans'}</a>
+          <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
         </div>
       </nav>}
