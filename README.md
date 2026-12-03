@@ -1,5 +1,7 @@
 # Library Management System · fallback, XAMPP edition
 
+> **Branch `feature/members-cards`.** This branch holds the shared base (sign-in, My account, the three databases with the sample data, the page shell) plus members and cards only: `MemberController.php`, the Members and cards routes and `PendingRegistrations.tsx`. `main` has every feature; this branch was merged into it.
+
 CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 41 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
 
 ## Run it (only XAMPP needed)

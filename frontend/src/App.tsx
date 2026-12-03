@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
+import { PendingRegistrations } from './PendingRegistrations'
 
 function activePage() {
   return 'account'
@@ -91,6 +92,7 @@ export default function App() {
     setRetry(value => value + 1)
   }
 
+  const librarian = profile?.role === 'librarian'
   let content
   if (!token) {
     content = <div className="welcome"><AuthView onSignedIn={signedIn} /><ReaderGuide /></div>
@@ -101,6 +103,7 @@ export default function App() {
   } else if (page === 'account') {
     content = <>
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
+      {librarian && <PendingRegistrations />}
     </>
   }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
 
 // Every route here is served under /api, e.g. GET /api/books.
@@ -18,4 +19,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me', [AuthController::class, 'updateMe']);
+
+    // Members and cards
+    Route::get('/accounts', [MemberController::class, 'index']);
+    Route::get('/accounts/{id}', [MemberController::class, 'show']);
+    Route::patch('/accounts/{id}', [MemberController::class, 'update']);
+    Route::post('/accounts/{id}/cards', [MemberController::class, 'issueCard']);
+    Route::patch('/me/card', [MemberController::class, 'reportLost']);
+    Route::get('/cards', [MemberController::class, 'lostCards']);
 });
