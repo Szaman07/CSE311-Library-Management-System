@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react'
 import {
-  getGenreSuggestions, getRecommendations, getSimilarBooks, refreshSearchIndex,
+  getGenreSuggestions, getRecommendations, getSimilarBooks,
   type FoundBook, type GenreSuggestion,
 } from './api'
+import { Cover } from './BookDetails'
 
-// Smart Discovery screens used by the catalogue.
+// Smart Discovery screens used by the catalogue and the book window.
 
-// A row of book titles. Clicking one searches the catalogue for it.
-function TitleList({ books, onPick }: { books: FoundBook[]; onPick: (title: string) => void }) {
-  return <ul className="title-list">
+// A short row of covers. Clicking one opens that book's window.
+function CoverRow({ books, onOpen }: { books: FoundBook[]; onOpen: (bookId: number) => void }) {
+  return <ul className="shelf-row">
     {books.map(book => <li key={book.book_id}>
-      <button type="button" className="button-link" onClick={() => onPick(book.title ?? '')}>{book.title}</button>
+      <button type="button" className="book-tile" onClick={() => onOpen(book.book_id)}>
+        <Cover bookId={book.book_id} title={book.title ?? ''} authors={null} genreId={null} />
+        <strong>{book.title}</strong>
+      </button>
     </li>)}
   </ul>
 }
 
 // "Recommended for you" (students): books on the shelf like the ones they borrowed.
-export function Recommendations({ onPick }: { onPick: (title: string) => void }) {
+export function Recommendations({ onOpen }: { onOpen: (bookId: number) => void }) {
   const [books, setBooks] = useState<FoundBook[]>([])
   const [basedOn, setBasedOn] = useState('')
 
@@ -43,16 +47,16 @@ export function Recommendations({ onPick }: { onPick: (title: string) => void })
   return <section className="discovery-panel" aria-label="Recommended for you">
     <h2>Recommended for you</h2>
     <p className="result-count">{explanation}</p>
-    <TitleList books={books} onPick={onPick} />
+    <CoverRow books={books} onOpen={onOpen} />
   </section>
 }
 
-// The panel under a catalogue row: books about similar things.
-// Librarians also see which genres fit the book best, to check its genre.
-export function SimilarBooks({ bookId, librarian, onPick }: {
+// In a book's window: books about similar things.
+// Librarians also see which sections fit the book best, to check its section.
+export function SimilarBooks({ bookId, librarian, onOpen }: {
   bookId: number
   librarian: boolean
-  onPick: (title: string) => void
+  onOpen: (bookId: number) => void
 }) {
   const [books, setBooks] = useState<FoundBook[] | null>(null)
   const [genres, setGenres] = useState<GenreSuggestion[]>([])
@@ -66,7 +70,7 @@ export function SimilarBooks({ bookId, librarian, onPick }: {
     if (librarian) {
       getGenreSuggestions(bookId)
         .then(rows => { if (current) setGenres(rows) })
-        .catch(() => { /* the genre check is extra: skip it if it fails */ })
+        .catch(() => { /* the section check is extra: skip it if it fails */ })
     }
     return () => { current = false }
   }, [bookId, librarian])
@@ -74,38 +78,12 @@ export function SimilarBooks({ bookId, librarian, onPick }: {
   const genreNames = genres.map(genre => genre.name).join(', ')
 
   return <div className="similar-panel">
+    {genreNames && <p className="result-count">Sections that fit this book best: {genreNames}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {!error && books === null && <p role="status">Finding similar books…</p>}
-    {books && <>
+    {books && books.length > 0 && <>
       <h3>Similar books</h3>
-      <TitleList books={books} onPick={onPick} />
+      <CoverRow books={books} onOpen={onOpen} />
     </>}
-    {genreNames && <p className="result-count">Genres that fit this book best: {genreNames}</p>}
-  </div>
-}
-
-// Librarians: rebuild the search index after adding or editing books.
-export function RefreshIndexButton() {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-
-  async function refresh() {
-    setBusy(true)
-    setMessage('')
-    try {
-      const answer = await refreshSearchIndex()
-      setMessage(`Search index rebuilt for ${answer.indexed_books} books.`)
-    } catch {
-      setMessage('Could not rebuild the search index. Check that Ollama is running, then try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return <div className="refresh-index">
-    <button type="button" className="button-link" disabled={busy} onClick={refresh}>
-      {busy ? 'Rebuilding the search index…' : 'Rebuild search index'}
-    </button>
-    {message && <p className="result-count" role="status">{message}</p>}
   </div>
 }

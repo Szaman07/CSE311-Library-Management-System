@@ -3,7 +3,7 @@ import { errorMessage, logIn, registerStudent, updateProfile, type Account, type
 
 export function AuthView({ onSignedIn }: { onSignedIn: () => void }) {
   const [registering, setRegistering] = useState(false)
-  const [email, setEmail] = useState('')
+  const [login, setLogin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -27,14 +27,14 @@ export function AuthView({ onSignedIn }: { onSignedIn: () => void }) {
         await registerStudent({
           name: String(data.get('name')).trim(),
           student_no: String(data.get('student_no')).trim(),
-          email: email.trim(),
+          email: String(data.get('email')).trim(),
           password,
           phone: String(data.get('phone')).trim() || undefined,
         })
         setRegistering(false)
-        setNotice('Registration received. You can sign in after a librarian approves your account.')
+        setNotice('Registration received. You can sign in with your student ID after a librarian approves your account.')
       } else {
-        await logIn(email.trim(), password)
+        await logIn(login.trim(), password)
         onSignedIn()
       }
     } catch (error) {
@@ -56,14 +56,23 @@ export function AuthView({ onSignedIn }: { onSignedIn: () => void }) {
           <label className="form-field">Full name
             <input name="name" type="text" autoComplete="name" required maxLength={100} />
           </label>
-          <label className="form-field">Student number
-            <input name="student_no" type="text" required maxLength={20} />
+          <label className="form-field">Student ID
+            <span className="id-field">
+              <input name="student_no" type="text" inputMode="numeric" required maxLength={7}
+                pattern="2[1-6][1-3][0-9]{4}" title="7 digits: 2, then 1 to 6, then 1 to 3, then four more" />
+              <span>642</span>
+            </span>
+            <small>The first 7 digits of your NSU ID, e.g. 2211042. Every ID ends in 642, so that part is filled in.</small>
+          </label>
+          <label className="form-field">Email address
+            <input name="email" type="email" autoComplete="email" required maxLength={150} />
           </label>
         </>}
-        <label className="form-field">Email address
-          <input name="email" type="email" autoComplete="username" value={email}
-            onChange={event => setEmail(event.target.value)} required maxLength={150} />
-        </label>
+        {!registering && <label className="form-field">Student ID or email
+          <input name="login" type="text" autoComplete="username" value={login}
+            onChange={event => setLogin(event.target.value)} required maxLength={150} />
+          <small>Students: the first 7 digits of your student ID. Librarians: your email.</small>
+        </label>}
         {registering && <label className="form-field">Phone (optional)
           <input name="phone" type="tel" autoComplete="tel" maxLength={20} />
         </label>}

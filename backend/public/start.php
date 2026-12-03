@@ -45,7 +45,8 @@ if (! $mysql) {
 $ready = mysqli_query($mysql, 'SELECT 1 FROM lib_members.personal_access_tokens LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_members.fine LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0')
-    && mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0');
+    && mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0')
+    && mysqli_query($mysql, 'SELECT position FROM lib_catalog.genre LIMIT 0');   // the section order
 
 if (! $ready) {
     // Only some of it is there? Stop without changing anything.

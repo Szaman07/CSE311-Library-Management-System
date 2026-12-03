@@ -1,47 +1,42 @@
 import { useEffect, useState } from 'react'
 import {
-  getBooks, getDiscoveryStatus, onReturnToPage, searchBooks,
-  type Book, type DiscoveryStatus, type SearchMode,
+  getBooks, getDiscoveryStatus, getSections, onReturnToPage, searchBooks,
+  type Book, type DiscoveryStatus, type SearchMode, type Section,
 } from './api'
-import { Recommendations, RefreshIndexButton, SimilarBooks } from './Discovery'
+import { BookDetails, Cover } from './BookDetails'
+import { Recommendations } from './Discovery'
+import { ArrangeSections } from './Sections'
+
+// How many books a shelf shows before its "See all" button.
+const SHELF_SIZE = 10
 
 // What Smart Discovery answered for one search. bookIds is null if the search failed.
 type SearchAnswer = { words: string; mode: SearchMode; bookIds: number[] | null; note: string }
 
-function BookRow({ book, librarian, discovery, onPick }: {
-  book: Book
-  librarian: boolean
-  discovery: boolean
-  onPick: (title: string) => void
-}) {
-  const [showSimilar, setShowSimilar] = useState(false)
+// One book on a shelf or in the results: its cover, title, authors and whether a copy is in.
+// Clicking it opens the book's window.
+function BookTile({ book, onOpen }: { book: Book; onOpen: (bookId: number) => void }) {
   const onShelf = book.available_copies > 0
-  return <li className="catalogue-row">
-    <div className="record-title">
-      <h2>{book.title}</h2>
-      <p>{book.authors || 'Author unlisted'}</p>
-      {discovery && <button type="button" className="button-link similar-toggle" aria-expanded={showSimilar}
-        onClick={() => setShowSimilar(!showSimilar)}>
-        {showSimilar ? 'Hide similar books' : 'Similar books'}
-      </button>}
-    </div>
-    <div className="record-meta">{[book.genre, book.published_year].filter(Boolean).join(' · ')}</div>
-    <div className="availability">
-      <span className={onShelf ? 'in-stock' : ''}>{onShelf ? 'On shelf' : 'Unavailable'}</span>
-      <small>{book.available_copies} of {book.total_copies} available</small>
-      {librarian && book.shelf_barcodes && <small>Copies on shelf: {book.shelf_barcodes}</small>}
-    </div>
-    {showSimilar && <SimilarBooks bookId={book.book_id} librarian={librarian} onPick={onPick} />}
+  return <li>
+    <button type="button" className="book-tile" onClick={() => onOpen(book.book_id)}>
+      <Cover bookId={book.book_id} title={book.title} authors={book.authors} genreId={book.genre_id} />
+      <strong>{book.title}</strong>
+      <small>{book.authors || 'Author unlisted'}</small>
+      <small className={onShelf ? 'in-stock' : 'all-out'}>{onShelf ? 'On shelf' : 'All copies out'}</small>
+    </button>
   </li>
 }
 
 export function Catalogue({ librarian }: { librarian: boolean }) {
   const [books, setBooks] = useState<Book[] | null>(null)
+  const [sections, setSections] = useState<Section[]>([])
   const [query, setQuery] = useState('')
-  const [genre, setGenre] = useState('')
+  const [sectionId, setSectionId] = useState('')   // '' means every section
   const [availableOnly, setAvailableOnly] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [openBookId, setOpenBookId] = useState<number | null>(null)
+  const [arranging, setArranging] = useState(false)
 
   // Smart Discovery. discovery stays null when it is not available (no lib_discovery).
   const [discovery, setDiscovery] = useState<DiscoveryStatus | null>(null)
@@ -51,7 +46,12 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
 
   useEffect(() => {
     let current = true
-    getBooks().then(rows => { if (current) setBooks(rows) })
+    Promise.all([getBooks(), getSections()])
+      .then(([rows, shelves]) => {
+        if (!current) return
+        setBooks(rows)
+        setSections(shelves)
+      })
       .catch((cause: Error) => { if (current) setError(cause.message) })
     return () => { current = false }
   }, [retry])
@@ -63,14 +63,15 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     return stop
   }, [])
 
-  // Ask once whether Smart Discovery is available. If not, the page works as before.
+  // Ask whether Smart Discovery is available. If not, the page works without it.
+  // Asking also lets the server index any book that is new or changed.
   useEffect(() => {
     let current = true
     getDiscoveryStatus()
       .then(status => { if (current) setDiscovery(status) })
       .catch(() => { if (current) setDiscovery(null) })
     return () => { current = false }
-  }, [])
+  }, [retry])
 
   // With Smart Discovery, the server ranks the books for the search words.
   // It waits until typing pauses for 0.3 seconds, so it does not search on every key.
@@ -103,9 +104,11 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
 
   const typed = query.trim()
   const collection = books ?? []
-  const genres = new Set<string>()
+
+  // How many books each section holds: genre_id -> count.
+  const counts = new Map<number, number>()
   for (const book of collection) {
-    if (book.genre) genres.add(book.genre)
+    if (book.genre_id !== null) counts.set(book.genre_id, (counts.get(book.genre_id) ?? 0) + 1)
   }
 
   // Use the server's answer only if it belongs to what is typed now.
@@ -134,21 +137,18 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     })
   }
 
-  // The genre and "on shelf" filters work with either kind of search.
+  // The section and "on shelf" filters work with either kind of search.
   const results = found.filter(book => {
     if (availableOnly && book.available_copies <= 0) return false
-    if (genre && book.genre !== genre) return false
+    if (sectionId && book.genre_id !== Number(sectionId)) return false
     return true
   })
-  const filtered = typed || genre || availableOnly
+  const filtered = typed || sectionId || availableOnly
 
-  // Words for the count, e.g. "30 titles listed" or "1 title matches your filters".
+  // Words for the count, e.g. "1 title matches your filters".
   const noun = results.length === 1 ? 'title' : 'titles'
-  let countText = `${results.length} ${noun} listed`
-  if (filtered) {
-    const verb = results.length === 1 ? 'matches' : 'match'
-    countText = `${results.length} ${noun} ${verb} your filters`
-  }
+  const verb = results.length === 1 ? 'matches' : 'match'
+  const countText = `${results.length} ${noun} ${verb} your filters`
 
   let searchLabel = 'Title or author'
   if (discovery && mode === 'meaning') searchLabel = 'What is the book about?'
@@ -157,30 +157,41 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   if (discovery && mode === 'smart') placeholder = 'Title, author, or even a misspelling'
   if (discovery && mode === 'meaning') placeholder = 'Describe the book, e.g. a boy adrift with a tiger'
 
-  // Clicking a suggested title searches for it.
-  function pickTitle(title: string) {
-    setQuery(title)
-    setMode('smart')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  // With nothing typed or chosen, the catalogue shows one shelf per section, in the librarians' order.
+  // Books without a section go on a last shelf of their own.
+  const shelves = sections.map(section => ({
+    id: String(section.genre_id),
+    name: section.name,
+    books: collection.filter(book => book.genre_id === section.genre_id),
+  }))
+  const unsorted = collection.filter(book => book.genre_id === null)
+  if (unsorted.length > 0) shelves.push({ id: '', name: 'Not in a section', books: unsorted })
+
+  function reload() {
+    setRetry(value => value + 1)
   }
 
   function clearFilters() {
     setQuery('')
-    setGenre('')
+    setSectionId('')
     setAvailableOnly(false)
   }
 
   function retryLoading() {
     setError('')
-    setRetry(value => value + 1)
+    reload()
   }
 
   return <section>
     <div className="page-heading">
       <h1>Library catalogue</h1>
-      {books && <span>{books.length} titles in the collection</span>}
+      {books && <span>{books.length} titles in {sections.length} sections</span>}
+      {librarian && <button type="button" className="button-link" onClick={() => setArranging(!arranging)}>
+        {arranging ? 'Close the section list' : 'Arrange sections'}
+      </button>}
     </div>
-    {discovery && !librarian && <Recommendations onPick={pickTitle} />}
+    {arranging && <ArrangeSections sections={sections} counts={counts} onChanged={reload} />}
+    {discovery && !librarian && !filtered && <Recommendations onOpen={setOpenBookId} />}
     <div className={discovery ? 'catalogue-controls with-discovery' : 'catalogue-controls'}>
       <label className="form-field">{searchLabel}<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={placeholder} /></label>
       {discovery && <label className="form-field">Search by
@@ -189,10 +200,10 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
           <option value="meaning" disabled={!discovery.meaning_online}>Meaning</option>
         </select>
       </label>}
-      <label className="form-field">Genre
-        <select value={genre} onChange={e => setGenre(e.target.value)}>
-          <option value="">All genres</option>
-          {[...genres].sort().map(name => <option key={name}>{name}</option>)}
+      <label className="form-field">Section
+        <select value={sectionId} onChange={e => setSectionId(e.target.value)}>
+          <option value="">All sections</option>
+          {sections.map(section => <option key={section.genre_id} value={section.genre_id}>{section.name}</option>)}
         </select>
       </label>
       <label className="check"><input type="checkbox" checked={availableOnly} onChange={e => setAvailableOnly(e.target.checked)} /> On shelf only</label>
@@ -200,21 +211,38 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     {discovery && !discovery.meaning_online && <p className="result-count">
       Search by meaning is offline because Ollama is not running. Smart search still finds titles, authors and misspellings.
     </p>}
-    {discovery && librarian && <RefreshIndexButton />}
     {error && <div className="form-error" role="alert">{error} <button onClick={retryLoading}>Retry</button></div>}
     {!error && books === null && <p role="status">Loading catalogue…</p>}
-    {books !== null && searching && <p className="result-count" role="status">Searching…</p>}
-    {books !== null && !searching && <>
-      <p className="result-count" role="status">{countText}</p>
+    {books !== null && !filtered && <div className="shelves">
+      {shelves.map(shelf => <section className="shelf" key={shelf.name} aria-label={shelf.name}>
+        <div className="shelf-heading">
+          <h2>{shelf.name}</h2>
+          {shelf.id && shelf.books.length > SHELF_SIZE && <button type="button" className="button-link" onClick={() => setSectionId(shelf.id)}>
+            See all {shelf.books.length}
+          </button>}
+        </div>
+        {shelf.books.length === 0 && <p className="result-count">No books in this section yet.</p>}
+        <ul className="shelf-row">
+          {shelf.books.slice(0, SHELF_SIZE).map(book => <BookTile key={book.book_id} book={book} onOpen={setOpenBookId} />)}
+        </ul>
+      </section>)}
+    </div>}
+    {books !== null && filtered && searching && <p className="result-count" role="status">Searching…</p>}
+    {books !== null && filtered && !searching && <>
+      <p className="result-count" role="status">
+        {countText} · <button type="button" className="button-link" onClick={clearFilters}>Back to all sections</button>
+      </p>
       {searchNote && <p className="result-count">{searchNote}</p>}
-      {results.length > 0 && <ul className="records">
-        {results.map(book => <BookRow key={book.book_id} book={book} librarian={librarian}
-          discovery={discovery !== null} onPick={pickTitle} />)}
+      {results.length > 0 && <ul className="book-grid">
+        {results.map(book => <BookTile key={book.book_id} book={book} onOpen={setOpenBookId} />)}
       </ul>}
       {results.length === 0 && <div className="empty">
-        <h2>{books.length ? 'No matching titles' : 'The catalogue is empty'}</h2>
-        {books.length > 0 && <button onClick={clearFilters}>Clear filters</button>}
+        <h2>No matching titles</h2>
+        <button onClick={clearFilters}>Clear filters</button>
       </div>}
     </>}
+    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={sections}
+      discovery={discovery !== null} onOpen={setOpenBookId}
+      onClose={() => setOpenBookId(null)} onChanged={reload} />}
   </section>
 }

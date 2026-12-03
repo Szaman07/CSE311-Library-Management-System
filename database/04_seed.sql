@@ -12,16 +12,16 @@ USE lib_members;
 
 INSERT INTO account (account_id, name, email, password_hash, role, status, student_no, phone) VALUES
   (1,  'Nusrat Jahan',     'librarian@northsouth.edu', '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'librarian', 'active',  NULL,         '01710000001'),
-  (2,  'Rahim Ahmed',      'rahim@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000042', '01710000002'),
-  (3,  'Fatima Khan',      'fatima@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000043', '01710000003'),
-  (4,  'Tanvir Hasan',     'tanvir@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000044', '01710000004'),
-  (5,  'Sadia Islam',      'sadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000045', '01710000005'),
-  (6,  'Arif Chowdhury',   'arif@northsouth.edu',      '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000046', '01710000006'),
-  (7,  'Nadia Rahman',     'nadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000047', '01710000007'),
-  (8,  'Imran Hossain',    'imran@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000048', '01710000008'),
-  (9,  'Maliha Akter',     'maliha@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000049', '01710000009'),
+  (2,  'Rahim Ahmed',      'rahim@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211042642', '01710000002'),
+  (3,  'Fatima Khan',      'fatima@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211043642', '01710000003'),
+  (4,  'Tanvir Hasan',     'tanvir@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211044642', '01710000004'),
+  (5,  'Sadia Islam',      'sadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211045642', '01710000005'),
+  (6,  'Arif Chowdhury',   'arif@northsouth.edu',      '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211046642', '01710000006'),
+  (7,  'Nadia Rahman',     'nadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211047642', '01710000007'),
+  (8,  'Imran Hossain',    'imran@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211048642', '01710000008'),
+  (9,  'Maliha Akter',     'maliha@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211049642', '01710000009'),
   -- Registered but not yet approved: shows the librarian's approval queue.
-  (10, 'Shafin Karim',     'shafin@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'pending', '2211000050', '01710000010');
+  (10, 'Shafin Karim',     'shafin@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'pending', '2211050642', '01710000010');
 
 INSERT INTO library_card (card_no, account_id, issued_on, expires_on) VALUES
   ('LIB-0002', 2, CURDATE() - INTERVAL 200 DAY, CURDATE() + INTERVAL 165 DAY),
@@ -217,6 +217,9 @@ INSERT INTO genre (genre_id, name) VALUES
   (13, 'Children''s Books'), (14, 'Biography and Memoir'), (15, 'Self-Help'),
   (16, 'Comics and Manga'), (17, 'Drama'), (18, 'Poetry'), (19, 'Business and Economics'),
   (20, 'Psychology'), (21, 'Mathematics'), (22, 'Art and Design');
+
+-- The catalogue shows one section per genre in this order. Librarians can change it.
+UPDATE genre SET position = genre_id;
 
 INSERT INTO author (author_id, name) VALUES
   (35, 'Amor Towles'), (36, 'Vikram Seth'), (37, 'Ian McEwan'), (38, 'Cormac McCarthy'),

@@ -19,6 +19,7 @@ export type Book = {
   title: string
   title_banglish: string | null
   published_year: number | null
+  genre_id: number | null
   genre: string | null
   authors: string | null
   total_copies: number
@@ -92,8 +93,9 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
   return data as T
 }
 
-export async function logIn(email: string, password: string) {
-  const result = await api<{ token: string; account: Account }>('/api/auth/login', 'POST', { email, password })
+// login is a student ID (the first 7 digits are enough) or a librarian's email.
+export async function logIn(login: string, password: string) {
+  const result = await api<{ token: string; account: Account }>('/api/auth/login', 'POST', { login, password })
   localStorage.setItem('token', result.token)
   return result.account
 }
@@ -106,6 +108,36 @@ export async function logOut() {
 
 export const getProfile = () => api<Profile>('/api/me')
 export const getBooks = () => api<Book[]>('/api/books')
+
+// ---- Catalogue: sections (genres) and one book's details ----
+
+export type Section = { genre_id: number; name: string; position: number }
+
+export type BookDetails = {
+  book_id: number
+  isbn: string
+  title: string
+  title_banglish: string | null
+  publisher: string | null
+  published_year: number | null
+  description: string | null
+  genre_id: number | null
+  genre: string | null
+  authors: { author_id: number; name: string }[]
+  copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
+  expected_back: string | null
+  holds: number
+}
+
+export const getSections = () => api<Section[]>('/api/genres')
+export const getBook = (bookId: number) => api<BookDetails>(`/api/books/${bookId}`)
+export const moveBook = (bookId: number, genreId: number) => api<BookDetails>(`/api/books/${bookId}`, 'PATCH', { genre_id: genreId })
+export const addSection = (name: string) => api<Section>('/api/genres', 'POST', { name })
+export const renameSection = (genreId: number, name: string) => api<Section>(`/api/genres/${genreId}`, 'PATCH', { name })
+export const moveSection = (genreId: number, move: 'up' | 'down') => api<Section>(`/api/genres/${genreId}`, 'PATCH', { move })
+
+// The cover picture of a book: backend/public/covers/<book_id>.jpg, next to the built pages.
+export const coverAddress = (bookId: number) => new URL(`covers/${bookId}.jpg`, appAddress).href
 
 export function registerStudent(fields: {
   name: string
@@ -123,7 +155,7 @@ export function updateProfile(changes: ProfileChanges) {
 
 // ---- Smart Discovery ----
 // These read lib_discovery. If it is missing, they fail and the catalogue simply
-// hides the Smart Discovery parts.
+// hides the Smart Discovery parts. New and changed books are indexed by the server itself.
 
 export type DiscoveryStatus = { indexed_books: number; meaning_online: boolean }
 export type SearchMode = 'smart' | 'meaning'
@@ -134,7 +166,6 @@ export const getDiscoveryStatus = () => api<DiscoveryStatus>('/api/discovery/sta
 export const getSimilarBooks = (bookId: number) => api<FoundBook[]>(`/api/books/${bookId}/similar`)
 export const getGenreSuggestions = (bookId: number) => api<GenreSuggestion[]>(`/api/books/${bookId}/genre-suggestions`)
 export const getRecommendations = () => api<{ based_on: string; results: FoundBook[] }>('/api/recommendations')
-export const refreshSearchIndex = () => api<{ indexed_books: number }>('/api/discovery/refresh', 'POST')
 
 export function searchBooks(words: string, mode: SearchMode) {
   const query = new URLSearchParams({ q: words, mode })
