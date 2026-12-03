@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\BookController;
+use App\Http\Controllers\CopyController;
+use App\Http\Controllers\GenreController;
 use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,4 +31,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/accounts/{id}/cards', [MemberController::class, 'issueCard']);
     Route::patch('/me/card', [MemberController::class, 'reportLost']);
     Route::get('/cards', [MemberController::class, 'lostCards']);
+
+    // Catalogue
+    Route::get('/books', [BookController::class, 'index']);
+    Route::get('/books/{id}', [BookController::class, 'show']);
+    Route::post('/books', [BookController::class, 'store']);
+    Route::patch('/books/{id}', [BookController::class, 'update']);
+    Route::delete('/books/{id}', [BookController::class, 'destroy']);
+    Route::get('/isbn/{isbn}', [BookController::class, 'lookupIsbn']);
+    Route::post('/books/{id}/copies', [CopyController::class, 'store']);
+    Route::patch('/copies/{id}', [CopyController::class, 'update']);
+    Route::get('/authors', [AuthorController::class, 'index']);
+    Route::post('/authors', [AuthorController::class, 'store']);
+    Route::patch('/authors/{id}', [AuthorController::class, 'update']);
+    Route::get('/genres', [GenreController::class, 'index']);
+    Route::post('/genres', [GenreController::class, 'store']);
+    Route::patch('/genres/{id}', [GenreController::class, 'update']);
 });
