@@ -16,14 +16,14 @@ class Vectors
     public static function ofBooks(?array $bookIds = null): array
     {
         if ($bookIds === null) {
-            $rows = DB::connection('lib_discovery')->select('SELECT book_id, meaning FROM book_index');
+            $rows = DB::connection('lib_discovery')->select('SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL');
         } elseif (count($bookIds) === 0) {
             return [];
         } else {
             // One ? per book id: "?, ?, ?".
             $marks = implode(', ', array_fill(0, count($bookIds), '?'));
             $rows = DB::connection('lib_discovery')->select(
-                "SELECT book_id, meaning FROM book_index WHERE book_id IN ($marks)",
+                "SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL AND book_id IN ($marks)",
                 $bookIds
             );
         }

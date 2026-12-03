@@ -1017,20 +1017,6 @@
             "url": "{{baseUrl}}/api/books/7/genre-suggestions",
             "description": "Who may call it: librarian."
           }
-        },
-        {
-          "name": "Rebuild the search index",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/discovery/refresh",
-            "description": "Who may call it: librarian (needs Ollama)."
-          }
         }
       ]
     }

@@ -3,16 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Services\Ollama;
+use App\Services\SearchIndex;
 use App\Services\Trigrams;
 use App\Services\Vectors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 // Smart Discovery: search by meaning, spelling-tolerant search, read-alikes,
-// recommendations and genre suggestions. Everything reads lib_discovery,
-// which `php artisan library:index` fills. Distances between meanings are worked
+// recommendations and genre suggestions. Everything reads lib_discovery, which
+// SearchIndex keeps up to date (status and search index new and changed books first). Distances between meanings are worked
 // out in PHP (app/Services/Vectors.php), because MariaDB 10.4 has no VECTOR type.
 class DiscoveryController extends Controller
 {
@@ -22,6 +22,9 @@ class DiscoveryController extends Controller
      */
     public function status(): JsonResponse
     {
+        // Books added or edited since the last visit are indexed now.
+        SearchIndex::catchUp();
+
         $indexed = DB::connection('lib_discovery')->selectOne('SELECT COUNT(*) AS n FROM book_index')->n;
 
         return response()->json([
@@ -44,6 +47,9 @@ class DiscoveryController extends Controller
         ]);
         $q = $data['q'];
         $mode = $data['mode'] ?? 'smart';
+
+        // New and changed books first, so they can be found.
+        SearchIndex::catchUp();
 
         // Turn the search words into numbers (waits 5 seconds at most).
         $meaning = Ollama::meaningOf($q);
@@ -213,25 +219,6 @@ class DiscoveryController extends Controller
         });
 
         return response()->json(array_slice($suggestions, 0, 3));
-    }
-
-    /**
-     * POST /api/discovery/refresh (librarians): rebuild the index after adding or editing books.
-     */
-    public function refresh(Request $request): JsonResponse
-    {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can refresh the search index.');
-        }
-
-        $exitCode = Artisan::call('library:index');
-        if ($exitCode !== 0) {
-            abort(503, 'Ollama is not running, so the index could not be rebuilt.');
-        }
-
-        $indexed = DB::connection('lib_discovery')->selectOne('SELECT COUNT(*) AS n FROM book_index')->n;
-
-        return response()->json(['indexed_books' => $indexed]);
     }
 
     // ---- Helpers ---------------------------------------------------------
