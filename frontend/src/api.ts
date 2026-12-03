@@ -141,3 +141,32 @@ export function searchBooks(words: string, mode: SearchMode) {
   const query = new URLSearchParams({ q: words, mode })
   return api<{ meaning_online: boolean; results: FoundBook[] }>(`/api/search?${query}`)
 }
+
+// ---- Members and cards ----
+
+export type Card = { card_no: string; issued_on: string; expires_on: string; status: 'active' | 'lost' | 'replaced' }
+
+export type MemberDetails = Account & {
+  created_at: string
+  last_login_at: string | null
+  cards: Card[]
+  open_loans: { loan_id: number; title: string; due_date: string }[]
+  unpaid_fines: { loan_id: number; days_overdue: number; fine_amount: number; blocks_borrowing: 0 | 1 }[]
+}
+
+export type LostCard = { card_no: string; account_id: number; name: string }
+
+// Librarians: find students by name, email or student ID.
+export function findMembers(words: string) {
+  const query = new URLSearchParams({ q: words, role: 'student' })
+  return api<Account[]>(`/api/accounts?${query}`)
+}
+
+export const getMember = (accountId: number) => api<MemberDetails>(`/api/accounts/${accountId}`)
+export const setMemberStatus = (accountId: number, status: 'active' | 'suspended') =>
+  api<Account>(`/api/accounts/${accountId}`, 'PATCH', { status })
+// A new card; the member's old active card (if any) becomes 'replaced'.
+export const issueCard = (accountId: number) => api<Card>(`/api/accounts/${accountId}/cards`, 'POST')
+export const getLostCards = () => api<LostCard[]>('/api/cards')
+// Students: report my card lost. A librarian then issues a new one.
+export const reportCardLost = () => api<Card>('/api/me/card', 'PATCH', { status: 'lost' })

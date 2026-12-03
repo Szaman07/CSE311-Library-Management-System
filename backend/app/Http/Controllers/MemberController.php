@@ -9,17 +9,34 @@ use Illuminate\Support\Facades\DB;
 
 class MemberController extends Controller
 {
+    /**
+     * GET /api/accounts: members, for librarians.
+     * Filters: ?status=pending, ?role=student, ?q=rahim (name, email or student ID;
+     * the first digits of an ID are enough, e.g. ?q=2211042).
+     */
     public function index(Request $request): JsonResponse
     {
         abort_unless($request->user()->role === 'librarian', 403, 'Only librarians can see members.');
         $filters = $request->validate([
             'status' => ['sometimes', 'string', 'in:pending,active,suspended,deactivated'],
             'role' => ['sometimes', 'string', 'in:student,librarian'],
+            'q' => ['sometimes', 'string', 'max:150'],
         ]);
         $members = Account::query()->select('account_id', 'name', 'email', 'role', 'status',
             'student_no', 'phone', 'last_login_at');
-        foreach ($filters as $field => $value) {
-            $members->where($field, $value);
+        if (isset($filters['status'])) {
+            $members->where('status', $filters['status']);
+        }
+        if (isset($filters['role'])) {
+            $members->where('role', $filters['role']);
+        }
+        if (isset($filters['q'])) {
+            $q = $filters['q'];
+            $members->where(function ($query) use ($q) {
+                $query->where('name', 'like', '%'.$q.'%')
+                    ->orWhere('email', 'like', '%'.$q.'%')
+                    ->orWhere('student_no', 'like', $q.'%');
+            });
         }
 
         return response()->json($members->orderBy('name')->orderBy('account_id')->get());

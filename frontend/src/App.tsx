@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
+import { MyCard } from './Cards'
 import { Catalogue } from './Catalogue'
 import { Fines } from './Fines'
 import { Loans } from './Loans'
-import { PendingRegistrations } from './PendingRegistrations'
+import { Members } from './Members'
 
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'account' || hash === 'loans' || hash === 'fines' ? hash : 'catalogue'
+  return hash === 'account' || hash === 'loans' || hash === 'fines' || hash === 'members' ? hash : 'catalogue'
 }
 
 function ReaderGuide() {
@@ -107,8 +108,10 @@ export default function App() {
   } else if (page === 'account') {
     content = <>
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
-      {librarian && <PendingRegistrations />}
+      {!librarian && <MyCard profile={profile} onChanged={retryProfile} />}
     </>
+  } else if (page === 'members' && librarian) {
+    content = <Members />
   } else if (page === 'loans') {
     content = <Loans librarian={librarian} />
   } else if (page === 'fines') {
@@ -133,6 +136,7 @@ export default function App() {
           <a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}>Catalogue</a>
           <a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}>{librarian ? 'Circulation' : 'My loans'}</a>
           <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
+          {librarian && <a href="#members" aria-current={page === 'members' ? 'page' : undefined}>Members</a>}
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
         </div>
       </nav>}
