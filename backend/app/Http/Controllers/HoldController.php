@@ -16,7 +16,7 @@ class HoldController extends Controller
     {
         $me = $request->user();
 
-        $sql = 'SELECT h.hold_id, h.book_id, b.title, h.account_id, a.name, h.status, h.placed_at
+        $sql = 'SELECT h.hold_id, h.book_id, b.title, h.account_id, a.name, a.student_no, h.status, h.placed_at
                 FROM hold AS h
                 JOIN book AS b ON b.book_id = h.book_id
                 JOIN lib_members.account AS a ON a.account_id = h.account_id

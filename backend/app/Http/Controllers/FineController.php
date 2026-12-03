@@ -11,7 +11,8 @@ class FineController extends Controller
 {
     /**
      * GET /api/fines: students see their own fines, librarians see all.
-     * Filter: ?status=unpaid, ?status=paid or ?status=blocking
+     * Filters: ?status=unpaid, ?status=paid or ?status=blocking;
+     *          librarians also ?student=2211045 (the first digits of a student ID) or a name.
      */
     public function index(Request $request): JsonResponse
     {
@@ -41,6 +42,12 @@ class FineController extends Controller
             $sql .= " AND f.is_paid = 1";
         } elseif ($status === 'blocking') {
             $sql .= " AND f.blocks_borrowing = 1";
+        }
+        // Librarians can look at one student's fines.
+        if ($me->role === 'librarian' && $request->filled('student')) {
+            $who = $request->query('student');
+            $sql .= " AND (a.student_no LIKE CONCAT(?, '%') OR a.name LIKE CONCAT('%', ?, '%'))";
+            array_push($params, $who, $who);
         }
         $sql .= " ORDER BY f.days_overdue DESC";
 

@@ -85,7 +85,10 @@ input::placeholder { color: #637068; }
 .profile-details dd, .record-title { overflow-wrap: anywhere; }
 .issue-panel { background: #eeefe7; border: 1px solid var(--line); padding: clamp(16px, 3vw, 28px); }
 .issue-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-top: 16px; }
-.loan-filters { margin-top: 24px; max-width: 260px; }
+.loan-filters { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, 260px); gap: 16px; }
+/* Holds */
+.place-hold { margin: 16px 0; }
+.place-hold .result-count { margin: 0 0 10px; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   .masthead-inner { min-height: 72px; }

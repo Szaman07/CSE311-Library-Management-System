@@ -108,3 +108,25 @@ export function registerStudent(fields: {
 export function updateProfile(changes: ProfileChanges) {
   return api<Account>('/api/me', 'PATCH', changes)
 }
+
+// ---- Holds: a student asks to be told when a copy of a book comes back ----
+
+export type Hold = {
+  hold_id: number
+  book_id: number
+  title: string
+  account_id: number
+  name: string
+  student_no: string
+  status: 'waiting' | 'ready' | 'fulfilled' | 'cancelled'
+  placed_at: string
+}
+
+// status '' means every hold (students: all of their own).
+export function getHolds(status: string) {
+  if (status === '') return api<Hold[]>('/api/holds')
+  return api<Hold[]>(`/api/holds?status=${status}`)
+}
+
+export const placeHold = (bookId: number) => api<Hold>('/api/holds', 'POST', { book_id: bookId })
+export const cancelHold = (holdId: number) => api<Hold>(`/api/holds/${holdId}`, 'PATCH', { status: 'cancelled' })

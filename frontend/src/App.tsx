@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
 import { Fines } from './Fines'
+import { Holds, ReadyHoldsNotice } from './Holds'
 
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'fines' ? hash : 'account'
+  return hash === 'holds' || hash === 'fines' ? hash : 'account'
 }
 
 function ReaderGuide() {
@@ -105,6 +106,8 @@ export default function App() {
     content = <>
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
     </>
+  } else if (page === 'holds') {
+    content = <Holds librarian={librarian} />
   } else if (page === 'fines') {
     content = <Fines librarian={librarian} />
   }
@@ -122,12 +125,14 @@ export default function App() {
       </header>
       {profile && <nav className="navigation" aria-label="Library">
         <div className="wrap nav-inner">
+          <a href="#holds" aria-current={page === 'holds' ? 'page' : undefined}>{librarian ? 'Holds' : 'My holds'}</a>
           <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
         </div>
       </nav>}
       <main className="wrap main-content">
         {error && <p className="form-error" role="alert">{error}</p>}
+        {profile && !librarian && <ReadyHoldsNotice />}
         {content}
       </main>
     </>
