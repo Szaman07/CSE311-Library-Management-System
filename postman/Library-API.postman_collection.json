@@ -46,7 +46,7 @@
             "description": "Who may call it: anyone. Signs in as Nusrat Jahan (librarian). The answer's token is saved automatically and used by every request.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"librarian@northsouth.edu\",\n  \"password\": \"password\"\n}",
+              "raw": "{\n  \"login\": \"librarian@northsouth.edu\",\n  \"password\": \"password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -85,10 +85,10 @@
               }
             ],
             "url": "{{baseUrl}}/api/auth/login",
-            "description": "Who may call it: anyone. Signs in as Sadia Islam (student, 300 Tk unpaid, borrowing blocked). Other students: rahim@, fatima@, maliha@northsouth.edu.",
+            "description": "Who may call it: anyone. Signs in as Sadia Islam (student, 300 Tk unpaid, borrowing blocked). Students sign in with the first 7 digits of their ID: Rahim 2211042, Fatima 2211043, Maliha 2211049.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"sadia@northsouth.edu\",\n  \"password\": \"password\"\n}",
+              "raw": "{\n  \"login\": \"2211045\",\n  \"password\": \"password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -171,7 +171,7 @@
             "description": "Who may call it: anyone. Creates a student account with status pending.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Student\",\n  \"email\": \"test@northsouth.edu\",\n  \"password\": \"password\",\n  \"student_no\": \"2211000099\",\n  \"phone\": \"01710000099\"\n}",
+              "raw": "{\n  \"name\": \"Test Student\",\n  \"email\": \"test@northsouth.edu\",\n  \"password\": \"password\",\n  \"student_no\": \"2211099\",\n  \"phone\": \"01710000099\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -659,10 +659,10 @@
               }
             ],
             "url": "{{baseUrl}}/api/loans",
-            "description": "Who may call it: librarian. Seed: Maliha (2211000049) has 2 books out, so a third is allowed. Try student_no 2211000045 (Sadia) to see 409.",
+            "description": "Who may call it: librarian. Seed: Maliha (2211049642) has 2 books out, so a third is allowed. Try student_no 2211000045 (Sadia) to see 409.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"copy_barcode\": \"C0001\",\n  \"student_no\": \"2211000049\"\n}",
+              "raw": "{\n  \"copy_barcode\": \"C0001\",\n  \"student_no\": \"2211049\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

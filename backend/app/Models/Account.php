@@ -20,4 +20,16 @@ class Account extends Authenticatable
 
     // Never send the password hash back in JSON.
     protected $hidden = ['password_hash'];
+
+    // Every NSU student ID here ends in 642 (for example 2211042642), so students may type
+    // only the first 7 digits. This adds the 642; a full 10-digit ID is left as it is.
+    public static function fullStudentId(string $typed): string
+    {
+        $typed = trim($typed);
+        if (strlen($typed) === 7) {
+            return $typed.'642';
+        }
+
+        return $typed;
+    }
 }

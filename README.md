@@ -9,7 +9,7 @@ CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 41 AP
 1. Put this folder in `C:\xampp\htdocs`, for example `C:\xampp\htdocs\library`.
 2. In the XAMPP Control Panel, press **Start** next to **Apache** and **MySQL**.
 3. Open **http://localhost/library/** (your folder's name in place of `library`). The first visit creates `backend/.env` and the three databases (`lib_members`, `lib_catalog`, `lib_discovery`) with the sample data, then opens the library. Later visits open it straight away.
-4. Sign in as `librarian@northsouth.edu` or `rahim@northsouth.edu`, password `password`.
+4. Sign in as the librarian with `librarian@northsouth.edu`, or as the student Rahim with his student ID `2211042` (the first 7 digits; every ID ends in 642). The password is `password` for both.
 
 Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then open the address again: the sample data loads afresh.
 
