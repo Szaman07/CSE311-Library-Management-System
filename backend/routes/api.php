@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\LoanController;
 use Illuminate\Support\Facades\Route;
 
 // Every route here is served under /api, e.g. GET /api/books.
@@ -18,4 +19,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me', [AuthController::class, 'updateMe']);
+
+    // Loans
+    Route::get('/loans', [LoanController::class, 'index']);
+    Route::post('/loans', [LoanController::class, 'store']);
+    Route::patch('/loans/{id}/return', [LoanController::class, 'markReturned']);
+    Route::patch('/loans/{id}/renewal', [LoanController::class, 'requestRenewal']);
+    Route::patch('/loans/{id}/renewal/verdict', [LoanController::class, 'renewalVerdict']);
 });
