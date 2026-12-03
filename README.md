@@ -13,7 +13,7 @@ Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then
 
 The browser can only reach `backend/public`; the `.htaccess` file in this folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` (and the four lines at the top of `RESET-LIBRARY-DATA.cmd`) and reload.
 
-**Smart Discovery** (smart and meaning search, similar books, recommendations, genre check, index rebuild) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
+**Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
 
 ## Guide
 

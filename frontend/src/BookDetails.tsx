@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
+import { SimilarBooks } from './Discovery'
 
 // Colours for drawn covers, one per section (picked by genre_id).
 const COVER_COLOURS = ['#143c32', '#6b3e26', '#2e4a7d', '#6a2c4f', '#3d5a2a', '#7a5a12', '#4b3b6b', '#205e5b']
@@ -28,10 +29,13 @@ export function Cover({ bookId, title, authors, genreId, large = false }: {
 }
 
 // The window that opens when you click a book: cover, details and copies.
-export function BookDetails({ bookId, librarian, sections, onClose, onChanged }: {
+// With Smart Discovery (discovery = true) it also shows similar books; onOpen switches to one of them.
+export function BookDetails({ bookId, librarian, sections, discovery, onOpen, onClose, onChanged }: {
   bookId: number
   librarian: boolean
   sections: Section[]
+  discovery: boolean
+  onOpen: (bookId: number) => void
   onClose: () => void
   onChanged: () => void
 }) {
@@ -86,7 +90,8 @@ export function BookDetails({ bookId, librarian, sections, onClose, onChanged }:
         {book.description && <p className="description">{book.description}</p>}
         {!librarian && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
         {librarian && <CopiesTable book={book} />}
-        {librarian && <MoveToSection book={book} sections={sections} onMoved={moved} />}
+        {librarian && <MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} />}
+        {discovery && <SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} />}
       </div>
     </div>
   }

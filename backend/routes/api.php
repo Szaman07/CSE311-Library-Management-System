@@ -72,5 +72,4 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/books/{id}/similar', [DiscoveryController::class, 'similar']);
     Route::get('/recommendations', [DiscoveryController::class, 'recommendations']);
     Route::get('/books/{id}/genre-suggestions', [DiscoveryController::class, 'genreSuggestions']);
-    Route::post('/discovery/refresh', [DiscoveryController::class, 'refresh']);
 });

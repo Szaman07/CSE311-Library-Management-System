@@ -155,7 +155,7 @@ export function updateProfile(changes: ProfileChanges) {
 
 // ---- Smart Discovery ----
 // These read lib_discovery. If it is missing, they fail and the catalogue simply
-// hides the Smart Discovery parts.
+// hides the Smart Discovery parts. New and changed books are indexed by the server itself.
 
 export type DiscoveryStatus = { indexed_books: number; meaning_online: boolean }
 export type SearchMode = 'smart' | 'meaning'
@@ -166,7 +166,6 @@ export const getDiscoveryStatus = () => api<DiscoveryStatus>('/api/discovery/sta
 export const getSimilarBooks = (bookId: number) => api<FoundBook[]>(`/api/books/${bookId}/similar`)
 export const getGenreSuggestions = (bookId: number) => api<GenreSuggestion[]>(`/api/books/${bookId}/genre-suggestions`)
 export const getRecommendations = () => api<{ based_on: string; results: FoundBook[] }>('/api/recommendations')
-export const refreshSearchIndex = () => api<{ indexed_books: number }>('/api/discovery/refresh', 'POST')
 
 export function searchBooks(words: string, mode: SearchMode) {
   const query = new URLSearchParams({ q: words, mode })

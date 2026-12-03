@@ -3,12 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Services\Ollama;
-use App\Services\Trigrams;
+use App\Services\SearchIndex;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 // Run it with: php artisan library:index
-// Run it again after adding or editing books, so search knows about them.
+// Rebuilds the whole index. Not needed after adding or editing a book: the library indexes
+// new and changed books by itself (app/Services/SearchIndex.php).
 class IndexBooks extends Command
 {
     protected $signature = 'library:index {--save-sql : Also write database/06_discovery_index.sql}';
@@ -17,54 +18,17 @@ class IndexBooks extends Command
 
     public function handle(): int
     {
-        // Every book, with its authors and genre as plain text.
-        $books = DB::connection('lib_catalog')->select(
-            "SELECT b.book_id, b.title, b.title_banglish, b.description, g.name AS genre,
-                    (SELECT GROUP_CONCAT(a.name SEPARATOR ', ')
-                       FROM book_author AS ba
-                       JOIN author AS a ON a.author_id = ba.author_id
-                      WHERE ba.book_id = b.book_id) AS authors
-             FROM book AS b
-             LEFT JOIN genre AS g ON g.genre_id = b.genre_id
-             ORDER BY b.book_id"
-        );
-
-        $db = DB::connection('lib_discovery');
+        $books = SearchIndex::books();
 
         foreach ($books as $book) {
-            // The text the model reads: "Life of Pi by Yann Martel. Fiction. After a shipwreck, ..."
-            $text = $book->title.' by '.$book->authors.'. '.$book->genre.'. '.$book->description;
-
             // The first call loads the model, which can take 20 seconds, so wait up to 60.
-            $meaning = Ollama::meaningOf($text, 60);
+            $meaning = Ollama::meaningOf(SearchIndex::textOf($book), 60);
             if ($meaning === null) {
                 $this->error('Ollama did not answer. Start Ollama, run "ollama pull bge-m3", then try again.');
 
                 return self::FAILURE;
             }
-
-            // The words that spelling-tolerant search compares against.
-            $words = $book->title.' '.$book->title_banglish.' '.$book->authors;
-
-            // One transaction per book: its index row and its trigrams change together.
-            $db->transaction(function () use ($db, $book, $meaning, $words) {
-                // Remove the old index row. Its trigrams go too (ON DELETE CASCADE).
-                $db->delete('DELETE FROM book_index WHERE book_id = ?', [$book->book_id]);
-
-                // The 1,024 numbers are stored as JSON text: "[0.12, -0.03, ...]".
-                $db->insert(
-                    'INSERT INTO book_index (book_id, meaning) VALUES (?, ?)',
-                    [$book->book_id, json_encode($meaning)]
-                );
-                $indexId = $db->getPdo()->lastInsertId();
-
-                foreach (Trigrams::of($words) as $piece) {
-                    $db->insert(
-                        'INSERT INTO book_index_trigram (index_id, trigram) VALUES (?, ?)',
-                        [$indexId, $piece]
-                    );
-                }
-            });
+            SearchIndex::save($book, $meaning);
         }
 
         $this->info('Indexed '.count($books).' books.');
@@ -95,9 +59,9 @@ class IndexBooks extends Command
 
         // One INSERT per book for its meaning and one for its trigrams, so the file
         // loads quickly and every statement stays far below MySQL's 1 MB packet limit.
-        $rows = $db->select('SELECT index_id, book_id, meaning FROM book_index ORDER BY index_id');
+        $rows = $db->select('SELECT index_id, book_id, meaning, source_hash FROM book_index ORDER BY index_id');
         foreach ($rows as $row) {
-            $lines[] = "INSERT INTO book_index (index_id, book_id, meaning) VALUES ($row->index_id, $row->book_id, '$row->meaning');";
+            $lines[] = "INSERT INTO book_index (index_id, book_id, meaning, source_hash) VALUES ($row->index_id, $row->book_id, '$row->meaning', '$row->source_hash');";
 
             $pieces = $db->select('SELECT trigram FROM book_index_trigram WHERE index_id = ? ORDER BY trigram', [$row->index_id]);
             $values = [];
