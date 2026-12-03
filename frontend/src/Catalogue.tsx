@@ -29,8 +29,12 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     return () => { current = false }
   }, [retry])
 
-  // Copy counts change when the desk issues or returns a book in another window.
-  useEffect(() => onReturnToPage(() => setRetry(value => value + 1)), [])
+  // Load the catalogue again when you come back to this page, so changes made in the other
+  // window show without pressing F5. React calls stop() when the page closes.
+  useEffect(() => {
+    const stop = onReturnToPage(() => setRetry(value => value + 1))
+    return stop
+  }, [])
 
   const search = query.trim().toLowerCase()
   const collection = books ?? []
@@ -45,6 +49,14 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     return names.some(name => name?.toLowerCase().includes(search))
   })
   const filtered = search || genre || availableOnly
+
+  // Words for the count, e.g. "30 titles listed" or "1 title matches your filters".
+  const noun = results.length === 1 ? 'title' : 'titles'
+  let countText = `${results.length} ${noun} listed`
+  if (filtered) {
+    const verb = results.length === 1 ? 'matches' : 'match'
+    countText = `${results.length} ${noun} ${verb} your filters`
+  }
 
   function clearFilters() {
     setQuery('')
@@ -72,9 +84,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     {error && <div className="form-error" role="alert">{error} <button onClick={retryLoading}>Retry</button></div>}
     {!error && books === null && <p role="status">Loading catalogue…</p>}
     {books !== null && <>
-      <p className="result-count" role="status">
-        {results.length} {results.length === 1 ? 'title' : 'titles'} {filtered ? (results.length === 1 ? 'matches your filters' : 'match your filters') : 'listed'}
-      </p>
+      <p className="result-count" role="status">{countText}</p>
       {results.length > 0 && <ul className="records">
         {results.map(book => <BookRow key={book.book_id} book={book} librarian={librarian} />)}
       </ul>}

@@ -31,8 +31,12 @@ export function Loans({ librarian }: { librarian: boolean }) {
     return () => { current = false }
   }, [filter, revision])
 
-  // Reload quietly when you come back to this page, so the other role's changes appear.
-  useEffect(() => onReturnToPage(() => setRevision(value => value + 1)), [])
+  // Load the loans again when you come back to this page, so changes made in the other
+  // window show without pressing F5. React calls stop() when the page closes.
+  useEffect(() => {
+    const stop = onReturnToPage(() => setRevision(value => value + 1))
+    return stop
+  }, [])
 
   function refresh() {
     setRows(null)

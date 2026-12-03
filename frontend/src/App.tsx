@@ -63,8 +63,12 @@ export default function App() {
     return () => { current = false }
   }, [token, retry])
 
-  // My account follows changes made in another window, such as a new card after a fine payment.
-  useEffect(() => onReturnToPage(() => setRetry(value => value + 1)), [])
+  // Load my account again when you come back to this page, so changes made in the other
+  // window show without pressing F5. React calls stop() when the page closes.
+  useEffect(() => {
+    const stop = onReturnToPage(() => setRetry(value => value + 1))
+    return stop
+  }, [])
 
   async function signOut() {
     setSigningOut(true)

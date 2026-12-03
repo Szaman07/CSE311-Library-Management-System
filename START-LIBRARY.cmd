@@ -1,5 +1,15 @@
 @echo off
 setlocal
+rem Starts the library at http://127.0.0.1:8000/library/index.html
+rem The first time, it also creates the two databases and loads the sample data.
+
+rem ---- Database settings: XAMPP's defaults. Change them only if your MySQL is different,
+rem ---- and put the same values in backend\.env.
+set "DB_HOST=127.0.0.1"
+set "DB_PORT=3306"
+set "DB_USERNAME=root"
+set "DB_PASSWORD="
+
 cd /d "%~dp0backend" || goto failed
 set "LIBRARY_PHP=C:\xampp\php\php.exe"
 if not exist "%LIBRARY_PHP%" set "LIBRARY_PHP=php"
@@ -14,25 +24,19 @@ if not exist .env (
     "%LIBRARY_PHP%" artisan key:generate || goto failed
 )
 
-rem Use the database server named in backend\.env, the same one the app uses.
-set "DB_HOST=127.0.0.1"
-set "DB_PORT=3306"
-set "DB_USERNAME=root"
-set "DB_PASSWORD="
-for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do (
-    if /i "%%a"=="DB_HOST" set "DB_HOST=%%b"
-    if /i "%%a"=="DB_PORT" set "DB_PORT=%%b"
-    if /i "%%a"=="DB_USERNAME" set "DB_USERNAME=%%b"
-    if /i "%%a"=="DB_PASSWORD" set "DB_PASSWORD=%%b"
-)
-rem The client reads the password from MYSQL_PWD, so it never appears on the command line.
+rem How every mysql command below connects. The client reads the password from MYSQL_PWD.
 set "MYSQL_PWD=%DB_PASSWORD%"
 set "MYSQL_ARGS=--protocol=TCP --host=%DB_HOST% --port=%DB_PORT% --user=%DB_USERNAME%"
+
+rem Is MySQL running?
 "%LIBRARY_MYSQL%" %MYSQL_ARGS% -e "SELECT 1" >nul 2>&1 || goto mysql_down
+
+rem RESET-LIBRARY-DATA.cmd starts this file with the word "reset".
 if /i "%~1"=="reset" goto reset_data
 
-rem Ready when the newest tables and the fine view are there.
+rem Are the databases already there? Check for the newest tables and the fine view.
 "%LIBRARY_MYSQL%" %MYSQL_ARGS% -e "SELECT 1 FROM lib_members.personal_access_tokens LIMIT 0; SELECT 1 FROM lib_members.fine LIMIT 0; SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0" >nul 2>&1 && goto database_ready
+rem Only some of them? Stop without changing anything.
 "%LIBRARY_MYSQL%" %MYSQL_ARGS% -e "USE lib_members" >nul 2>&1 && goto database_incomplete
 "%LIBRARY_MYSQL%" %MYSQL_ARGS% -e "USE lib_catalog" >nul 2>&1 && goto database_incomplete
 
