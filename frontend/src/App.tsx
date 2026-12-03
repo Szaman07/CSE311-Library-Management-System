@@ -4,12 +4,13 @@ import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, ty
 import { MyCard } from './Cards'
 import { Catalogue } from './Catalogue'
 import { Fines } from './Fines'
+import { Holds, ReadyHoldsNotice } from './Holds'
 import { Loans } from './Loans'
 import { Members } from './Members'
 
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'account' || hash === 'loans' || hash === 'fines' || hash === 'members' ? hash : 'catalogue'
+  return hash === 'account' || hash === 'loans' || hash === 'holds' || hash === 'fines' || hash === 'members' ? hash : 'catalogue'
 }
 
 function ReaderGuide() {
@@ -114,6 +115,8 @@ export default function App() {
     content = <Members />
   } else if (page === 'loans') {
     content = <Loans librarian={librarian} />
+  } else if (page === 'holds') {
+    content = <Holds librarian={librarian} />
   } else if (page === 'fines') {
     content = <Fines librarian={librarian} />
   } else {
@@ -135,6 +138,7 @@ export default function App() {
         <div className="wrap nav-inner">
           <a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}>Catalogue</a>
           <a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}>{librarian ? 'Circulation' : 'My loans'}</a>
+          <a href="#holds" aria-current={page === 'holds' ? 'page' : undefined}>{librarian ? 'Holds' : 'My holds'}</a>
           <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
           {librarian && <a href="#members" aria-current={page === 'members' ? 'page' : undefined}>Members</a>}
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
@@ -142,6 +146,7 @@ export default function App() {
       </nav>}
       <main className="wrap main-content">
         {error && <p className="form-error" role="alert">{error}</p>}
+        {profile && !librarian && <ReadyHoldsNotice />}
         {content}
       </main>
     </>

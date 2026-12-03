@@ -85,7 +85,7 @@ input::placeholder { color: #637068; }
 .profile-details dd, .record-title { overflow-wrap: anywhere; }
 .issue-panel { background: #eeefe7; border: 1px solid var(--line); padding: clamp(16px, 3vw, 28px); }
 .issue-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-top: 16px; }
-.loan-filters { margin-top: 24px; max-width: 260px; }
+.loan-filters { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, 260px); gap: 16px; }
 /* Smart Discovery */
 .catalogue-controls.with-discovery { grid-template-columns: minmax(180px, 1.8fr) minmax(130px, .8fr) minmax(150px, 1fr) auto; }
 .discovery-panel { background: #eeefe7; border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 20px; }
@@ -159,6 +159,9 @@ input::placeholder { color: #637068; }
 .section-buttons button:not(.button-link) { width: 36px; height: 36px; border: 1px solid #a4b1a7; border-radius: 4px; background: #fff; }
 .section-rename { display: flex; gap: 12px; align-items: center; flex: 1; }
 .section-add { display: grid; grid-template-columns: minmax(0, 320px) auto; gap: 12px; align-items: end; }
+/* Holds */
+.place-hold { margin: 16px 0; }
+.place-hold .result-count { margin: 0 0 10px; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   .masthead-inner { min-height: 72px; }

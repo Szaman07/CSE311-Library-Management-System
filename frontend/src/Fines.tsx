@@ -26,6 +26,7 @@ function fineState(fine: Fine) {
 
 export function Fines({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('unpaid')
+  const [student, setStudent] = useState('')   // librarians: one student's ID or name
   const [revision, setRevision] = useState(0)
   const [rows, setRows] = useState<Fine[] | null>(null)
   const [listError, setListError] = useState('')
@@ -35,12 +36,14 @@ export function Fines({ librarian }: { librarian: boolean }) {
 
   useEffect(() => {
     let current = true
-    const query = filter === 'all' ? '' : `?status=${filter}`
-    api<Fine[]>(`/api/fines${query}`)
+    const query = new URLSearchParams()
+    if (filter !== 'all') query.set('status', filter)
+    if (student.trim() !== '') query.set('student', student.trim())
+    api<Fine[]>(`/api/fines?${query}`)
       .then(fines => { if (current) { setRows(fines); setListError('') } })
       .catch((error: Error) => { if (current) setListError(error.message) })
     return () => { current = false }
-  }, [filter, revision])
+  }, [filter, student, revision])
 
   // Load the fines again when you come back to this page, so changes made in the other
   // window show without pressing F5. React calls stop() when the page closes.
@@ -97,6 +100,9 @@ export function Fines({ librarian }: { librarian: boolean }) {
           <option value="paid">Paid</option><option value="all">All fines</option>
         </select>
       </label>
+      {librarian && <label className="form-field">Student ID or name
+        <input type="search" value={student} onChange={event => setStudent(event.target.value)} placeholder="e.g. 2211045" />
+      </label>}
     </div>
     {listError && <div className="form-error" role="alert">Could not load fines. {listError} <button onClick={refresh}>Retry</button></div>}
     {!listError && rows === null && <p role="status">Loading fines…</p>}

@@ -201,3 +201,25 @@ export const issueCard = (accountId: number) => api<Card>(`/api/accounts/${accou
 export const getLostCards = () => api<LostCard[]>('/api/cards')
 // Students: report my card lost. A librarian then issues a new one.
 export const reportCardLost = () => api<Card>('/api/me/card', 'PATCH', { status: 'lost' })
+
+// ---- Holds: a student asks to be told when a copy of a book comes back ----
+
+export type Hold = {
+  hold_id: number
+  book_id: number
+  title: string
+  account_id: number
+  name: string
+  student_no: string
+  status: 'waiting' | 'ready' | 'fulfilled' | 'cancelled'
+  placed_at: string
+}
+
+// status '' means every hold (students: all of their own).
+export function getHolds(status: string) {
+  if (status === '') return api<Hold[]>('/api/holds')
+  return api<Hold[]>(`/api/holds?status=${status}`)
+}
+
+export const placeHold = (bookId: number) => api<Hold>('/api/holds', 'POST', { book_id: bookId })
+export const cancelHold = (holdId: number) => api<Hold>(`/api/holds/${holdId}`, 'PATCH', { status: 'cancelled' })
