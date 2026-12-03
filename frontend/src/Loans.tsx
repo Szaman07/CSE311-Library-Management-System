@@ -98,7 +98,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
       <h2 id="issue-title">Issue a book</h2>
       <form className="issue-form" onSubmit={issue}>
         <label className="form-field">Copy barcode<input name="copy_barcode" maxLength={30} required disabled={busy !== null} /></label>
-        <label className="form-field">Student number<input name="student_no" maxLength={20} required disabled={busy !== null} /></label>
+        <label className="form-field">Student ID<input name="student_no" maxLength={20} required disabled={busy !== null} placeholder="e.g. 2211042" /></label>
         <button className="button-primary" disabled={busy !== null} type="submit">{busy === 'issue' ? 'Issuing…' : 'Issue book'}</button>
       </form>
     </section>}
