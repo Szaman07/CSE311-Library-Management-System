@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
 import { SimilarBooks } from './Discovery'
+import { PlaceHold } from './Holds'
 
 // Colours for drawn covers, one per section (picked by genre_id).
 const COVER_COLOURS = ['#143c32', '#6b3e26', '#2e4a7d', '#6a2c4f', '#3d5a2a', '#7a5a12', '#4b3b6b', '#205e5b']
@@ -89,6 +90,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
         </dl>
         {book.description && <p className="description">{book.description}</p>}
         {!librarian && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
+        {!librarian && onShelf === 0 && <PlaceHold key={book.book_id} bookId={book.book_id} />}
         {librarian && <CopiesTable book={book} />}
         {librarian && <MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} />}
         {discovery && <SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} />}
