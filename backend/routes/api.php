@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FineController;
+use App\Http\Controllers\HoldController;
 use Illuminate\Support\Facades\Route;
 
 // Every route here is served under /api, e.g. GET /api/books.
@@ -18,4 +20,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me', [AuthController::class, 'updateMe']);
+
+    // Holds and fines
+    Route::get('/holds', [HoldController::class, 'index']);
+    Route::post('/holds', [HoldController::class, 'store']);
+    Route::patch('/holds/{id}', [HoldController::class, 'update']);
+    Route::get('/fines', [FineController::class, 'index']);
+    Route::post('/fines', [FineController::class, 'store']);
 });
