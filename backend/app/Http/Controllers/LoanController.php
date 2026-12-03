@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Account;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,9 +71,9 @@ class LoanController extends Controller
             $student = $db->selectOne(
                 "SELECT account_id, status FROM lib_members.account
                  WHERE student_no = ? AND role = 'student' FOR UPDATE",
-                [$data['student_no']]
+                [Account::fullStudentId($data['student_no'])]   // the first 7 digits are enough
             );
-            abort_unless($student, 404, 'No student has this student number.');
+            abort_unless($student, 404, 'No student has this student ID.');
             abort_if($student->status !== 'active', 409, 'This account is '.$student->status.'.');
 
             // Lock the title as well as the copy before counting shelf stock. Loans for different
