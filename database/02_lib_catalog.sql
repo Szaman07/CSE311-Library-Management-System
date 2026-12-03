@@ -6,9 +6,11 @@ CREATE DATABASE IF NOT EXISTS lib_catalog
 
 USE lib_catalog;
 
+-- Each genre is one section of the catalogue page; position is the order of the sections.
 CREATE TABLE genre (
   genre_id  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name      VARCHAR(60) NOT NULL UNIQUE
+  name      VARCHAR(60) NOT NULL UNIQUE,
+  position  INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE author (

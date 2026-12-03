@@ -218,6 +218,9 @@ INSERT INTO genre (genre_id, name) VALUES
   (16, 'Comics and Manga'), (17, 'Drama'), (18, 'Poetry'), (19, 'Business and Economics'),
   (20, 'Psychology'), (21, 'Mathematics'), (22, 'Art and Design');
 
+-- The catalogue shows one section per genre in this order. Librarians can change it.
+UPDATE genre SET position = genre_id;
+
 INSERT INTO author (author_id, name) VALUES
   (35, 'Amor Towles'), (36, 'Vikram Seth'), (37, 'Ian McEwan'), (38, 'Cormac McCarthy'),
   (39, 'Stephen King'), (40, 'Chuck Palahniuk'), (41, 'Winston Groom'), (42, 'Yoru Sumino'),

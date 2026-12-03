@@ -19,6 +19,7 @@ export type Book = {
   title: string
   title_banglish: string | null
   published_year: number | null
+  genre_id: number | null
   genre: string | null
   authors: string | null
   total_copies: number
@@ -107,6 +108,36 @@ export async function logOut() {
 
 export const getProfile = () => api<Profile>('/api/me')
 export const getBooks = () => api<Book[]>('/api/books')
+
+// ---- Catalogue: sections (genres) and one book's details ----
+
+export type Section = { genre_id: number; name: string; position: number }
+
+export type BookDetails = {
+  book_id: number
+  isbn: string
+  title: string
+  title_banglish: string | null
+  publisher: string | null
+  published_year: number | null
+  description: string | null
+  genre_id: number | null
+  genre: string | null
+  authors: { author_id: number; name: string }[]
+  copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
+  expected_back: string | null
+  holds: number
+}
+
+export const getSections = () => api<Section[]>('/api/genres')
+export const getBook = (bookId: number) => api<BookDetails>(`/api/books/${bookId}`)
+export const moveBook = (bookId: number, genreId: number) => api<BookDetails>(`/api/books/${bookId}`, 'PATCH', { genre_id: genreId })
+export const addSection = (name: string) => api<Section>('/api/genres', 'POST', { name })
+export const renameSection = (genreId: number, name: string) => api<Section>(`/api/genres/${genreId}`, 'PATCH', { name })
+export const moveSection = (genreId: number, move: 'up' | 'down') => api<Section>(`/api/genres/${genreId}`, 'PATCH', { move })
+
+// The cover picture of a book: backend/public/covers/<book_id>.jpg, next to the built pages.
+export const coverAddress = (bookId: number) => new URL(`covers/${bookId}.jpg`, appAddress).href
 
 export function registerStudent(fields: {
   name: string
