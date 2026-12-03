@@ -14,6 +14,18 @@ export type Profile = Account & {
   borrowing_blocked: 0 | 1
 }
 
+export type Book = {
+  book_id: number
+  title: string
+  title_banglish: string | null
+  published_year: number | null
+  genre: string | null
+  authors: string | null
+  total_copies: number
+  available_copies: number
+  shelf_barcodes: string | null
+}
+
 export type ProfileChanges = { phone?: string | null; password?: string }
 
 export const SESSION_EXPIRED_EVENT = 'library:session-expired'
@@ -93,6 +105,7 @@ export async function logOut() {
 }
 
 export const getProfile = () => api<Profile>('/api/me')
+export const getBooks = () => api<Book[]>('/api/books')
 
 export function registerStudent(fields: {
   name: string
