@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
-import { PendingRegistrations } from './PendingRegistrations'
+import { MyCard } from './Cards'
+import { Members } from './Members'
 
 function activePage() {
-  return 'account'
+  const hash = window.location.hash.slice(1)
+  return hash === 'members' ? hash : 'account'
 }
 
 function ReaderGuide() {
@@ -103,8 +105,10 @@ export default function App() {
   } else if (page === 'account') {
     content = <>
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
-      {librarian && <PendingRegistrations />}
+      {!librarian && <MyCard profile={profile} onChanged={retryProfile} />}
     </>
+  } else if (page === 'members' && librarian) {
+    content = <Members />
   }
 
   return (
@@ -120,6 +124,7 @@ export default function App() {
       </header>
       {profile && <nav className="navigation" aria-label="Library">
         <div className="wrap nav-inner">
+          {librarian && <a href="#members" aria-current={page === 'members' ? 'page' : undefined}>Members</a>}
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
         </div>
       </nav>}
