@@ -13,7 +13,7 @@ use Illuminate\Validation\Rule;
 class BookController extends Controller
 {
     /**
-     * GET /api/books: every book with its authors, genre and copy counts.
+     * GET /api/books: every book with its authors, genre (its section) and copy counts.
      * Filters: ?q=tagore (title, Banglish title, ISBN or author), ?genre=7
      */
     public function index(Request $request): JsonResponse
@@ -23,6 +23,7 @@ class BookController extends Controller
                   b.title,
                   b.title_banglish,
                   b.published_year,
+                  b.genre_id,
                   g.name AS genre,
                   (SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ')
                      FROM book_author AS ba
