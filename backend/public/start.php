@@ -1,10 +1,11 @@
 <?php
 
 // First stop when XAMPP's Apache runs the library: http://localhost/<folder>/ lands here.
-// It does the two jobs START-LIBRARY.cmd does before that launcher starts its own server:
+// On the first visit it does two jobs:
 //   1. Make backend/.env from backend/.env.example, with a new secret APP_KEY.
-//   2. On the first visit, create lib_members and lib_catalog from database/01 to 04.
-// Then it opens the library. Once both jobs are done, only that last step happens.
+//   2. Create the three databases (lib_members, lib_catalog, lib_discovery) from
+//      database/01 to 06, which also loads the sample data.
+// Then, on this and every later visit, it opens the library.
 
 $backend = dirname(__DIR__);   // ...\backend
 $project = dirname($backend);  // the project folder
@@ -40,36 +41,46 @@ if (! $mysql) {
     stop('MySQL is not answering on '.$db['DB_HOST'].':'.$db['DB_PORT'].'. Start MySQL in the XAMPP Control Panel, then reload this page.');
 }
 
-// Ready = the newest tables and the fine view exist (the same test as START-LIBRARY.cmd).
+// Ready = the newest tables of all three databases exist.
 $ready = mysqli_query($mysql, 'SELECT 1 FROM lib_members.personal_access_tokens LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_members.fine LIMIT 0')
-    && mysqli_query($mysql, 'SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0');
+    && mysqli_query($mysql, 'SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0')
+    && mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0');
 
 if (! $ready) {
     // Only some of it is there? Stop without changing anything.
-    if (mysqli_select_db($mysql, 'lib_members') || mysqli_select_db($mysql, 'lib_catalog')) {
-        stop('lib_members or lib_catalog already exists but is old or incomplete. Delete both in phpMyAdmin (or run RESET-LIBRARY-DATA.cmd), then reload this page.');
+    if (mysqli_select_db($mysql, 'lib_members') || mysqli_select_db($mysql, 'lib_catalog') || mysqli_select_db($mysql, 'lib_discovery')) {
+        stop('The library databases exist but are old or incomplete. Run RESET-LIBRARY-DATA.cmd (or delete lib_members, lib_catalog and lib_discovery in phpMyAdmin), then reload this page.');
     }
 
-    // First visit on this MySQL: create both databases and load the sample data.
+    // First visit on this MySQL: create the three databases and load the sample data.
     mysqli_set_charset($mysql, 'utf8mb4');
-    foreach (['01_lib_members.sql', '02_lib_catalog.sql', '03_fine_and_view.sql', '04_seed.sql'] as $file) {
-        $sql = file_get_contents($project.'/database/'.$file);
-        // multi_query sends the whole file; next_result steps through its statements in order
-        // and returns false at the first one that fails.
-        $ok = mysqli_multi_query($mysql, $sql);
-        while ($ok && mysqli_more_results($mysql)) {
-            $ok = mysqli_next_result($mysql);
-        }
-        if (! $ok) {
-            stop('Loading database/'.$file.' failed: '.mysqli_error($mysql));
-        }
+    $files = ['01_lib_members.sql', '02_lib_catalog.sql', '03_fine_and_view.sql',
+        '04_seed.sql', '05_lib_discovery.sql', '06_discovery_index.sql'];
+    foreach ($files as $file) {
+        runSqlFile($mysql, $project.'/database/'.$file);
     }
 }
 
 // ---- 3. Open the library -------------------------------------------------------------
 
 header('Location: library/index.html');
+
+// Runs the statements of one .sql file, one after another. In our files every
+// statement ends with ; at the end of a line.
+function runSqlFile(mysqli $mysql, string $path): void
+{
+    $statement = '';
+    foreach (file($path) as $line) {
+        $statement .= $line;
+        if (str_ends_with(rtrim($line), ';')) {
+            if (! mysqli_query($mysql, $statement)) {
+                stop('Loading database/'.basename($path).' failed: '.mysqli_error($mysql));
+            }
+            $statement = '';
+        }
+    }
+}
 
 // Shows a short message instead of the library and ends the page.
 function stop(string $message): never

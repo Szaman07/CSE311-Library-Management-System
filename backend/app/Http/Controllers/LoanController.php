@@ -27,20 +27,29 @@ class LoanController extends Controller
                 WHERE 1 = 1";
         $params = [];
         $me = $request->user();
-        $accountId = $me->role === 'librarian' ? ($filters['account_id'] ?? null) : $me->account_id;
+        // A student sees only their own loans; a librarian may ask for one student's loans.
+        if ($me->role === 'librarian') {
+            $accountId = $filters['account_id'] ?? null;
+        } else {
+            $accountId = $me->account_id;
+        }
         if ($accountId !== null) {
             $sql .= ' AND l.account_id = ?';
             $params[] = $accountId;
         }
-        $sql .= match ($filters['status'] ?? null) {
-            'open' => ' AND l.returned_at IS NULL',
-            'overdue' => ' AND l.returned_at IS NULL AND l.due_date < CURDATE()',
-            'returned' => ' AND l.returned_at IS NOT NULL',
-            'due_soon' => ' AND l.returned_at IS NULL AND l.due_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 3 DAY',
-            default => '',
-        };
+        // ?status= keeps only open, overdue, returned or due-soon loans.
+        $status = $filters['status'] ?? '';
+        if ($status === 'open') {
+            $sql .= ' AND l.returned_at IS NULL';
+        } elseif ($status === 'overdue') {
+            $sql .= ' AND l.returned_at IS NULL AND l.due_date < CURDATE()';
+        } elseif ($status === 'returned') {
+            $sql .= ' AND l.returned_at IS NOT NULL';
+        } elseif ($status === 'due_soon') {
+            $sql .= ' AND l.returned_at IS NULL AND l.due_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 3 DAY';
+        }
         if (isset($filters['renewal'])) {
-            $sql .= " AND l.renewal_status = 'requested'";
+            $sql .= " AND l.returned_at IS NULL AND l.renewal_status = 'requested'";
         }
         $sql .= ' ORDER BY l.due_date, l.loan_id';
 
@@ -139,5 +148,76 @@ class LoanController extends Controller
         }, 3);
 
         return response()->json($loan);
+    }
+
+    /**
+     * PATCH /api/loans/{id}/renewal: a student asks to keep their book 14 more days.
+     */
+    public function requestRenewal(Request $request, int $id): JsonResponse
+    {
+        $me = $request->user();
+        $db = DB::connection('lib_catalog');
+
+        $loan = $db->selectOne(
+            'SELECT loan_id FROM loan WHERE loan_id = ? AND account_id = ?',
+            [$id, $me->account_id]
+        );
+        if (! $loan) {
+            abort(404, 'You have no loan with this number.');
+        }
+
+        // One UPDATE checks every rule: still out, not overdue, never renewed, not asked yet.
+        $changed = $db->update(
+            "UPDATE loan SET renewal_status = 'requested'
+             WHERE loan_id = ?
+               AND returned_at IS NULL AND due_date >= CURDATE()
+               AND renewal_count = 0 AND renewal_status = 'none'",
+            [$id]
+        );
+        if ($changed === 0) {
+            abort(409, 'This loan cannot be renewed (returned, overdue, renewed or asked).');
+        }
+
+        return response()->json($db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]));
+    }
+
+    /**
+     * PATCH /api/loans/{id}/renewal/verdict: a librarian answers a renewal request.
+     * Sends: { "decision": "approved" }   (or "declined")
+     */
+    public function renewalVerdict(Request $request, int $id): JsonResponse
+    {
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can answer renewal requests.');
+        }
+
+        $data = $request->validate([
+            'decision' => ['required', 'in:approved,declined'],
+        ]);
+
+        $db = DB::connection('lib_catalog');
+        if (! $db->selectOne('SELECT loan_id FROM loan WHERE loan_id = ?', [$id])) {
+            abort(404, 'Loan not found.');
+        }
+
+        if ($data['decision'] === 'approved') {
+            $changed = $db->update(
+                "UPDATE loan SET renewal_status = 'approved', renewal_count = 1,
+                                 due_date = due_date + INTERVAL 14 DAY
+                 WHERE loan_id = ? AND returned_at IS NULL AND renewal_status = 'requested'",
+                [$id]
+            );
+        } else {
+            $changed = $db->update(
+                "UPDATE loan SET renewal_status = 'declined'
+                 WHERE loan_id = ? AND returned_at IS NULL AND renewal_status = 'requested'",
+                [$id]
+            );
+        }
+        if ($changed === 0) {
+            abort(409, 'No renewal request is waiting for this loan.');
+        }
+
+        return response()->json($db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]));
     }
 }

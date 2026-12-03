@@ -201,13 +201,21 @@ Paying a fine for a loan 31 or more days overdue also **reissues the card**, in 
 
 For a payment that does not clear a block, `replaced_card` and `new_card` are `null`.
 
-## 7. Smart Discovery (later)
+## 7. Smart Discovery
+
+Uses the third database, `lib_discovery`, on XAMPP's MariaDB 10.4: each book's meaning is stored as JSON text and PHP measures the distances. Search by meaning and the index rebuild need Ollama with `bge-m3`; the rest works without it.
 
 | Endpoint | Who | Does |
 |---|---|---|
-| `GET /api/books?q=…&mode=meaning` | both | Search by what a book is about |
-| `GET /api/books/5/similar` | both | Read-alikes |
-| `GET /api/recommendations` | student | Suggestions from borrowing history, limited to copies on the shelf |
+| `GET /api/discovery/status` | both | `{indexed_books, meaning_online}`. The catalogue hides Smart Discovery if this fails |
+| `GET /api/search?q=dostovsky` | both | Smart search: keyword, spelling (trigrams) and meaning lists merged. `{mode, meaning_online, results: [{book_id, score}]}`, best first |
+| `GET /api/search?q=…&mode=meaning` | both | The 10 books nearest in meaning: `results: [{book_id, title, distance}]`. 503 if Ollama is off |
+| `GET /api/books/7/similar` | both | The 8 books nearest in meaning to book 7. 404 if it is not indexed |
+| `GET /api/recommendations` | student | 10 books on the shelf, near what the student borrowed and not borrowed before. `based_on` is `your loans` or `popular` (no loans yet) |
+| `GET /api/books/7/genre-suggestions` | librarian | The 3 genres nearest in meaning to book 7: `[{genre_id, name, distance}]` |
+| `POST /api/discovery/refresh` | librarian | Rebuilds the index (same as `php artisan library:index`). `{indexed_books}`. 503 if Ollama is off |
+
+A smaller `distance` means closer in meaning (0 = the same).
 
 ## Branches
 

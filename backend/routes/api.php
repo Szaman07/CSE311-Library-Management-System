@@ -1,8 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\CopyController;
+use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\FineController;
+use App\Http\Controllers\GenreController;
+use App\Http\Controllers\HoldController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MemberController;
 use Illuminate\Support\Facades\Route;
@@ -23,15 +28,49 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::patch('/me', [AuthController::class, 'updateMe']);
 
+    // Members and cards
     Route::get('/accounts', [MemberController::class, 'index']);
+    Route::get('/accounts/{id}', [MemberController::class, 'show']);
     Route::patch('/accounts/{id}', [MemberController::class, 'update']);
+    Route::post('/accounts/{id}/cards', [MemberController::class, 'issueCard']);
+    Route::patch('/me/card', [MemberController::class, 'reportLost']);
+    Route::get('/cards', [MemberController::class, 'lostCards']);
 
+    // Catalogue
     Route::get('/books', [BookController::class, 'index']);
+    Route::get('/books/{id}', [BookController::class, 'show']);
+    Route::post('/books', [BookController::class, 'store']);
+    Route::patch('/books/{id}', [BookController::class, 'update']);
+    Route::delete('/books/{id}', [BookController::class, 'destroy']);
+    Route::get('/isbn/{isbn}', [BookController::class, 'lookupIsbn']);
+    Route::post('/books/{id}/copies', [CopyController::class, 'store']);
+    Route::patch('/copies/{id}', [CopyController::class, 'update']);
+    Route::get('/authors', [AuthorController::class, 'index']);
+    Route::post('/authors', [AuthorController::class, 'store']);
+    Route::patch('/authors/{id}', [AuthorController::class, 'update']);
+    Route::get('/genres', [GenreController::class, 'index']);
+    Route::post('/genres', [GenreController::class, 'store']);
+    Route::patch('/genres/{id}', [GenreController::class, 'update']);
+
+    // Loans
     Route::get('/loans', [LoanController::class, 'index']);
     Route::post('/loans', [LoanController::class, 'store']);
     Route::patch('/loans/{id}/return', [LoanController::class, 'markReturned']);
+    Route::patch('/loans/{id}/renewal', [LoanController::class, 'requestRenewal']);
+    Route::patch('/loans/{id}/renewal/verdict', [LoanController::class, 'renewalVerdict']);
 
-    // Fines: the amount comes from the loan_fine_status view; paying a 31+ day fine reissues the card.
+    // Holds and fines
+    Route::get('/holds', [HoldController::class, 'index']);
+    Route::post('/holds', [HoldController::class, 'store']);
+    Route::patch('/holds/{id}', [HoldController::class, 'update']);
     Route::get('/fines', [FineController::class, 'index']);
     Route::post('/fines', [FineController::class, 'store']);
+
+    // Smart Discovery (lib_discovery; search by meaning also needs Ollama)
+    Route::get('/discovery/status', [DiscoveryController::class, 'status']);
+    Route::get('/search', [DiscoveryController::class, 'search']);
+    Route::get('/books/{id}/similar', [DiscoveryController::class, 'similar']);
+    Route::get('/recommendations', [DiscoveryController::class, 'recommendations']);
+    Route::get('/books/{id}/genre-suggestions', [DiscoveryController::class, 'genreSuggestions']);
+    Route::post('/discovery/refresh', [DiscoveryController::class, 'refresh']);
 });

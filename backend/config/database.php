@@ -32,7 +32,7 @@ return [
 
     'connections' => [
 
-        // The library's two databases (schema in ../database/*.sql).
+        // The library's databases (schema in ../database/*.sql).
         // Both are on the same MariaDB server, so a query on one can still
         // join the other by writing lib_members.account or lib_catalog.loan.
 
@@ -54,6 +54,20 @@ return [
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => 'lib_catalog',
+            'username' => env('DB_USERNAME', 'root'),
+            'password' => env('DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+        ],
+
+        // Smart Discovery's search index (../database/05_lib_discovery.sql).
+        'lib_discovery' => [
+            'driver' => 'mariadb',
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '3306'),
+            'database' => 'lib_discovery',
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'charset' => 'utf8mb4',

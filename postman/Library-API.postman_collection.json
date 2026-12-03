@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Library Management System API",
+    "name": "Library API — fallback, XAMPP Apache",
     "description": "Every endpoint in API.md. Start MySQL in XAMPP and `php artisan serve` first. Send 1. Sign-in → Log in as librarian (or student) first: the token is saved and sent with every request. Each request says who may call it. Example IDs match the sample data in database/04_seed.sql; reload it with `bash database/reset.sh` after testing requests that change data.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -17,7 +17,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:8000"
+      "value": "http://localhost/library/backend/public"
     },
     {
       "key": "token",
@@ -932,8 +932,36 @@
       ]
     },
     {
-      "name": "7. Smart Discovery (later)",
+      "name": "7. Smart Discovery",
       "item": [
+        {
+          "name": "Discovery status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/discovery/status",
+            "description": "Who may call it: both."
+          }
+        },
+        {
+          "name": "Smart search (misspelled)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/search?q=dostovsky",
+            "description": "Who may call it: both."
+          }
+        },
         {
           "name": "Search by meaning",
           "request": {
@@ -944,8 +972,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/books?q=boy adrift with a tiger&mode=meaning",
-            "description": "Who may call it: both."
+            "url": "{{baseUrl}}/api/search?q=boy adrift with a tiger&mode=meaning",
+            "description": "Who may call it: both (needs Ollama)."
           }
         },
         {
@@ -974,6 +1002,34 @@
             ],
             "url": "{{baseUrl}}/api/recommendations",
             "description": "Who may call it: student."
+          }
+        },
+        {
+          "name": "Genre suggestions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/books/7/genre-suggestions",
+            "description": "Who may call it: librarian."
+          }
+        },
+        {
+          "name": "Rebuild the search index",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/discovery/refresh",
+            "description": "Who may call it: librarian (needs Ollama)."
           }
         }
       ]

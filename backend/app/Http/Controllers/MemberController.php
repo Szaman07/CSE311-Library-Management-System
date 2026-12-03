@@ -58,4 +58,153 @@ class MemberController extends Controller
 
         return response()->json($account);
     }
+
+    /**
+     * GET /api/accounts/{id}: one member, with cards, open loans and unpaid fines.
+     */
+    public function show(Request $request, int $id): JsonResponse
+    {
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can see members.');
+        }
+
+        $members = DB::connection('lib_members');
+        $account = $members->selectOne(
+            'SELECT account_id, name, email, role, status, student_no, phone,
+                    created_at, last_login_at
+             FROM account WHERE account_id = ?',
+            [$id]
+        );
+        if (! $account) {
+            abort(404, 'Member not found.');
+        }
+
+        $account->cards = $members->select(
+            'SELECT card_no, issued_on, expires_on, status
+             FROM library_card WHERE account_id = ? ORDER BY issued_on',
+            [$id]
+        );
+
+        $catalog = DB::connection('lib_catalog');
+        $account->open_loans = $catalog->select(
+            'SELECT l.loan_id, b.title, l.due_date
+             FROM loan AS l
+             JOIN book_copy AS c ON c.copy_id = l.copy_id
+             JOIN book AS b ON b.book_id = c.book_id
+             WHERE l.account_id = ? AND l.returned_at IS NULL
+             ORDER BY l.due_date',
+            [$id]
+        );
+        $account->unpaid_fines = $catalog->select(
+            'SELECT loan_id, days_overdue, fine_amount, blocks_borrowing
+             FROM loan_fine_status WHERE account_id = ? AND is_paid = 0',
+            [$id]
+        );
+
+        return response()->json($account);
+    }
+
+    /**
+     * POST /api/accounts/{id}/cards: issue a new card (also used to replace a lost one).
+     */
+    public function issueCard(Request $request, int $id): JsonResponse
+    {
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can issue cards.');
+        }
+
+        $db = DB::connection('lib_members');
+
+        $card = $db->transaction(function () use ($db, $id) {
+            $account = $db->selectOne(
+                'SELECT account_id, role, status FROM account WHERE account_id = ? FOR UPDATE',
+                [$id]
+            );
+            if (! $account) {
+                abort(404, 'Member not found.');
+            }
+            if ($account->role !== 'student') {
+                abort(409, 'Only students get library cards.');
+            }
+            if ($account->status !== 'active') {
+                abort(409, 'Only active members can get a card.');
+            }
+
+            // Card numbers look like LIB-0002-2: the member's number, then which card it is.
+            $cardsSoFar = $db->selectOne(
+                'SELECT COUNT(*) AS n FROM library_card WHERE account_id = ?',
+                [$id]
+            )->n;
+            $cardNo = 'LIB-'.str_pad((string) $id, 4, '0', STR_PAD_LEFT).'-'.($cardsSoFar + 1);
+
+            // The old card must stop being active first: only one active card is allowed.
+            $db->update(
+                "UPDATE library_card SET status = 'replaced'
+                 WHERE account_id = ? AND status = 'active'",
+                [$id]
+            );
+            $db->insert(
+                'INSERT INTO library_card (card_no, account_id, issued_on, expires_on)
+                 VALUES (?, ?, CURDATE(), CURDATE() + INTERVAL 1 YEAR)',
+                [$cardNo, $id]
+            );
+
+            return $db->selectOne(
+                'SELECT card_no, account_id, issued_on, expires_on, status
+                 FROM library_card WHERE card_no = ?',
+                [$cardNo]
+            );
+        });
+
+        return response()->json($card, 201);
+    }
+
+    /**
+     * PATCH /api/me/card: a student reports their card lost.
+     * Sends: { "status": "lost" }
+     */
+    public function reportLost(Request $request): JsonResponse
+    {
+        $request->validate([
+            'status' => ['required', 'in:lost'],
+        ]);
+
+        $db = DB::connection('lib_members');
+        $card = $db->selectOne(
+            "SELECT card_id FROM library_card WHERE account_id = ? AND status = 'active'",
+            [$request->user()->account_id]
+        );
+        if (! $card) {
+            abort(404, 'You have no active card.');
+        }
+
+        $db->update(
+            "UPDATE library_card SET status = 'lost' WHERE card_id = ?",
+            [$card->card_id]
+        );
+
+        return response()->json($db->selectOne(
+            'SELECT card_no, issued_on, expires_on, status FROM library_card WHERE card_id = ?',
+            [$card->card_id]
+        ));
+    }
+
+    /**
+     * GET /api/cards?status=lost: lost cards whose owner has not been given a new one yet.
+     */
+    public function lostCards(Request $request): JsonResponse
+    {
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can see lost cards.');
+        }
+
+        return response()->json(DB::connection('lib_members')->select(
+            "SELECT c.card_no, a.account_id, a.name
+             FROM library_card AS c
+             JOIN account AS a ON a.account_id = c.account_id
+             WHERE c.status = 'lost'
+               AND NOT EXISTS (SELECT 1 FROM library_card AS n
+                               WHERE n.account_id = c.account_id AND n.status = 'active')"
+        ));
+    }
 }
