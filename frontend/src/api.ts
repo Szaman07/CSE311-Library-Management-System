@@ -92,8 +92,9 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
   return data as T
 }
 
-export async function logIn(email: string, password: string) {
-  const result = await api<{ token: string; account: Account }>('/api/auth/login', 'POST', { email, password })
+// login is a student ID (the first 7 digits are enough) or a librarian's email.
+export async function logIn(login: string, password: string) {
+  const result = await api<{ token: string; account: Account }>('/api/auth/login', 'POST', { login, password })
   localStorage.setItem('token', result.token)
   return result.account
 }

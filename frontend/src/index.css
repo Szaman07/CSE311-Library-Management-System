@@ -43,6 +43,10 @@ h2 { font-size: 26px; line-height: 1.2; }
 input:not([type=checkbox]), select { color: #242f28; background: #fff; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; min-height: 44px; width: 100%; min-width: 0; font-weight: 400; }
 input::placeholder { color: #637068; }
 .form-field small { font-size: 13px; font-weight: 400; color: var(--muted); }
+/* Student ID: the typed 7 digits with the fixed 642 after them */
+.id-field { display: flex; }
+.id-field input:not([type=checkbox]) { border-radius: 4px 0 0 4px; }
+.id-field span { display: flex; align-items: center; padding: 0 12px; border: 1px solid #a4b1a7; border-left: 0; border-radius: 0 4px 4px 0; background: #eeefe7; color: #242f28; font-weight: 400; }
 .button-primary, .empty button, .form-error button, .main-content > section > button { background: var(--ink); color: white; border: 1px solid var(--ink); padding: 10px 18px; border-radius: 4px; font-weight: 600; }
 .button-primary:hover:enabled, .empty button:hover { background: #275b49; }
 .button-link { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }

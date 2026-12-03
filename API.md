@@ -62,15 +62,15 @@ Sign-in uses a **token** (Laravel Sanctum). Login answers a token; every later r
 `POST /api/auth/register`
 ```json
 { "name": "Rahim Ahmed", "email": "rahim@northsouth.edu", "password": "…",
-  "student_no": "2211000042", "phone": "01710000002" }
+  "student_no": "2211042", "phone": "01710000002" }
 ```
-Returns `201` with the new account (`"status": "pending"`).
+`student_no` is the NSU student ID: 2, then 1–6, then 1–3, four digits, and 642. The first 7 digits are enough (`642` is added), so it is stored as `2211042642`. Returns `201` with the new account (`"status": "pending"`), or `422` if the ID has another shape or is already registered.
 
 `POST /api/auth/login`
 ```json
-{ "email": "rahim@northsouth.edu", "password": "…" }
+{ "login": "2211042", "password": "…" }
 ```
-Returns `200` with `{ "token": "1|abc…", "account": { … } }`, or `401` for a wrong password, or `403` if the account is pending or suspended. Changing the password with `PATCH /api/me` signs out every other device (their tokens are deleted).
+`login` is a student ID (the first 7 digits, or all 10) or a librarian's email, e.g. `librarian@northsouth.edu`. Returns `200` with `{ "token": "1|abc…", "account": { … } }`, or `401` for a wrong password, or `403` if the account is pending or suspended. Changing the password with `PATCH /api/me` signs out every other device (their tokens are deleted).
 
 `GET /api/me`
 ```json
@@ -143,7 +143,7 @@ Filters for `GET /api/loans`: `status=open|overdue|returned|due_soon`, `renewal=
 
 `POST /api/loans`
 ```json
-{ "copy_barcode": "C0014", "student_no": "2211000045" }
+{ "copy_barcode": "C0014", "student_no": "2211045" }
 ```
 Runs as **one transaction**: locks the student's account row, then checks that the account is active, no loan is 31+ days overdue and unpaid, fewer than 3 books are out, and the copy is available. Returns `201` with the loan (`due_date` = today + 14 days), or `409` naming the rule that failed. If the student had a hold on this book, it becomes `fulfilled`. If that was the last copy on the shelf, other students' `ready` holds go back to `waiting`, so no one sees an out-of-date "a copy is back" notice.
 
@@ -186,7 +186,7 @@ Paying a fine for a loan 31 or more days overdue also **reissues the card**, in 
 `GET /api/fines` returns a list of rows like this:
 
 ```json
-{ "loan_id": 4, "account_id": 5, "name": "Sadia Islam", "student_no": "2211000045",
+{ "loan_id": 4, "account_id": 5, "name": "Sadia Islam", "student_no": "2211045642",
   "title": "The Hobbit", "barcode": "C0014", "due_date": "2026-10-23", "returned_at": null,
   "days_overdue": 40, "fine_amount": 300, "is_paid": 0, "blocks_borrowing": 1 }
 ```

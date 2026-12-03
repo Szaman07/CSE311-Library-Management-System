@@ -13,20 +13,27 @@ class AuthController extends Controller
 {
     /**
      * POST /api/auth/login: answers a token, which every later request sends back.
-     * Sends: { "email": "...", "password": "..." }
+     * Sends: { "login": "2211042", "password": "..." }
+     *   login = a student ID (the first 7 digits, or all 10) or a librarian's email.
      * Answers: { "token": "...", "account": { ... } }
      */
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
+            'login' => ['required', 'string', 'max:150'],
             'password' => ['required', 'string'],
         ]);
 
+        // An @ means an email address (librarians); anything else is a student ID.
+        if (str_contains($data['login'], '@')) {
+            $account = Account::where('email', trim($data['login']))->first();
+        } else {
+            $account = Account::where('student_no', Account::fullStudentId($data['login']))->first();
+        }
+
         // Hash::check compares the password with the stored bcrypt hash.
-        $account = Account::where('email', $data['email'])->first();
         if (! $account || ! Hash::check($data['password'], $account->password_hash)) {
-            abort(401, 'Wrong email or password.');
+            abort(401, 'Wrong student ID, email or password.');
         }
 
         // Only active accounts may sign in.
@@ -50,17 +57,24 @@ class AuthController extends Controller
     /**
      * POST /api/auth/register: a student signs up.
      * The account stays pending until a librarian approves it.
+     * student_no may be the first 7 digits (2211042); it is stored in full (2211042642).
      */
     public function register(Request $request): JsonResponse
     {
+        $request->merge(['student_no' => Account::fullStudentId((string) $request->input('student_no'))]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150', 'unique:lib_members.account,email'],
             'password' => ['required', 'string', 'min:8'],
+            // An NSU student ID: 2, then 1 to 6, then 1 to 3, four digits, and 642.
             'student_no' => [
-                'required', 'string', 'max:20', 'unique:lib_members.account,student_no',
+                'required', 'string', 'regex:/^2[1-6][1-3][0-9]{4}642$/', 'unique:lib_members.account,student_no',
             ],
             'phone' => ['nullable', 'string', 'max:20'],
+        ], [
+            'student_no.regex' => 'A student ID looks like 2211042642: 2, then 1 to 6, then 1 to 3, four digits, and 642.',
+            'student_no.unique' => 'This student ID is already registered.',
         ]);
 
         $account = new Account;
