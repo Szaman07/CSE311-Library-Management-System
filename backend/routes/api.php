@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CopyController;
+use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\FineController;
 use App\Http\Controllers\GenreController;
 use App\Http\Controllers\HoldController;
@@ -64,4 +65,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/holds/{id}', [HoldController::class, 'update']);
     Route::get('/fines', [FineController::class, 'index']);
     Route::post('/fines', [FineController::class, 'store']);
+
+    // Smart Discovery (lib_discovery; search by meaning also needs Ollama)
+    Route::get('/discovery/status', [DiscoveryController::class, 'status']);
+    Route::get('/search', [DiscoveryController::class, 'search']);
+    Route::get('/books/{id}/similar', [DiscoveryController::class, 'similar']);
+    Route::get('/recommendations', [DiscoveryController::class, 'recommendations']);
+    Route::get('/books/{id}/genre-suggestions', [DiscoveryController::class, 'genreSuggestions']);
+    Route::post('/discovery/refresh', [DiscoveryController::class, 'refresh']);
 });
