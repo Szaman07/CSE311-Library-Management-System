@@ -107,8 +107,8 @@ pre.long { break-inside: auto; }
 <div class="subtitle">How the API works, how to build and test an endpoint, and how to build each feature</div>
 <hr class="titlerule">
 
-<p>Build and explain the Library Management System from the same files that run in <b>Library-fallback-xampp.zip</b>. The release contains a Laravel API with 41 routes, sample data in three MariaDB databases, Smart Discovery search (section 8.6) and a working React interface, all served by XAMPP’s Apache from <code>htdocs</code>. Start with the browser, trace a real request in section 6, then use section 8 for the controller files and repeatable checks. Every file we wrote is printed in full: use the HTML guide’s <b>Copy entire file</b> button when editing or reassembling the project. The PDF is the reading copy.</p>
-<nav aria-label="Guide contents"><a href="#s0">Launch</a> · <a href="#s4">Test data</a> · <a href="#s5">Postman or curl</a> · <a href="#s6">Worked example</a> · <a href="#s7">Team roles</a> · <a href="#s8">Backend code</a> · <a href="#s9">Frontend</a> · <a href="#source-files">Source appendix</a></nav>
+<p>Build and explain the Library Management System from the same files that run in <b>Library-fallback-xampp.zip</b>. The release contains a Laravel API with 40 routes, sample data in three MariaDB databases, Smart Discovery search (section 8.6) and a working React interface, all served by XAMPP’s Apache from <code>htdocs</code>. Start with the browser, trace a real request in section 6, then use section 8 for the controller files and repeatable checks. Every file we wrote is printed in full: use the HTML guide’s <b>Copy entire file</b> button when editing or reassembling the project. The PDF is the reading copy.</p>
+<nav aria-label="Guide contents"><a href="#s0">Launch</a> · <a href="#s0.5">What is new</a> · <a href="#s4">Test data</a> · <a href="#s5">Postman or curl</a> · <a href="#s6">Worked example</a> · <a href="#s7">Team roles</a> · <a href="#s8">Backend code</a> · <a href="#s9">Frontend</a> · <a href="#source-files">Source appendix</a></nav>
 
 <h2 id="s0"><span class="n">0</span>Start the library in XAMPP</h2>
 <h3 id="s0.1"><span class="n">0.1</span>What to open on the demo machine</h3>
@@ -131,7 +131,22 @@ pre.long { break-inside: auto; }
 <tr><td>05_lib_discovery.sql</td><td>The third database, <code>lib_discovery</code>: one meaning vector (JSON text) and a set of trigrams per book (section 8.6).</td></tr>
 <tr><td>06_discovery_index.sql</td><td>The search index of the 362 sample books, made by <code>php artisan library:index --save-sql</code>, so the index works even without Ollama.</td></tr></tbody></table>
 <h3 id="s0.4"><span class="n">0.4</span>Prepare your first check</h3>
-<p>Open <b>My account</b> as the librarian. Then sign in as <code>rahim@northsouth.edu</code>, password <code>password</code>, in a private browser window. Open <b>My loans</b>. The two accounts see different actions because Laravel checks the role attached to each sign-in token. For Postman, import <code>postman/Library-API.postman_collection.json</code> (section 5); its base address is <code>http://localhost/library/backend/public</code>. To get the sample data back, use section 4.</p>
+<p>Open <b>My account</b> as the librarian. Then sign in as Rahim with his student ID <code>2211042</code>, password <code>password</code>, in a private browser window. Open <b>My loans</b>. The two accounts see different actions because Laravel checks the role attached to each sign-in token. For Postman, import <code>postman/Library-API.postman_collection.json</code> (section 5); its base address is <code>http://localhost/library/backend/public</code>. To get the sample data back, use section 4.</p>
+
+<h3 id="s0.5"><span class="n">0.5</span>New in this version</h3>
+<p>On 3 December each of these was built on its own Git branch and merged into <code>main</code>: <code>shared-base</code> (sign-in), <code>feature/catalogue</code>, <code>feature/members-cards</code>, <code>feature/holds-fines</code>, <code>feature/loans</code> and <code>feature/discovery</code>.</p>
+<table><thead><tr><th>What</th><th>Who</th><th>Where to see it</th><th>Files</th></tr></thead><tbody>
+<tr><td>Sign up and sign in with the NSU student ID: 2, then 1–6, then 1–3, four digits and 642. The first 7 digits are enough.</td><td>Students</td><td>Sign-in page; Register as a student</td><td>AuthController.php, Account.php (<code>fullStudentId</code>), AccountViews.tsx</td></tr>
+<tr><td>The catalogue opens as shelves, one per section, with covers. Typing a search or choosing a section shows a grid of results.</td><td>Everyone</td><td>Catalogue</td><td>Catalogue.tsx</td></tr>
+<tr><td>Clicking a book opens its window: cover, details, description, copies on the shelf, expected return date.</td><td>Everyone</td><td>Catalogue → any book</td><td>BookDetails.tsx, <code>GET /api/books/{id}</code></td></tr>
+<tr><td>Place a hold online when every copy is out; see and cancel it under My holds; a notice says when the book is back.</td><td>Students</td><td>Book window; My holds</td><td>Holds.tsx, HoldController.php</td></tr>
+<tr><td>See the library card; report it lost.</td><td>Students</td><td>My account</td><td>Cards.tsx, MemberController.php</td></tr>
+<tr><td>Put the sections in order, rename and add them; move a book to another section.</td><td>Librarians</td><td>Catalogue → Arrange sections; book window</td><td>Sections.tsx, GenreController.php, <code>genre.position</code></td></tr>
+<tr><td>Members page: find a student, see card, loans and fines, issue or reissue a card, approve, suspend, reactivate.</td><td>Librarians</td><td>Members</td><td>Members.tsx, MemberController.php (<code>?q=</code>)</td></tr>
+<tr><td>Fines of one student.</td><td>Librarians</td><td>Fines → Student ID or name</td><td>Fines.tsx, FineController.php (<code>?student=</code>)</td></tr>
+<tr><td>Smart Discovery indexes new and changed books by itself, so the Rebuild button and <code>POST /api/discovery/refresh</code> are gone (40 routes).</td><td>Everyone</td><td>Edit a book, then search for it</td><td>SearchIndex.php, 05_lib_discovery.sql (<code>source_hash</code>)</td></tr>
+</tbody></table>
+<p>Covers are pictures in <code>backend/public/covers/&lt;book_id&gt;.jpg</code>: 320 of the 362 sample books, from Open Library. They come with the ZIP but are not in the public GitHub repository. A book without a picture gets a drawn cover in its section’s colour.</p>
 
 <h2 id="s1"><span class="n">1</span>The basic idea</h2>
 
@@ -319,11 +334,11 @@ Errors:  409 if no renewal was requested</pre>
 <tr><td>6</td><td>Arif Chowdhury<br><code>arif@</code></td><td>Loan 5 was 38 days late and is paid</td></tr>
 <tr><td>7</td><td>Nadia Rahman<br><code>nadia@</code></td><td>Returned loan 6 eight days late (100 Tk, unpaid); waiting for book 9</td></tr>
 <tr><td>8</td><td>Imran Hossain<br><code>imran@</code></td><td>Loan 7 has a renewal request waiting</td></tr>
-<tr><td>9</td><td>Maliha Akter<br><code>maliha@</code></td><td>Has 2 books out, so one more is allowed (student no. 2211000049)</td></tr>
+<tr><td>9</td><td>Maliha Akter<br><code>maliha@</code></td><td>Has 2 books out, so one more is allowed (student ID 2211049642)</td></tr>
 <tr><td>10</td><td>Shafin Karim<br><code>shafin@</code></td><td>Registered but not approved yet (pending)</td></tr>
 </tbody>
 </table>
-<p class="note">Every email ends in <code>@northsouth.edu</code> and every password is <code>password</code>. Book 9 (Harry Potter) has all three copies out (loans 9, 10 and 11) and two students waiting for it.</p>
+<p class="note">Students sign in with their student ID, librarians with their email. Every ID ends in 642, so the first 7 digits are enough: account 2 (Rahim) is <code>2211042</code>, account 5 (Sadia) is <code>2211045</code>, that is 22110 and then 40 plus the account number. Every email ends in <code>@northsouth.edu</code> and every password is <code>password</code>. Book 9 (Harry Potter) has all three copies out (loans 9, 10 and 11) and two students waiting for it.</p>
 
 <h2 id="s5"><span class="n">5</span>Testing with Postman</h2>
 
@@ -398,8 +413,8 @@ Errors:  409 if no renewal was requested</pre>
 <thead><tr><th style="width:30%">To test as…</th><th style="width:34%">Send</th><th>Email (already filled in)</th></tr></thead>
 <tbody>
 <tr><td>The librarian</td><td><b>Log in as librarian</b></td><td><code>librarian@northsouth.edu</code></td></tr>
-<tr><td>A student</td><td><b>Log in as student</b></td><td><code>sadia@northsouth.edu</code> (Sadia, blocked by a fine)</td></tr>
-<tr><td>Another student</td><td>Log in as student, with the email changed in the Body tab</td><td><code>rahim@</code>, <code>fatima@</code>, <code>maliha@</code>… <code>@northsouth.edu</code></td></tr>
+<tr><td>A student</td><td><b>Log in as student</b></td><td><code>2211045</code> (Sadia, blocked by a fine)</td></tr>
+<tr><td>Another student</td><td>Log in as student, with the login changed in the Body tab</td><td><code>2211042</code> (Rahim), <code>2211043</code> (Fatima), <code>2211049</code> (Maliha)</td></tr>
 </tbody>
 </table>
 <p class="note"><b>Register</b> is only for testing the sign-up endpoint itself. A new account starts as <code>pending</code> and cannot sign in (403) until a librarian approves it with <b>Approve member</b>; that is how the real flow works, but you never need it to test your own feature.</p>
@@ -452,7 +467,7 @@ api GET /api/loans                       # a GET
 api GET "/api/books?q=tagore&amp;genre=7"    # a URL with ? or &amp; goes in "double quotes"
 api PATCH /api/loans/2/return            # a PATCH with no body
 # a body goes in 'single quotes':
-api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211000049"}'
+api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211049642"}'
 TOKEN=                                   # forget the token: the next call answers 401</pre>
 <p><b>Reading the answer.</b> Every <code>api</code> call prints the JSON, then a line <code>Status: 200</code>. Compare both with the Expected column of the check table, the same as in Postman. <code>login</code> prints <code>Signed in as librarian</code> when it works; if it prints a <code>"message"</code> instead, that is the error, for example <code>Wrong email or password.</code> or <code>This account is pending.</code></p>
 <table class="keep">
@@ -516,6 +531,7 @@ export type Book = {
   title: string
   title_banglish: string | null
   published_year: number | null
+  genre_id: number | null
   genre: string | null
   authors: string | null
   total_copies: number
@@ -589,8 +605,9 @@ export async function api&lt;T = unknown&gt;(path: string, method = 'GET', body?
   return data as T
 }
 
-export async function logIn(email: string, password: string) {
-  const result = await api&lt;{ token: string; account: Account }&gt;('/api/auth/login', 'POST', { email, password })
+// login is a student ID (the first 7 digits are enough) or a librarian's email.
+export async function logIn(login: string, password: string) {
+  const result = await api&lt;{ token: string; account: Account }&gt;('/api/auth/login', 'POST', { login, password })
   localStorage.setItem('token', result.token)
   return result.account
 }
@@ -603,6 +620,36 @@ export async function logOut() {
 
 export const getProfile = () =&gt; api&lt;Profile&gt;('/api/me')
 export const getBooks = () =&gt; api&lt;Book[]&gt;('/api/books')
+
+// ---- Catalogue: sections (genres) and one book's details ----
+
+export type Section = { genre_id: number; name: string; position: number }
+
+export type BookDetails = {
+  book_id: number
+  isbn: string
+  title: string
+  title_banglish: string | null
+  publisher: string | null
+  published_year: number | null
+  description: string | null
+  genre_id: number | null
+  genre: string | null
+  authors: { author_id: number; name: string }[]
+  copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
+  expected_back: string | null
+  holds: number
+}
+
+export const getSections = () =&gt; api&lt;Section[]&gt;('/api/genres')
+export const getBook = (bookId: number) =&gt; api&lt;BookDetails&gt;(`/api/books/${bookId}`)
+export const moveBook = (bookId: number, genreId: number) =&gt; api&lt;BookDetails&gt;(`/api/books/${bookId}`, 'PATCH', { genre_id: genreId })
+export const addSection = (name: string) =&gt; api&lt;Section&gt;('/api/genres', 'POST', { name })
+export const renameSection = (genreId: number, name: string) =&gt; api&lt;Section&gt;(`/api/genres/${genreId}`, 'PATCH', { name })
+export const moveSection = (genreId: number, move: 'up' | 'down') =&gt; api&lt;Section&gt;(`/api/genres/${genreId}`, 'PATCH', { move })
+
+// The cover picture of a book: backend/public/covers/&lt;book_id&gt;.jpg, next to the built pages.
+export const coverAddress = (bookId: number) =&gt; new URL(`covers/${bookId}.jpg`, appAddress).href
 
 export function registerStudent(fields: {
   name: string
@@ -620,7 +667,7 @@ export function updateProfile(changes: ProfileChanges) {
 
 // ---- Smart Discovery ----
 // These read lib_discovery. If it is missing, they fail and the catalogue simply
-// hides the Smart Discovery parts.
+// hides the Smart Discovery parts. New and changed books are indexed by the server itself.
 
 export type DiscoveryStatus = { indexed_books: number; meaning_online: boolean }
 export type SearchMode = 'smart' | 'meaning'
@@ -631,12 +678,62 @@ export const getDiscoveryStatus = () =&gt; api&lt;DiscoveryStatus&gt;('/api/disc
 export const getSimilarBooks = (bookId: number) =&gt; api&lt;FoundBook[]&gt;(`/api/books/${bookId}/similar`)
 export const getGenreSuggestions = (bookId: number) =&gt; api&lt;GenreSuggestion[]&gt;(`/api/books/${bookId}/genre-suggestions`)
 export const getRecommendations = () =&gt; api&lt;{ based_on: string; results: FoundBook[] }&gt;('/api/recommendations')
-export const refreshSearchIndex = () =&gt; api&lt;{ indexed_books: number }&gt;('/api/discovery/refresh', 'POST')
 
 export function searchBooks(words: string, mode: SearchMode) {
   const query = new URLSearchParams({ q: words, mode })
   return api&lt;{ meaning_online: boolean; results: FoundBook[] }&gt;(`/api/search?${query}`)
 }
+
+// ---- Members and cards ----
+
+export type Card = { card_no: string; issued_on: string; expires_on: string; status: 'active' | 'lost' | 'replaced' }
+
+export type MemberDetails = Account &amp; {
+  created_at: string
+  last_login_at: string | null
+  cards: Card[]
+  open_loans: { loan_id: number; title: string; due_date: string }[]
+  unpaid_fines: { loan_id: number; days_overdue: number; fine_amount: number; blocks_borrowing: 0 | 1 }[]
+}
+
+export type LostCard = { card_no: string; account_id: number; name: string }
+
+// Librarians: find students by name, email or student ID.
+export function findMembers(words: string) {
+  const query = new URLSearchParams({ q: words, role: 'student' })
+  return api&lt;Account[]&gt;(`/api/accounts?${query}`)
+}
+
+export const getMember = (accountId: number) =&gt; api&lt;MemberDetails&gt;(`/api/accounts/${accountId}`)
+export const setMemberStatus = (accountId: number, status: 'active' | 'suspended') =&gt;
+  api&lt;Account&gt;(`/api/accounts/${accountId}`, 'PATCH', { status })
+// A new card; the member's old active card (if any) becomes 'replaced'.
+export const issueCard = (accountId: number) =&gt; api&lt;Card&gt;(`/api/accounts/${accountId}/cards`, 'POST')
+export const getLostCards = () =&gt; api&lt;LostCard[]&gt;('/api/cards')
+// Students: report my card lost. A librarian then issues a new one.
+export const reportCardLost = () =&gt; api&lt;Card&gt;('/api/me/card', 'PATCH', { status: 'lost' })
+
+// ---- Holds: a student asks to be told when a copy of a book comes back ----
+
+export type Hold = {
+  hold_id: number
+  book_id: number
+  title: string
+  account_id: number
+  name: string
+  student_no: string
+  status: 'waiting' | 'ready' | 'fulfilled' | 'cancelled'
+  placed_at: string
+}
+
+// status '' means every hold (students: all of their own).
+export function getHolds(status: string) {
+  if (status === '') return api&lt;Hold[]&gt;('/api/holds')
+  return api&lt;Hold[]&gt;(`/api/holds?status=${status}`)
+}
+
+export const placeHold = (bookId: number) =&gt; api&lt;Hold&gt;('/api/holds', 'POST', { book_id: bookId })
+export const cancelHold = (holdId: number) =&gt; api&lt;Hold&gt;(`/api/holds/${holdId}`, 'PATCH', { status: 'cancelled' })
 </pre>
 
 <h2 id="s7"><span class="n">7</span>Divide the work for the demonstration</h2>
@@ -713,6 +810,18 @@ class Account extends Authenticatable
 
     // Never send the password hash back in JSON.
     protected $hidden = ['password_hash'];
+
+    // Every NSU student ID here ends in 642 (for example 2211042642), so students may type
+    // only the first 7 digits. This adds the 642; a full 10-digit ID is left as it is.
+    public static function fullStudentId(string $typed): string
+    {
+        $typed = trim($typed);
+        if (strlen($typed) === 7) {
+            return $typed.'642';
+        }
+
+        return $typed;
+    }
 }
 </pre>
 
@@ -735,20 +844,27 @@ class AuthController extends Controller
 {
     /**
      * POST /api/auth/login: answers a token, which every later request sends back.
-     * Sends: { "email": "...", "password": "..." }
+     * Sends: { "login": "2211042", "password": "..." }
+     *   login = a student ID (the first 7 digits, or all 10) or a librarian's email.
      * Answers: { "token": "...", "account": { ... } }
      */
     public function login(Request $request): JsonResponse
     {
         $data = $request-&gt;validate([
-            'email' =&gt; ['required', 'email'],
+            'login' =&gt; ['required', 'string', 'max:150'],
             'password' =&gt; ['required', 'string'],
         ]);
 
+        // An @ means an email address (librarians); anything else is a student ID.
+        if (str_contains($data['login'], '@')) {
+            $account = Account::where('email', trim($data['login']))-&gt;first();
+        } else {
+            $account = Account::where('student_no', Account::fullStudentId($data['login']))-&gt;first();
+        }
+
         // Hash::check compares the password with the stored bcrypt hash.
-        $account = Account::where('email', $data['email'])-&gt;first();
         if (! $account || ! Hash::check($data['password'], $account-&gt;password_hash)) {
-            abort(401, 'Wrong email or password.');
+            abort(401, 'Wrong student ID, email or password.');
         }
 
         // Only active accounts may sign in.
@@ -772,17 +888,24 @@ class AuthController extends Controller
     /**
      * POST /api/auth/register: a student signs up.
      * The account stays pending until a librarian approves it.
+     * student_no may be the first 7 digits (2211042); it is stored in full (2211042642).
      */
     public function register(Request $request): JsonResponse
     {
+        $request-&gt;merge(['student_no' =&gt; Account::fullStudentId((string) $request-&gt;input('student_no'))]);
+
         $data = $request-&gt;validate([
             'name' =&gt; ['required', 'string', 'max:100'],
             'email' =&gt; ['required', 'email', 'max:150', 'unique:lib_members.account,email'],
             'password' =&gt; ['required', 'string', 'min:8'],
+            // An NSU student ID: 2, then 1 to 6, then 1 to 3, four digits, and 642.
             'student_no' =&gt; [
-                'required', 'string', 'max:20', 'unique:lib_members.account,student_no',
+                'required', 'string', 'regex:/^2[1-6][1-3][0-9]{4}642$/', 'unique:lib_members.account,student_no',
             ],
             'phone' =&gt; ['nullable', 'string', 'max:20'],
+        ], [
+            'student_no.regex' =&gt; 'A student ID looks like 2211042642: 2, then 1 to 6, then 1 to 3, four digits, and 642.',
+            'student_no.unique' =&gt; 'This student ID is already registered.',
         ]);
 
         $account = new Account;
@@ -881,7 +1004,7 @@ api PATCH /api/me '{"phone": "01799999999"}'            # 200, new phone
 api PATCH /api/me '{"password": "short"}'               # 422, at least 8 characters
 api PATCH /api/me '{"password": "newpassword"}'         # 200 (subsequent login uses newpassword)
 api POST /api/auth/register '{"name": "Test Student", "email": "test@northsouth.edu",
-  "password": "password1", "student_no": "2211000099"}' # 201 pending; again: 422
+  "password": "password1", "student_no": "2211099642"}' # 201 pending; again: 422
 api POST /api/auth/logout                               # 204
 api GET /api/me                                         # 401</pre>
 </div>
@@ -922,17 +1045,34 @@ use Illuminate\Support\Facades\DB;
 
 class MemberController extends Controller
 {
+    /**
+     * GET /api/accounts: members, for librarians.
+     * Filters: ?status=pending, ?role=student, ?q=rahim (name, email or student ID;
+     * the first digits of an ID are enough, e.g. ?q=2211042).
+     */
     public function index(Request $request): JsonResponse
     {
         abort_unless($request-&gt;user()-&gt;role === 'librarian', 403, 'Only librarians can see members.');
         $filters = $request-&gt;validate([
             'status' =&gt; ['sometimes', 'string', 'in:pending,active,suspended,deactivated'],
             'role' =&gt; ['sometimes', 'string', 'in:student,librarian'],
+            'q' =&gt; ['sometimes', 'string', 'max:150'],
         ]);
         $members = Account::query()-&gt;select('account_id', 'name', 'email', 'role', 'status',
             'student_no', 'phone', 'last_login_at');
-        foreach ($filters as $field =&gt; $value) {
-            $members-&gt;where($field, $value);
+        if (isset($filters['status'])) {
+            $members-&gt;where('status', $filters['status']);
+        }
+        if (isset($filters['role'])) {
+            $members-&gt;where('role', $filters['role']);
+        }
+        if (isset($filters['q'])) {
+            $q = $filters['q'];
+            $members-&gt;where(function ($query) use ($q) {
+                $query-&gt;where('name', 'like', '%'.$q.'%')
+                    -&gt;orWhere('email', 'like', '%'.$q.'%')
+                    -&gt;orWhere('student_no', 'like', $q.'%');
+            });
         }
 
         return response()-&gt;json($members-&gt;orderBy('name')-&gt;orderBy('account_id')-&gt;get());
@@ -1190,7 +1330,7 @@ use Illuminate\Validation\Rule;
 class BookController extends Controller
 {
     /**
-     * GET /api/books: every book with its authors, genre and copy counts.
+     * GET /api/books: every book with its authors, genre (its section) and copy counts.
      * Filters: ?q=tagore (title, Banglish title, ISBN or author), ?genre=7
      */
     public function index(Request $request): JsonResponse
@@ -1200,6 +1340,7 @@ class BookController extends Controller
                   b.title,
                   b.title_banglish,
                   b.published_year,
+                  b.genre_id,
                   g.name AS genre,
                   (SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ')
                      FROM book_author AS ba
@@ -1628,18 +1769,20 @@ use Illuminate\Validation\Rule;
 
 class GenreController extends Controller
 {
+    // Each genre is one section of the catalogue page, shown in the order of position.
+
     /**
-     * GET /api/genres
+     * GET /api/genres: the sections, in the order the catalogue shows them.
      */
     public function index(): JsonResponse
     {
         return response()-&gt;json(DB::connection('lib_catalog')-&gt;select(
-            'SELECT genre_id, name FROM genre ORDER BY name'
+            'SELECT genre_id, name, position FROM genre ORDER BY position, name'
         ));
     }
 
     /**
-     * POST /api/genres   Sends: { "name": "Poetry" }
+     * POST /api/genres   Sends: { "name": "Poetry" }   A new section goes last.
      */
     public function store(Request $request): JsonResponse
     {
@@ -1652,34 +1795,64 @@ class GenreController extends Controller
         ]);
 
         $db = DB::connection('lib_catalog');
-        $id = $db-&gt;table('genre')-&gt;insertGetId(['name' =&gt; $data['name']]);
-        return response()-&gt;json(['genre_id' =&gt; $id, 'name' =&gt; $data['name']], 201);
+        $last = $db-&gt;selectOne('SELECT MAX(position) AS p FROM genre')-&gt;p ?? 0;
+        $id = $db-&gt;table('genre')-&gt;insertGetId(['name' =&gt; $data['name'], 'position' =&gt; $last + 1]);
+
+        return response()-&gt;json(['genre_id' =&gt; $id, 'name' =&gt; $data['name'], 'position' =&gt; $last + 1], 201);
     }
 
     /**
-     * PATCH /api/genres/{id}   Sends: { "name": "..." }
+     * PATCH /api/genres/{id}   Sends: { "name": "..." } to rename the section,
+     * and/or { "move": "up" } or { "move": "down" } to swap it with its neighbour.
      */
     public function update(Request $request, int $id): JsonResponse
     {
         if ($request-&gt;user()-&gt;role !== 'librarian') {
-            abort(403, 'Only librarians can rename genres.');
+            abort(403, 'Only librarians can change sections.');
         }
 
         $data = $request-&gt;validate([
             'name' =&gt; [
-                'required', 'string', 'max:60',
+                'sometimes', 'string', 'max:60',
                 Rule::unique('lib_catalog.genre', 'name')-&gt;ignore($id, 'genre_id'),
             ],
+            'move' =&gt; ['sometimes', 'in:up,down'],
         ]);
 
         $db = DB::connection('lib_catalog');
-        if (! $db-&gt;selectOne('SELECT genre_id FROM genre WHERE genre_id = ?', [$id])) {
-            abort(404, 'Genre not found.');
+        $genre = $db-&gt;selectOne('SELECT genre_id, position FROM genre WHERE genre_id = ?', [$id]);
+        if (! $genre) {
+            abort(404, 'Section not found.');
         }
 
-        $db-&gt;update('UPDATE genre SET name = ? WHERE genre_id = ?', [$data['name'], $id]);
+        if (isset($data['name'])) {
+            $db-&gt;update('UPDATE genre SET name = ? WHERE genre_id = ?', [$data['name'], $id]);
+        }
 
-        return response()-&gt;json(['genre_id' =&gt; $id, 'name' =&gt; $data['name']]);
+        // Moving up swaps places with the section just above it; down, with the one just below.
+        if (isset($data['move'])) {
+            if ($data['move'] === 'up') {
+                $other = $db-&gt;selectOne(
+                    'SELECT genre_id, position FROM genre WHERE position &lt; ? ORDER BY position DESC LIMIT 1',
+                    [$genre-&gt;position]
+                );
+            } else {
+                $other = $db-&gt;selectOne(
+                    'SELECT genre_id, position FROM genre WHERE position &gt; ? ORDER BY position LIMIT 1',
+                    [$genre-&gt;position]
+                );
+            }
+
+            // The first section cannot go up and the last cannot go down: nothing changes then.
+            if ($other) {
+                $db-&gt;transaction(function () use ($db, $genre, $other) {
+                    $db-&gt;update('UPDATE genre SET position = ? WHERE genre_id = ?', [$other-&gt;position, $genre-&gt;genre_id]);
+                    $db-&gt;update('UPDATE genre SET position = ? WHERE genre_id = ?', [$genre-&gt;position, $other-&gt;genre_id]);
+                });
+            }
+        }
+
+        return response()-&gt;json($db-&gt;selectOne('SELECT genre_id, name, position FROM genre WHERE genre_id = ?', [$id]));
     }
 }
 </pre>
@@ -1747,6 +1920,7 @@ api POST /api/books '{"title": "Test"}'                 # 403 (student)</pre>
 
 namespace App\Http\Controllers;
 
+use App\Models\Account;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -1815,9 +1989,9 @@ class LoanController extends Controller
             $student = $db-&gt;selectOne(
                 "SELECT account_id, status FROM lib_members.account
                  WHERE student_no = ? AND role = 'student' FOR UPDATE",
-                [$data['student_no']]
+                [Account::fullStudentId($data['student_no'])]   // the first 7 digits are enough
             );
-            abort_unless($student, 404, 'No student has this student number.');
+            abort_unless($student, 404, 'No student has this student ID.');
             abort_if($student-&gt;status !== 'active', 409, 'This account is '.$student-&gt;status.'.');
 
             // Lock the title as well as the copy before counting shelf stock. Loans for different
@@ -1983,14 +2157,14 @@ class LoanController extends Controller
 api GET /api/loans                                      # 200, 18 loans
 api GET "/api/loans?status=overdue"                     # 200, loans 4, 3, 2
 api GET "/api/loans?renewal=requested"                  # 200, loan 7
-api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211000049"}'  # 201
-api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211000042"}'  # 409, on loan
-api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211000045"}'  # 409, blocked
-api POST /api/loans '{"copy_barcode": "C0005", "student_no": "2211000049"}'  # 409, 3 books
+api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211049642"}'  # 201
+api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211042642"}'  # 409, on loan
+api POST /api/loans '{"copy_barcode": "C0001", "student_no": "2211045642"}'  # 409, blocked
+api POST /api/loans '{"copy_barcode": "C0005", "student_no": "2211049642"}'  # 409, 3 books
 api PATCH /api/loans/7/renewal/verdict '{"decision": "approved"}'            # 200; again: 409
 api PATCH /api/loans/2/return                           # 200; again: 409
 api PATCH /api/loans/9/return                           # 200, both holds ready
-api POST /api/loans '{"copy_barcode": "C0016", "student_no": "2211000043"}'  # 201
+api POST /api/loans '{"copy_barcode": "C0016", "student_no": "2211043642"}'  # 201
 api GET "/api/holds?book_id=9"                          # 200, both waiting again
 login rahim
 api PATCH /api/loans/1/renewal                          # 200; again: 409
@@ -2003,13 +2177,13 @@ api GET /api/loans                                      # 200, only her own</pre
 <tr><td>List loans (librarian)</td><td>200</td><td>18 loans</td></tr>
 <tr><td>Overdue loans / Renewal requests</td><td>200</td><td>Loans 4, 3, 2 / loan 7</td></tr>
 <tr><td>Issue a book</td><td>201</td><td>Maliha borrows C0001, due in 14 days</td></tr>
-<tr><td>Issue a book, body <code>{"copy_barcode": "C0001", "student_no": "2211000042"}</code></td><td>409</td><td>"…not on the shelf (it is on_loan)."</td></tr>
-<tr><td>Issue a book, student_no <code>2211000045</code> (Sadia)</td><td>409</td><td>"Borrowing is blocked…"</td></tr>
-<tr><td>Issue a book, copy <code>C0005</code>, student_no <code>2211000049</code></td><td>409</td><td>"…already has 3 books out."</td></tr>
+<tr><td>Issue a book, body <code>{"copy_barcode": "C0001", "student_no": "2211042642"}</code></td><td>409</td><td>"…not on the shelf (it is on_loan)."</td></tr>
+<tr><td>Issue a book, student_no <code>2211045642</code> (Sadia)</td><td>409</td><td>"Borrowing is blocked…"</td></tr>
+<tr><td>Issue a book, copy <code>C0005</code>, student_no <code>2211049642</code></td><td>409</td><td>"…already has 3 books out."</td></tr>
 <tr><td>Renewal verdict (7, approved), twice</td><td>200, then 409</td><td>Due date 14 days later, <code>renewal_count</code> 1</td></tr>
 <tr><td>Return a book (2), twice; then URL <code>/api/loans/9/return</code></td><td>200, 409; 200</td><td>Both students waiting for book 9 become <code>ready</code></td></tr>
 <tr><td>Ask to renew (1), signed in as <code>rahim@</code>; twice</td><td>200, then 409</td><td><code>requested</code>; as another student: 404</td></tr>
-<tr><td>After returning loan 9: Issue C0016 to student_no <code>2211000043</code>, then List holds (<code>book_id=9</code>)</td><td>201, 200</td><td>No copy left on the shelf, so both holds are back to <code>waiting</code></td></tr>
+<tr><td>After returning loan 9: Issue C0016 to student_no <code>2211043642</code>, then List holds (<code>book_id=9</code>)</td><td>201, 200</td><td>No copy left on the shelf, so both holds are back to <code>waiting</code></td></tr>
 <tr><td>List loans (student)</td><td>200</td><td>Only their own</td></tr>
 </tbody>
 </table>
@@ -2043,7 +2217,7 @@ class HoldController extends Controller
     {
         $me = $request-&gt;user();
 
-        $sql = 'SELECT h.hold_id, h.book_id, b.title, h.account_id, a.name, h.status, h.placed_at
+        $sql = 'SELECT h.hold_id, h.book_id, b.title, h.account_id, a.name, a.student_no, h.status, h.placed_at
                 FROM hold AS h
                 JOIN book AS b ON b.book_id = h.book_id
                 JOIN lib_members.account AS a ON a.account_id = h.account_id
@@ -2153,7 +2327,8 @@ class FineController extends Controller
 {
     /**
      * GET /api/fines: students see their own fines, librarians see all.
-     * Filter: ?status=unpaid, ?status=paid or ?status=blocking
+     * Filters: ?status=unpaid, ?status=paid or ?status=blocking;
+     *          librarians also ?student=2211045 (the first digits of a student ID) or a name.
      */
     public function index(Request $request): JsonResponse
     {
@@ -2183,6 +2358,12 @@ class FineController extends Controller
             $sql .= " AND f.is_paid = 1";
         } elseif ($status === 'blocking') {
             $sql .= " AND f.blocks_borrowing = 1";
+        }
+        // Librarians can look at one student's fines.
+        if ($me-&gt;role === 'librarian' &amp;&amp; $request-&gt;filled('student')) {
+            $who = $request-&gt;query('student');
+            $sql .= " AND (a.student_no LIKE CONCAT(?, '%') OR a.name LIKE CONCAT('%', ?, '%'))";
+            array_push($params, $who, $who);
         }
         $sql .= " ORDER BY f.days_overdue DESC";
 
@@ -2375,7 +2556,7 @@ api POST /api/fines '{"loan_id": 4}'                    # 403 (student)</pre>
 <table class="facts keep"><tbody>
 <tr><td>Endpoints</td><td><code>GET /api/books?q=…&amp;mode=meaning</code>, <code>GET /api/books/{id}/similar</code>, <code>GET /api/recommendations</code></td></tr>
 <tr><td>Tables</td><td>A third database, <code>lib_discovery</code>, with the books' meaning vectors and the search index; it only reads <code>lib_catalog</code></td></tr>
-<tr><td>Frontend coverage</td><td>Shipped: smart and meaning search, Similar books, Recommended for you, the genre check and Rebuild search index on the catalogue page.</td></tr>
+<tr><td>Frontend coverage</td><td>Shipped: smart and meaning search and Recommended for you on the catalogue page; Similar books and the section check in each book’s window. New and changed books are indexed automatically.</td></tr>
 </tbody></table>
 <p>Smart Discovery adds the ERD’s third database, <code>lib_discovery</code>, with two tables. <code>book_index</code> holds one <b>meaning vector</b> per book: 1,024 numbers from the free <code>bge-m3</code> model, which Ollama runs on the PC. <code>book_index_trigram</code> holds the 3-letter pieces of each title, Banglish title and author name. Books about similar things get vectors that are close together. XAMPP’s MariaDB 10.4 has no VECTOR type, so each vector is stored as JSON text, <code>[0.0123, -0.0456, ...]</code>, and PHP measures the closeness: <code>Vectors::distance()</code> works out the cosine distance, 0 for the same meaning and about 1 for unrelated books. That is the same number the full edition’s MariaDB 11.8 gives with <code>VEC_DISTANCE_COSINE</code>, so both editions rank the books the same way.</p>
 <table><thead><tr><th>Function</th><th>Endpoint</th><th>How it works</th></tr></thead><tbody>
@@ -2385,13 +2566,13 @@ api POST /api/fines '{"loan_id": 4}'                    # 403 (student)</pre>
 <tr><td>Similar books</td><td><code>GET /api/books/7/similar</code></td><td>The 8 books nearest to this book’s own vector.</td></tr>
 <tr><td>Recommended for you (students)</td><td><code>GET /api/recommendations</code></td><td>Averages the vectors of the books the student has borrowed, then lists the 10 nearest books that are on the shelf and that the student has not borrowed. A student with no loans gets the most borrowed books on the shelf.</td></tr>
 <tr><td>Genre check (librarians)</td><td><code>GET /api/books/7/genre-suggestions</code></td><td>Averages the vectors of each genre’s books and lists the 3 genres nearest to the book. The librarian decides.</td></tr>
-<tr><td>Rebuild the index (librarians)</td><td><code>POST /api/discovery/refresh</code> or <code>php artisan library:index</code></td><td>Reads every book, asks Ollama for its vector and rewrites its trigrams. Run it after adding or editing books.</td></tr></tbody></table>
+<tr><td>Keep the index up to date</td><td>automatic (<code>app/Services/SearchIndex.php</code>); <code>php artisan library:index</code> rebuilds everything</td><td>Every index row keeps <code>source_hash</code>, the md5 of the text its meaning came from. <code>GET /api/discovery/status</code> and <code>GET /api/search</code> first index every book that is new, changed or still without a meaning (10 per request). With Ollama off, the book is found by its words at once and gets its meaning later.</td></tr></tbody></table>
 <p>The files are printed in appendix A.5. Read them in this order: <code>05_lib_discovery.sql</code>, <code>Services/Ollama.php</code>, <code>Services/Trigrams.php</code>, <code>Services/Vectors.php</code>, <code>Console/Commands/IndexBooks.php</code>, <code>DiscoveryController.php</code>, then <code>frontend/src/Discovery.tsx</code>.</p>
-<div class="callout"><b>Check it in the browser</b> As Rahim, type <code>dostovsky</code> in the catalogue: the four books by Fyodor Dostoevsky, with Crime and Punishment first. The misspelled name still shares 8 of its 10 three-letter pieces with the author’s name. Choose <b>Search by: Meaning</b> and type <code>a boy adrift with a tiger</code>: Life of Pi comes first. Open <b>Similar books</b> under any title. As the librarian, Similar books also shows the genres that fit best, and <b>Rebuild search index</b> reports 362 books after about 10 seconds.</div>
+<div class="callout"><b>Check it in the browser</b> As Rahim, type <code>dostovsky</code> in the catalogue: the four books by Fyodor Dostoevsky, with Crime and Punishment first. The misspelled name still shares 8 of its 10 three-letter pieces with the author’s name. Choose <b>Search by: Meaning</b> and type <code>a boy adrift with a tiger</code>: Life of Pi comes first. Open any book: its window shows <b>Similar books</b>, and for the librarian the sections that fit the book best. Rename a book, then search for its new title misspelled: the catalogue has indexed it again by itself.</div>
 <p>Without Ollama, the sample index still loads from <code>06_discovery_index.sql</code>. Smart search keeps its keyword and spelling matches, and Similar books and Recommended for you still work. Only search by meaning and the rebuild need the model. On 20 test queries (descriptive, exact title, misspelled and Banglish) against all 362 books, keyword search found 4 of the books. Smart search found all 20, and 19 came first: for <code>a school for young wizards</code>, A Wizard of Earthsea comes before Harry Potter. Search by meaning also found all 20, 18 of them first.</p>
 
 <h3 id="s8.7"><span class="n">8.7</span>The complete routes file</h3>
-<p>This file includes all 41 implemented routes. Laravel adds the <code>/api</code> prefix. Two routes are public, and the signed-in group contains the remaining 39. Copy it as one file.</p>
+<p>This file includes all 40 implemented routes. Laravel adds the <code>/api</code> prefix. Two routes are public, and the signed-in group contains the remaining 38. Copy it as one file.</p>
 <div class="file">backend/routes/api.php</div>
 <pre class="code long" data-source="backend/routes/api.php">&lt;?php
 
@@ -2467,7 +2648,6 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
     Route::get('/books/{id}/similar', [DiscoveryController::class, 'similar']);
     Route::get('/recommendations', [DiscoveryController::class, 'recommendations']);
     Route::get('/books/{id}/genre-suggestions', [DiscoveryController::class, 'genreSuggestions']);
-    Route::post('/discovery/refresh', [DiscoveryController::class, 'refresh']);
 });
 </pre>
 
@@ -2479,8 +2659,13 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
 <tr><td>PendingRegistrations.tsx</td><td>In the librarian’s My account page, approve the new registration. In a private window, sign in as the approved student.</td></tr>
 <tr><td>Catalogue.tsx</td><td>Search for Korth, select a genre and check availability. As librarian, read the barcodes of the copies on the shelf under each title. The list uses <code>GET /api/books</code>. The React filters operate on the returned titles.</td></tr>
 <tr><td>Fines.tsx</td><td>As librarian open Fines and record Sadia’s 300 Tk payment. The receipt names card <code>LIB-0005-2</code>. In Sadia’s window refresh My account to see the new card and no borrowing block. The page uses <code>GET /api/fines</code> and <code>POST /api/fines</code>.</td></tr>
-<tr><td>Loans.tsx</td><td>On fresh data, issue <code>C0026</code> to <code>2211000042</code> in Circulation. Sign in as Rahim in a separate browser profile, open My loans and locate that copy. Return the same copy as librarian and refresh Rahim’s page.</td></tr>
-<tr><td>Discovery.tsx</td><td>Smart Discovery on the catalogue page: the Search by choice, Recommended for you for students, Similar books under each title (with the genre check for librarians) and Rebuild search index. The catalogue asks <code>GET /api/discovery/status</code> first and hides all of it when that fails.</td></tr></tbody></table>
+<tr><td>Loans.tsx</td><td>On fresh data, issue <code>C0026</code> to <code>2211042642</code> in Circulation. Sign in as Rahim in a separate browser profile, open My loans and locate that copy. Return the same copy as librarian and refresh Rahim’s page.</td></tr>
+<tr><td>Discovery.tsx</td><td>Smart Discovery’s screens: Recommended for you (a row of covers for students) and Similar books in each book’s window (with the section check for librarians). The Search by choice lives in Catalogue.tsx. The catalogue asks <code>GET /api/discovery/status</code> first and hides all of it when that fails.</td></tr>
+<tr><td>BookDetails.tsx</td><td>A book’s window: its cover (or a drawn one), details, description and copies on the shelf. Librarians also see every copy and can move the book to another section; students place a hold here when every copy is out.</td></tr>
+<tr><td>Sections.tsx</td><td>Librarians: Arrange sections on the catalogue page (move up or down, rename, add). A section is a genre; <code>genre.position</code> keeps the order.</td></tr>
+<tr><td>Holds.tsx</td><td>My holds (students: cancel a hold) and Holds (librarians), the Place a hold button for the book window, and the notice at the top of every page when a book is back.</td></tr>
+<tr><td>Members.tsx</td><td>Librarians: find a student by ID, name or email; see their card, card history, loans and fines; issue or reissue a card; approve, suspend or reactivate. Lost cards and pending registrations are listed here.</td></tr>
+<tr><td>Cards.tsx</td><td>The library card drawn like the plastic one, and My library card under My account with Report this card lost.</td></tr></tbody></table>
 <p>Use section 8’s requests for the additional operations, including issuing cards, editing books, creating holds and processing renewals. Those actions have working API endpoints. Dedicated React forms for them remain future work. Fine payment already has its page.</p>
 <h3 id="s9.1"><span class="n">9.1</span>Edit and rebuild the frontend</h3>
 <p>With Node.js 22.12 or newer and package registry access, run Laravel’s development server in one terminal and Vite in another, both opened in the project folder:</p>
@@ -2514,7 +2699,7 @@ export default defineConfig({
 })
 </pre>
 <h2 id="s10"><span class="n">10</span>Quick answers</h2>
-<p class="qa"><b>How is this edition different from the full edition?</b> This edition and the full edition have the same 41 routes and pages. The full edition brings its own MariaDB 11.8 and keeps meanings in a VECTOR column that SQL compares with <code>VEC_DISTANCE_COSINE</code>. This one keeps them as JSON text on XAMPP’s MariaDB 10.4 and compares them in PHP. Both rank the books the same way.</p>
+<p class="qa"><b>How is this edition different from the full edition?</b> This edition has 40 routes and the newer pages of section 0.5; the full edition still has 41 routes (with the rebuild route) and the older pages. The full edition brings its own MariaDB 11.8 and keeps meanings in a VECTOR column that SQL compares with <code>VEC_DISTANCE_COSINE</code>. This one keeps them as JSON text on XAMPP’s MariaDB 10.4 and compares them in PHP. Both rank the books the same way.</p>
 <p class="qa"><b>What should Sadman study first?</b> Trace login in section 8.1, then the protected routes in section 8.7. Follow the fine example in section 6. Finally explain how Smart Discovery ranks books in section 8.6.</p>
 <p class="qa"><b>When does a transaction matter?</b> Issuing a book changes both an open loan and the copy’s availability. Grouping those writes lets MariaDB commit them together or roll them back if the operation fails.</p>
 <p class="qa"><b>What does paying a fine do to the card?</b> For a loan 31 or more days overdue, the payment and the card swap run in one transaction: the old card is kept as <code>replaced</code> and a new active card is issued. Smaller fines leave the card alone.</p>
@@ -2567,14 +2752,16 @@ createRoot(document.getElementById('root')!).render(
 <pre class="code long" data-source="frontend/src/App.tsx">import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
+import { MyCard } from './Cards'
 import { Catalogue } from './Catalogue'
 import { Fines } from './Fines'
+import { Holds, ReadyHoldsNotice } from './Holds'
 import { Loans } from './Loans'
-import { PendingRegistrations } from './PendingRegistrations'
+import { Members } from './Members'
 
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'account' || hash === 'loans' || hash === 'fines' ? hash : 'catalogue'
+  return hash === 'account' || hash === 'loans' || hash === 'holds' || hash === 'fines' || hash === 'members' ? hash : 'catalogue'
 }
 
 function ReaderGuide() {
@@ -2673,10 +2860,14 @@ export default function App() {
   } else if (page === 'account') {
     content = &lt;&gt;
       &lt;ProfileView profile={profile} onUpdated={account =&gt; setProfile({ ...profile, ...account })} /&gt;
-      {librarian &amp;&amp; &lt;PendingRegistrations /&gt;}
+      {!librarian &amp;&amp; &lt;MyCard profile={profile} onChanged={retryProfile} /&gt;}
     &lt;/&gt;
+  } else if (page === 'members' &amp;&amp; librarian) {
+    content = &lt;Members /&gt;
   } else if (page === 'loans') {
     content = &lt;Loans librarian={librarian} /&gt;
+  } else if (page === 'holds') {
+    content = &lt;Holds librarian={librarian} /&gt;
   } else if (page === 'fines') {
     content = &lt;Fines librarian={librarian} /&gt;
   } else {
@@ -2698,12 +2889,15 @@ export default function App() {
         &lt;div className="wrap nav-inner"&gt;
           &lt;a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}&gt;Catalogue&lt;/a&gt;
           &lt;a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}&gt;{librarian ? 'Circulation' : 'My loans'}&lt;/a&gt;
+          &lt;a href="#holds" aria-current={page === 'holds' ? 'page' : undefined}&gt;{librarian ? 'Holds' : 'My holds'}&lt;/a&gt;
           &lt;a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}&gt;{librarian ? 'Fines' : 'My fines'}&lt;/a&gt;
+          {librarian &amp;&amp; &lt;a href="#members" aria-current={page === 'members' ? 'page' : undefined}&gt;Members&lt;/a&gt;}
           &lt;a href="#account" aria-current={page === 'account' ? 'page' : undefined}&gt;My account&lt;/a&gt;
         &lt;/div&gt;
       &lt;/nav&gt;}
       &lt;main className="wrap main-content"&gt;
         {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
+        {profile &amp;&amp; !librarian &amp;&amp; &lt;ReadyHoldsNotice /&gt;}
         {content}
       &lt;/main&gt;
     &lt;/&gt;
@@ -2716,7 +2910,7 @@ import { errorMessage, logIn, registerStudent, updateProfile, type Account, type
 
 export function AuthView({ onSignedIn }: { onSignedIn: () =&gt; void }) {
   const [registering, setRegistering] = useState(false)
-  const [email, setEmail] = useState('')
+  const [login, setLogin] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -2740,14 +2934,14 @@ export function AuthView({ onSignedIn }: { onSignedIn: () =&gt; void }) {
         await registerStudent({
           name: String(data.get('name')).trim(),
           student_no: String(data.get('student_no')).trim(),
-          email: email.trim(),
+          email: String(data.get('email')).trim(),
           password,
           phone: String(data.get('phone')).trim() || undefined,
         })
         setRegistering(false)
-        setNotice('Registration received. You can sign in after a librarian approves your account.')
+        setNotice('Registration received. You can sign in with your student ID after a librarian approves your account.')
       } else {
-        await logIn(email.trim(), password)
+        await logIn(login.trim(), password)
         onSignedIn()
       }
     } catch (error) {
@@ -2769,14 +2963,23 @@ export function AuthView({ onSignedIn }: { onSignedIn: () =&gt; void }) {
           &lt;label className="form-field"&gt;Full name
             &lt;input name="name" type="text" autoComplete="name" required maxLength={100} /&gt;
           &lt;/label&gt;
-          &lt;label className="form-field"&gt;Student number
-            &lt;input name="student_no" type="text" required maxLength={20} /&gt;
+          &lt;label className="form-field"&gt;Student ID
+            &lt;span className="id-field"&gt;
+              &lt;input name="student_no" type="text" inputMode="numeric" required maxLength={7}
+                pattern="2[1-6][1-3][0-9]{4}" title="7 digits: 2, then 1 to 6, then 1 to 3, then four more" /&gt;
+              &lt;span&gt;642&lt;/span&gt;
+            &lt;/span&gt;
+            &lt;small&gt;The first 7 digits of your NSU ID, e.g. 2211042. Every ID ends in 642, so that part is filled in.&lt;/small&gt;
+          &lt;/label&gt;
+          &lt;label className="form-field"&gt;Email address
+            &lt;input name="email" type="email" autoComplete="email" required maxLength={150} /&gt;
           &lt;/label&gt;
         &lt;/&gt;}
-        &lt;label className="form-field"&gt;Email address
-          &lt;input name="email" type="email" autoComplete="username" value={email}
-            onChange={event =&gt; setEmail(event.target.value)} required maxLength={150} /&gt;
-        &lt;/label&gt;
+        {!registering &amp;&amp; &lt;label className="form-field"&gt;Student ID or email
+          &lt;input name="login" type="text" autoComplete="username" value={login}
+            onChange={event =&gt; setLogin(event.target.value)} required maxLength={150} /&gt;
+          &lt;small&gt;Students: the first 7 digits of your student ID. Librarians: your email.&lt;/small&gt;
+        &lt;/label&gt;}
         {registering &amp;&amp; &lt;label className="form-field"&gt;Phone (optional)
           &lt;input name="phone" type="tel" autoComplete="tel" maxLength={20} /&gt;
         &lt;/label&gt;}
@@ -2942,48 +3145,43 @@ export function PendingRegistrations() {
 <div class="file">frontend/src/Catalogue.tsx</div>
 <pre class="code long" data-source="frontend/src/Catalogue.tsx">import { useEffect, useState } from 'react'
 import {
-  getBooks, getDiscoveryStatus, onReturnToPage, searchBooks,
-  type Book, type DiscoveryStatus, type SearchMode,
+  getBooks, getDiscoveryStatus, getSections, onReturnToPage, searchBooks,
+  type Book, type DiscoveryStatus, type SearchMode, type Section,
 } from './api'
-import { Recommendations, RefreshIndexButton, SimilarBooks } from './Discovery'
+import { BookDetails, Cover } from './BookDetails'
+import { Recommendations } from './Discovery'
+import { ArrangeSections } from './Sections'
+
+// How many books a shelf shows before its "See all" button.
+const SHELF_SIZE = 10
 
 // What Smart Discovery answered for one search. bookIds is null if the search failed.
 type SearchAnswer = { words: string; mode: SearchMode; bookIds: number[] | null; note: string }
 
-function BookRow({ book, librarian, discovery, onPick }: {
-  book: Book
-  librarian: boolean
-  discovery: boolean
-  onPick: (title: string) =&gt; void
-}) {
-  const [showSimilar, setShowSimilar] = useState(false)
+// One book on a shelf or in the results: its cover, title, authors and whether a copy is in.
+// Clicking it opens the book's window.
+function BookTile({ book, onOpen }: { book: Book; onOpen: (bookId: number) =&gt; void }) {
   const onShelf = book.available_copies &gt; 0
-  return &lt;li className="catalogue-row"&gt;
-    &lt;div className="record-title"&gt;
-      &lt;h2&gt;{book.title}&lt;/h2&gt;
-      &lt;p&gt;{book.authors || 'Author unlisted'}&lt;/p&gt;
-      {discovery &amp;&amp; &lt;button type="button" className="button-link similar-toggle" aria-expanded={showSimilar}
-        onClick={() =&gt; setShowSimilar(!showSimilar)}&gt;
-        {showSimilar ? 'Hide similar books' : 'Similar books'}
-      &lt;/button&gt;}
-    &lt;/div&gt;
-    &lt;div className="record-meta"&gt;{[book.genre, book.published_year].filter(Boolean).join(' · ')}&lt;/div&gt;
-    &lt;div className="availability"&gt;
-      &lt;span className={onShelf ? 'in-stock' : ''}&gt;{onShelf ? 'On shelf' : 'Unavailable'}&lt;/span&gt;
-      &lt;small&gt;{book.available_copies} of {book.total_copies} available&lt;/small&gt;
-      {librarian &amp;&amp; book.shelf_barcodes &amp;&amp; &lt;small&gt;Copies on shelf: {book.shelf_barcodes}&lt;/small&gt;}
-    &lt;/div&gt;
-    {showSimilar &amp;&amp; &lt;SimilarBooks bookId={book.book_id} librarian={librarian} onPick={onPick} /&gt;}
+  return &lt;li&gt;
+    &lt;button type="button" className="book-tile" onClick={() =&gt; onOpen(book.book_id)}&gt;
+      &lt;Cover bookId={book.book_id} title={book.title} authors={book.authors} genreId={book.genre_id} /&gt;
+      &lt;strong&gt;{book.title}&lt;/strong&gt;
+      &lt;small&gt;{book.authors || 'Author unlisted'}&lt;/small&gt;
+      &lt;small className={onShelf ? 'in-stock' : 'all-out'}&gt;{onShelf ? 'On shelf' : 'All copies out'}&lt;/small&gt;
+    &lt;/button&gt;
   &lt;/li&gt;
 }
 
 export function Catalogue({ librarian }: { librarian: boolean }) {
   const [books, setBooks] = useState&lt;Book[] | null&gt;(null)
+  const [sections, setSections] = useState&lt;Section[]&gt;([])
   const [query, setQuery] = useState('')
-  const [genre, setGenre] = useState('')
+  const [sectionId, setSectionId] = useState('')   // '' means every section
   const [availableOnly, setAvailableOnly] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [openBookId, setOpenBookId] = useState&lt;number | null&gt;(null)
+  const [arranging, setArranging] = useState(false)
 
   // Smart Discovery. discovery stays null when it is not available (no lib_discovery).
   const [discovery, setDiscovery] = useState&lt;DiscoveryStatus | null&gt;(null)
@@ -2993,7 +3191,12 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
 
   useEffect(() =&gt; {
     let current = true
-    getBooks().then(rows =&gt; { if (current) setBooks(rows) })
+    Promise.all([getBooks(), getSections()])
+      .then(([rows, shelves]) =&gt; {
+        if (!current) return
+        setBooks(rows)
+        setSections(shelves)
+      })
       .catch((cause: Error) =&gt; { if (current) setError(cause.message) })
     return () =&gt; { current = false }
   }, [retry])
@@ -3005,14 +3208,15 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     return stop
   }, [])
 
-  // Ask once whether Smart Discovery is available. If not, the page works as before.
+  // Ask whether Smart Discovery is available. If not, the page works without it.
+  // Asking also lets the server index any book that is new or changed.
   useEffect(() =&gt; {
     let current = true
     getDiscoveryStatus()
       .then(status =&gt; { if (current) setDiscovery(status) })
       .catch(() =&gt; { if (current) setDiscovery(null) })
     return () =&gt; { current = false }
-  }, [])
+  }, [retry])
 
   // With Smart Discovery, the server ranks the books for the search words.
   // It waits until typing pauses for 0.3 seconds, so it does not search on every key.
@@ -3045,9 +3249,11 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
 
   const typed = query.trim()
   const collection = books ?? []
-  const genres = new Set&lt;string&gt;()
+
+  // How many books each section holds: genre_id -&gt; count.
+  const counts = new Map&lt;number, number&gt;()
   for (const book of collection) {
-    if (book.genre) genres.add(book.genre)
+    if (book.genre_id !== null) counts.set(book.genre_id, (counts.get(book.genre_id) ?? 0) + 1)
   }
 
   // Use the server's answer only if it belongs to what is typed now.
@@ -3076,21 +3282,18 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     })
   }
 
-  // The genre and "on shelf" filters work with either kind of search.
+  // The section and "on shelf" filters work with either kind of search.
   const results = found.filter(book =&gt; {
     if (availableOnly &amp;&amp; book.available_copies &lt;= 0) return false
-    if (genre &amp;&amp; book.genre !== genre) return false
+    if (sectionId &amp;&amp; book.genre_id !== Number(sectionId)) return false
     return true
   })
-  const filtered = typed || genre || availableOnly
+  const filtered = typed || sectionId || availableOnly
 
-  // Words for the count, e.g. "30 titles listed" or "1 title matches your filters".
+  // Words for the count, e.g. "1 title matches your filters".
   const noun = results.length === 1 ? 'title' : 'titles'
-  let countText = `${results.length} ${noun} listed`
-  if (filtered) {
-    const verb = results.length === 1 ? 'matches' : 'match'
-    countText = `${results.length} ${noun} ${verb} your filters`
-  }
+  const verb = results.length === 1 ? 'matches' : 'match'
+  const countText = `${results.length} ${noun} ${verb} your filters`
 
   let searchLabel = 'Title or author'
   if (discovery &amp;&amp; mode === 'meaning') searchLabel = 'What is the book about?'
@@ -3099,30 +3302,41 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   if (discovery &amp;&amp; mode === 'smart') placeholder = 'Title, author, or even a misspelling'
   if (discovery &amp;&amp; mode === 'meaning') placeholder = 'Describe the book, e.g. a boy adrift with a tiger'
 
-  // Clicking a suggested title searches for it.
-  function pickTitle(title: string) {
-    setQuery(title)
-    setMode('smart')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  // With nothing typed or chosen, the catalogue shows one shelf per section, in the librarians' order.
+  // Books without a section go on a last shelf of their own.
+  const shelves = sections.map(section =&gt; ({
+    id: String(section.genre_id),
+    name: section.name,
+    books: collection.filter(book =&gt; book.genre_id === section.genre_id),
+  }))
+  const unsorted = collection.filter(book =&gt; book.genre_id === null)
+  if (unsorted.length &gt; 0) shelves.push({ id: '', name: 'Not in a section', books: unsorted })
+
+  function reload() {
+    setRetry(value =&gt; value + 1)
   }
 
   function clearFilters() {
     setQuery('')
-    setGenre('')
+    setSectionId('')
     setAvailableOnly(false)
   }
 
   function retryLoading() {
     setError('')
-    setRetry(value =&gt; value + 1)
+    reload()
   }
 
   return &lt;section&gt;
     &lt;div className="page-heading"&gt;
       &lt;h1&gt;Library catalogue&lt;/h1&gt;
-      {books &amp;&amp; &lt;span&gt;{books.length} titles in the collection&lt;/span&gt;}
+      {books &amp;&amp; &lt;span&gt;{books.length} titles in {sections.length} sections&lt;/span&gt;}
+      {librarian &amp;&amp; &lt;button type="button" className="button-link" onClick={() =&gt; setArranging(!arranging)}&gt;
+        {arranging ? 'Close the section list' : 'Arrange sections'}
+      &lt;/button&gt;}
     &lt;/div&gt;
-    {discovery &amp;&amp; !librarian &amp;&amp; &lt;Recommendations onPick={pickTitle} /&gt;}
+    {arranging &amp;&amp; &lt;ArrangeSections sections={sections} counts={counts} onChanged={reload} /&gt;}
+    {discovery &amp;&amp; !librarian &amp;&amp; !filtered &amp;&amp; &lt;Recommendations onOpen={setOpenBookId} /&gt;}
     &lt;div className={discovery ? 'catalogue-controls with-discovery' : 'catalogue-controls'}&gt;
       &lt;label className="form-field"&gt;{searchLabel}&lt;input type="search" value={query} onChange={e =&gt; setQuery(e.target.value)} placeholder={placeholder} /&gt;&lt;/label&gt;
       {discovery &amp;&amp; &lt;label className="form-field"&gt;Search by
@@ -3131,10 +3345,10 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
           &lt;option value="meaning" disabled={!discovery.meaning_online}&gt;Meaning&lt;/option&gt;
         &lt;/select&gt;
       &lt;/label&gt;}
-      &lt;label className="form-field"&gt;Genre
-        &lt;select value={genre} onChange={e =&gt; setGenre(e.target.value)}&gt;
-          &lt;option value=""&gt;All genres&lt;/option&gt;
-          {[...genres].sort().map(name =&gt; &lt;option key={name}&gt;{name}&lt;/option&gt;)}
+      &lt;label className="form-field"&gt;Section
+        &lt;select value={sectionId} onChange={e =&gt; setSectionId(e.target.value)}&gt;
+          &lt;option value=""&gt;All sections&lt;/option&gt;
+          {sections.map(section =&gt; &lt;option key={section.genre_id} value={section.genre_id}&gt;{section.name}&lt;/option&gt;)}
         &lt;/select&gt;
       &lt;/label&gt;
       &lt;label className="check"&gt;&lt;input type="checkbox" checked={availableOnly} onChange={e =&gt; setAvailableOnly(e.target.checked)} /&gt; On shelf only&lt;/label&gt;
@@ -3142,22 +3356,279 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     {discovery &amp;&amp; !discovery.meaning_online &amp;&amp; &lt;p className="result-count"&gt;
       Search by meaning is offline because Ollama is not running. Smart search still finds titles, authors and misspellings.
     &lt;/p&gt;}
-    {discovery &amp;&amp; librarian &amp;&amp; &lt;RefreshIndexButton /&gt;}
     {error &amp;&amp; &lt;div className="form-error" role="alert"&gt;{error} &lt;button onClick={retryLoading}&gt;Retry&lt;/button&gt;&lt;/div&gt;}
     {!error &amp;&amp; books === null &amp;&amp; &lt;p role="status"&gt;Loading catalogue…&lt;/p&gt;}
-    {books !== null &amp;&amp; searching &amp;&amp; &lt;p className="result-count" role="status"&gt;Searching…&lt;/p&gt;}
-    {books !== null &amp;&amp; !searching &amp;&amp; &lt;&gt;
-      &lt;p className="result-count" role="status"&gt;{countText}&lt;/p&gt;
+    {books !== null &amp;&amp; !filtered &amp;&amp; &lt;div className="shelves"&gt;
+      {shelves.map(shelf =&gt; &lt;section className="shelf" key={shelf.name} aria-label={shelf.name}&gt;
+        &lt;div className="shelf-heading"&gt;
+          &lt;h2&gt;{shelf.name}&lt;/h2&gt;
+          {shelf.id &amp;&amp; shelf.books.length &gt; SHELF_SIZE &amp;&amp; &lt;button type="button" className="button-link" onClick={() =&gt; setSectionId(shelf.id)}&gt;
+            See all {shelf.books.length}
+          &lt;/button&gt;}
+        &lt;/div&gt;
+        {shelf.books.length === 0 &amp;&amp; &lt;p className="result-count"&gt;No books in this section yet.&lt;/p&gt;}
+        &lt;ul className="shelf-row"&gt;
+          {shelf.books.slice(0, SHELF_SIZE).map(book =&gt; &lt;BookTile key={book.book_id} book={book} onOpen={setOpenBookId} /&gt;)}
+        &lt;/ul&gt;
+      &lt;/section&gt;)}
+    &lt;/div&gt;}
+    {books !== null &amp;&amp; filtered &amp;&amp; searching &amp;&amp; &lt;p className="result-count" role="status"&gt;Searching…&lt;/p&gt;}
+    {books !== null &amp;&amp; filtered &amp;&amp; !searching &amp;&amp; &lt;&gt;
+      &lt;p className="result-count" role="status"&gt;
+        {countText} · &lt;button type="button" className="button-link" onClick={clearFilters}&gt;Back to all sections&lt;/button&gt;
+      &lt;/p&gt;
       {searchNote &amp;&amp; &lt;p className="result-count"&gt;{searchNote}&lt;/p&gt;}
-      {results.length &gt; 0 &amp;&amp; &lt;ul className="records"&gt;
-        {results.map(book =&gt; &lt;BookRow key={book.book_id} book={book} librarian={librarian}
-          discovery={discovery !== null} onPick={pickTitle} /&gt;)}
+      {results.length &gt; 0 &amp;&amp; &lt;ul className="book-grid"&gt;
+        {results.map(book =&gt; &lt;BookTile key={book.book_id} book={book} onOpen={setOpenBookId} /&gt;)}
       &lt;/ul&gt;}
       {results.length === 0 &amp;&amp; &lt;div className="empty"&gt;
-        &lt;h2&gt;{books.length ? 'No matching titles' : 'The catalogue is empty'}&lt;/h2&gt;
-        {books.length &gt; 0 &amp;&amp; &lt;button onClick={clearFilters}&gt;Clear filters&lt;/button&gt;}
+        &lt;h2&gt;No matching titles&lt;/h2&gt;
+        &lt;button onClick={clearFilters}&gt;Clear filters&lt;/button&gt;
       &lt;/div&gt;}
     &lt;/&gt;}
+    {openBookId !== null &amp;&amp; &lt;BookDetails bookId={openBookId} librarian={librarian} sections={sections}
+      discovery={discovery !== null} onOpen={setOpenBookId}
+      onClose={() =&gt; setOpenBookId(null)} onChanged={reload} /&gt;}
+  &lt;/section&gt;
+}
+</pre>
+<div class="file">frontend/src/BookDetails.tsx</div>
+<pre class="code long" data-source="frontend/src/BookDetails.tsx">import { useEffect, useState } from 'react'
+import { coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
+import { SimilarBooks } from './Discovery'
+import { PlaceHold } from './Holds'
+
+// Colours for drawn covers, one per section (picked by genre_id).
+const COVER_COLOURS = ['#143c32', '#6b3e26', '#2e4a7d', '#6a2c4f', '#3d5a2a', '#7a5a12', '#4b3b6b', '#205e5b']
+
+// A book's cover: the picture in backend/public/covers if there is one, otherwise a drawn cover
+// with the title and authors on the section's colour.
+export function Cover({ bookId, title, authors, genreId, large = false }: {
+  bookId: number
+  title: string
+  authors: string | null
+  genreId: number | null
+  large?: boolean
+}) {
+  const [noPicture, setNoPicture] = useState(false)
+  let className = 'cover'
+  if (large) className = 'cover cover-large'
+
+  if (noPicture) {
+    const colour = COVER_COLOURS[(genreId ?? 0) % COVER_COLOURS.length]
+    return &lt;div className={className + ' cover-drawn'} style={{ background: colour }} aria-hidden="true"&gt;
+      &lt;span&gt;{title}&lt;/span&gt;
+      {authors &amp;&amp; &lt;small&gt;{authors}&lt;/small&gt;}
+    &lt;/div&gt;
+  }
+  return &lt;img className={className} src={coverAddress(bookId)} alt="" loading="lazy" onError={() =&gt; setNoPicture(true)} /&gt;
+}
+
+// The window that opens when you click a book: cover, details and copies.
+// With Smart Discovery (discovery = true) it also shows similar books; onOpen switches to one of them.
+export function BookDetails({ bookId, librarian, sections, discovery, onOpen, onClose, onChanged }: {
+  bookId: number
+  librarian: boolean
+  sections: Section[]
+  discovery: boolean
+  onOpen: (bookId: number) =&gt; void
+  onClose: () =&gt; void
+  onChanged: () =&gt; void
+}) {
+  const [book, setBook] = useState&lt;Details | null&gt;(null)
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+
+  useEffect(() =&gt; {
+    let current = true
+    getBook(bookId)
+      .then(found =&gt; { if (current) setBook(found) })
+      .catch((cause: Error) =&gt; { if (current) setError(cause.message) })
+    return () =&gt; { current = false }
+  }, [bookId, revision])
+
+  // The Escape key closes the window.
+  useEffect(() =&gt; {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () =&gt; window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  function moved() {
+    setRevision(value =&gt; value + 1)
+    onChanged()
+  }
+
+  let content = &lt;p role="status"&gt;Loading the book…&lt;/p&gt;
+  if (error) {
+    content = &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;
+  } else if (book) {
+    const authors = book.authors.map(author =&gt; author.name).join(', ')
+    const onShelf = book.copies.filter(copy =&gt; copy.status === 'available').length
+    const usable = book.copies.filter(copy =&gt; copy.status !== 'withdrawn').length
+    content = &lt;div className="book-page"&gt;
+      &lt;Cover bookId={book.book_id} title={book.title} authors={authors} genreId={book.genre_id} large /&gt;
+      &lt;div&gt;
+        &lt;p className="eyebrow"&gt;{book.genre ?? 'Not in a section'}&lt;/p&gt;
+        &lt;h2 id="book-title"&gt;{book.title}&lt;/h2&gt;
+        {book.title_banglish &amp;&amp; &lt;p className="byline"&gt;{book.title_banglish}&lt;/p&gt;}
+        &lt;p className="byline"&gt;{authors || 'Author unlisted'}&lt;/p&gt;
+        &lt;dl className="book-facts"&gt;
+          {book.published_year &amp;&amp; &lt;div&gt;&lt;dt&gt;Published&lt;/dt&gt;&lt;dd&gt;{book.published_year}&lt;/dd&gt;&lt;/div&gt;}
+          {book.publisher &amp;&amp; &lt;div&gt;&lt;dt&gt;Publisher&lt;/dt&gt;&lt;dd&gt;{book.publisher}&lt;/dd&gt;&lt;/div&gt;}
+          &lt;div&gt;&lt;dt&gt;ISBN&lt;/dt&gt;&lt;dd&gt;{book.isbn}&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;On the shelf&lt;/dt&gt;&lt;dd&gt;{onShelf} of {usable} {usable === 1 ? 'copy' : 'copies'}&lt;/dd&gt;&lt;/div&gt;
+          {onShelf === 0 &amp;&amp; book.expected_back &amp;&amp; &lt;div&gt;&lt;dt&gt;Expected back&lt;/dt&gt;&lt;dd&gt;{book.expected_back}&lt;/dd&gt;&lt;/div&gt;}
+          {book.holds &gt; 0 &amp;&amp; &lt;div&gt;&lt;dt&gt;Holds waiting&lt;/dt&gt;&lt;dd&gt;{book.holds}&lt;/dd&gt;&lt;/div&gt;}
+        &lt;/dl&gt;
+        {book.description &amp;&amp; &lt;p className="description"&gt;{book.description}&lt;/p&gt;}
+        {!librarian &amp;&amp; onShelf &gt; 0 &amp;&amp; &lt;p className="form-notice"&gt;On the shelf now: take it to the library desk to borrow it.&lt;/p&gt;}
+        {!librarian &amp;&amp; onShelf === 0 &amp;&amp; &lt;PlaceHold key={book.book_id} bookId={book.book_id} /&gt;}
+        {librarian &amp;&amp; &lt;CopiesTable book={book} /&gt;}
+        {librarian &amp;&amp; &lt;MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} /&gt;}
+        {discovery &amp;&amp; &lt;SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} /&gt;}
+      &lt;/div&gt;
+    &lt;/div&gt;
+  }
+
+  // Clicking the dark background closes the window; clicks inside it do not.
+  return &lt;div className="dialog-backdrop" onClick={onClose}&gt;
+    &lt;section className="book-dialog" role="dialog" aria-modal="true" aria-labelledby="book-title"
+      onClick={event =&gt; event.stopPropagation()}&gt;
+      &lt;button type="button" className="dialog-close" onClick={onClose} aria-label="Close" autoFocus&gt;×&lt;/button&gt;
+      {content}
+    &lt;/section&gt;
+  &lt;/div&gt;
+}
+
+// Librarians see every copy: its barcode, where it stands and whether it is out.
+function CopiesTable({ book }: { book: Details }) {
+  return &lt;table className="copies"&gt;
+    &lt;caption&gt;Copies&lt;/caption&gt;
+    &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Barcode&lt;/th&gt;&lt;th&gt;Shelf&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+    &lt;tbody&gt;
+      {book.copies.map(copy =&gt; &lt;tr key={copy.copy_id}&gt;
+        &lt;td&gt;{copy.barcode}&lt;/td&gt;&lt;td&gt;{copy.shelf_mark ?? '—'}&lt;/td&gt;&lt;td&gt;{copy.status}&lt;/td&gt;
+      &lt;/tr&gt;)}
+    &lt;/tbody&gt;
+  &lt;/table&gt;
+}
+
+// Librarians: move the book to another section (changes its genre).
+function MoveToSection({ book, sections, onMoved }: { book: Details; sections: Section[]; onMoved: () =&gt; void }) {
+  const [genreId, setGenreId] = useState(String(book.genre_id ?? ''))
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  async function save() {
+    setBusy(true)
+    setMessage('')
+    try {
+      await moveBook(book.book_id, Number(genreId))
+      setMessage('Moved.')
+      onMoved()
+    } catch (cause) {
+      setMessage(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return &lt;div className="move-book"&gt;
+    &lt;label className="form-field"&gt;Section
+      &lt;select value={genreId} onChange={event =&gt; setGenreId(event.target.value)} disabled={busy}&gt;
+        {book.genre_id === null &amp;&amp; &lt;option value=""&gt;Not in a section&lt;/option&gt;}
+        {sections.map(section =&gt; &lt;option key={section.genre_id} value={section.genre_id}&gt;{section.name}&lt;/option&gt;)}
+      &lt;/select&gt;
+    &lt;/label&gt;
+    &lt;button type="button" className="button-primary" onClick={save}
+      disabled={busy || genreId === '' || Number(genreId) === book.genre_id}&gt;
+      {busy ? 'Moving…' : 'Move to this section'}
+    &lt;/button&gt;
+    {message &amp;&amp; &lt;p className="result-count" role="status"&gt;{message}&lt;/p&gt;}
+  &lt;/div&gt;
+}
+</pre>
+<div class="file">frontend/src/Sections.tsx</div>
+<pre class="code long" data-source="frontend/src/Sections.tsx">import { useState, type FormEvent } from 'react'
+import { addSection, errorMessage, moveSection, renameSection, type Section } from './api'
+
+// Librarians: put the catalogue's sections in order, rename them and add new ones.
+// A section is a genre; moving a book to another section is done in the book's window.
+export function ArrangeSections({ sections, counts, onChanged }: {
+  sections: Section[]
+  counts: Map&lt;number, number&gt;
+  onChanged: () =&gt; void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [renamingId, setRenamingId] = useState&lt;number | null&gt;(null)
+  const [newName, setNewName] = useState('')
+
+  // Runs one change, then reloads the catalogue.
+  async function change(work: () =&gt; Promise&lt;unknown&gt;) {
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+      onChanged()
+      return true
+    } catch (cause) {
+      setError(errorMessage(cause))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function rename(event: FormEvent&lt;HTMLFormElement&gt;, section: Section) {
+    event.preventDefault()
+    const name = String(new FormData(event.currentTarget).get('name')).trim()
+    if (name === '' || name === section.name) {
+      setRenamingId(null)
+      return
+    }
+    if (await change(() =&gt; renameSection(section.genre_id, name))) setRenamingId(null)
+  }
+
+  async function add(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault()
+    if (newName.trim() === '') return
+    if (await change(() =&gt; addSection(newName.trim()))) setNewName('')
+  }
+
+  return &lt;section className="arrange-panel" aria-labelledby="arrange-title"&gt;
+    &lt;h2 id="arrange-title"&gt;Arrange sections&lt;/h2&gt;
+    &lt;p className="result-count"&gt;The catalogue shows the sections in this order. To move a book to another section, open the book.&lt;/p&gt;
+    {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
+    &lt;ol className="section-list"&gt;
+      {sections.map((section, index) =&gt; &lt;li key={section.genre_id}&gt;
+        {renamingId === section.genre_id
+          ? &lt;form className="section-rename" onSubmit={event =&gt; rename(event, section)}&gt;
+              &lt;input name="name" defaultValue={section.name} maxLength={60} aria-label={`New name for ${section.name}`} autoFocus /&gt;
+              &lt;button type="submit" className="button-link" disabled={busy}&gt;Save&lt;/button&gt;
+              &lt;button type="button" className="button-link" onClick={() =&gt; setRenamingId(null)}&gt;Cancel&lt;/button&gt;
+            &lt;/form&gt;
+          : &lt;&gt;
+              &lt;span&gt;{section.name} &lt;small&gt;{counts.get(section.genre_id) ?? 0} books&lt;/small&gt;&lt;/span&gt;
+              &lt;span className="section-buttons"&gt;
+                &lt;button type="button" disabled={busy || index === 0} aria-label={`Move ${section.name} up`}
+                  onClick={() =&gt; change(() =&gt; moveSection(section.genre_id, 'up'))}&gt;↑&lt;/button&gt;
+                &lt;button type="button" disabled={busy || index === sections.length - 1} aria-label={`Move ${section.name} down`}
+                  onClick={() =&gt; change(() =&gt; moveSection(section.genre_id, 'down'))}&gt;↓&lt;/button&gt;
+                &lt;button type="button" className="button-link" disabled={busy} onClick={() =&gt; setRenamingId(section.genre_id)}&gt;Rename&lt;/button&gt;
+              &lt;/span&gt;
+            &lt;/&gt;}
+      &lt;/li&gt;)}
+    &lt;/ol&gt;
+    &lt;form className="section-add" onSubmit={add}&gt;
+      &lt;label className="form-field"&gt;New section
+        &lt;input value={newName} onChange={event =&gt; setNewName(event.target.value)} maxLength={60} placeholder="e.g. Travel" /&gt;
+      &lt;/label&gt;
+      &lt;button type="submit" className="button-primary" disabled={busy || newName.trim() === ''}&gt;Add section&lt;/button&gt;
+    &lt;/form&gt;
   &lt;/section&gt;
 }
 </pre>
@@ -3262,7 +3733,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
       &lt;h2 id="issue-title"&gt;Issue a book&lt;/h2&gt;
       &lt;form className="issue-form" onSubmit={issue}&gt;
         &lt;label className="form-field"&gt;Copy barcode&lt;input name="copy_barcode" maxLength={30} required disabled={busy !== null} /&gt;&lt;/label&gt;
-        &lt;label className="form-field"&gt;Student number&lt;input name="student_no" maxLength={20} required disabled={busy !== null} /&gt;&lt;/label&gt;
+        &lt;label className="form-field"&gt;Student ID&lt;input name="student_no" maxLength={20} required disabled={busy !== null} placeholder="e.g. 2211042" /&gt;&lt;/label&gt;
         &lt;button className="button-primary" disabled={busy !== null} type="submit"&gt;{busy === 'issue' ? 'Issuing…' : 'Issue book'}&lt;/button&gt;
       &lt;/form&gt;
     &lt;/section&gt;}
@@ -3298,6 +3769,154 @@ export function Loans({ librarian }: { librarian: boolean }) {
   &lt;/section&gt;
 }
 </pre>
+<div class="file">frontend/src/Holds.tsx</div>
+<pre class="code long" data-source="frontend/src/Holds.tsx">import { useEffect, useState } from 'react'
+import { cancelHold, errorMessage, getHolds, onReturnToPage, placeHold, type Hold } from './api'
+
+// What each hold status means, in words.
+function holdState(hold: Hold) {
+  if (hold.status === 'waiting') return 'Waiting for a copy to come back'
+  if (hold.status === 'ready') return 'Ready: a copy is back at the desk'
+  if (hold.status === 'fulfilled') return 'Borrowed'
+  return 'Cancelled'
+}
+
+// The button in a book's window when every copy is out. A hold is only a notice:
+// when a copy comes back the hold turns "ready", and the student borrows it at the desk.
+export function PlaceHold({ bookId }: { bookId: number }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  async function place() {
+    setBusy(true)
+    setError('')
+    try {
+      await placeHold(bookId)
+      setMessage('Hold placed. You will see it under My holds, and it turns ready when a copy comes back.')
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (message) return &lt;p className="form-notice" role="status"&gt;{message}&lt;/p&gt;
+  return &lt;div className="place-hold"&gt;
+    &lt;p className="result-count"&gt;Every copy is out. Place a hold and you will be told when one comes back.&lt;/p&gt;
+    &lt;button type="button" className="button-primary" disabled={busy} onClick={place}&gt;{busy ? 'Placing…' : 'Place a hold'}&lt;/button&gt;
+    {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
+  &lt;/div&gt;
+}
+
+// Students: a notice at the top of every page when a book they asked for is back.
+export function ReadyHoldsNotice() {
+  const [ready, setReady] = useState&lt;Hold[]&gt;([])
+  const [revision, setRevision] = useState(0)
+
+  useEffect(() =&gt; {
+    let current = true
+    getHolds('ready')
+      .then(rows =&gt; { if (current) setReady(rows) })
+      .catch(() =&gt; { if (current) setReady([]) })
+    return () =&gt; { current = false }
+  }, [revision])
+
+  useEffect(() =&gt; {
+    const stop = onReturnToPage(() =&gt; setRevision(value =&gt; value + 1))
+    return stop
+  }, [])
+
+  if (ready.length === 0) return null
+  const titles = ready.map(hold =&gt; hold.title).join(', ')
+  return &lt;p className="form-notice" role="status"&gt;
+    Back for you at the library desk: {titles}. &lt;a className="button-link" href="#holds"&gt;See My holds&lt;/a&gt;
+  &lt;/p&gt;
+}
+
+// Students see their own holds and can cancel them; librarians see everyone's.
+export function Holds({ librarian }: { librarian: boolean }) {
+  const [filter, setFilter] = useState(librarian ? 'waiting' : '')
+  const [revision, setRevision] = useState(0)
+  const [rows, setRows] = useState&lt;Hold[] | null&gt;(null)
+  const [listError, setListError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState&lt;number | null&gt;(null)
+
+  useEffect(() =&gt; {
+    let current = true
+    getHolds(filter)
+      .then(holds =&gt; { if (current) { setRows(holds); setListError('') } })
+      .catch((error: Error) =&gt; { if (current) setListError(error.message) })
+    return () =&gt; { current = false }
+  }, [filter, revision])
+
+  // Load the holds again when you come back to this page, so changes made in the other
+  // window show without pressing F5. React calls stop() when the page closes.
+  useEffect(() =&gt; {
+    const stop = onReturnToPage(() =&gt; setRevision(value =&gt; value + 1))
+    return stop
+  }, [])
+
+  function refresh() {
+    setRows(null)
+    setListError('')
+    setRevision(value =&gt; value + 1)
+  }
+
+  async function cancel(hold: Hold) {
+    if (busy !== null) return
+    if (!window.confirm(`Cancel your hold on “${hold.title}”?`)) return
+    setBusy(hold.hold_id)
+    setActionError('')
+    try {
+      await cancelHold(hold.hold_id)
+      refresh()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return &lt;section&gt;
+    &lt;div className="page-heading"&gt;&lt;h1&gt;{librarian ? 'Holds' : 'My holds'}&lt;/h1&gt;&lt;/div&gt;
+    &lt;p className="result-count"&gt;
+      {librarian
+        ? 'Students waiting for a book. Returning a copy marks its holds ready; issuing it to that student marks the hold borrowed.'
+        : 'Open a book in the catalogue and place a hold when every copy is out. When a copy comes back, the hold turns ready: borrow it at the desk.'}
+    &lt;/p&gt;
+    {actionError &amp;&amp; &lt;p className="form-error" role="alert"&gt;{actionError}&lt;/p&gt;}
+    &lt;div className="loan-filters"&gt;
+      &lt;label className="form-field"&gt;Hold status
+        &lt;select value={filter} disabled={busy !== null} onChange={event =&gt; { setRows(null); setFilter(event.target.value) }}&gt;
+          &lt;option value="waiting"&gt;Waiting&lt;/option&gt;&lt;option value="ready"&gt;Ready&lt;/option&gt;
+          &lt;option value="fulfilled"&gt;Borrowed&lt;/option&gt;&lt;option value="cancelled"&gt;Cancelled&lt;/option&gt;
+          &lt;option value=""&gt;All holds&lt;/option&gt;
+        &lt;/select&gt;
+      &lt;/label&gt;
+    &lt;/div&gt;
+    {listError &amp;&amp; &lt;div className="form-error" role="alert"&gt;Could not load holds. {listError} &lt;button onClick={refresh}&gt;Retry&lt;/button&gt;&lt;/div&gt;}
+    {!listError &amp;&amp; rows === null &amp;&amp; &lt;p role="status"&gt;Loading holds…&lt;/p&gt;}
+    {rows?.length === 0 &amp;&amp; &lt;p className="empty" role="status"&gt;No holds match this view.&lt;/p&gt;}
+    {rows &amp;&amp; rows.length &gt; 0 &amp;&amp; &lt;&gt;
+      &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'hold' : 'holds'}&lt;/p&gt;
+      &lt;ul className="records"&gt;
+        {rows.map(hold =&gt; &lt;li className="catalogue-row" key={hold.hold_id}&gt;
+          &lt;div className="record-title"&gt;&lt;h2&gt;{hold.title}&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}&lt;/p&gt;&lt;/div&gt;
+          &lt;div className="record-meta"&gt;{holdState(hold)}&lt;/div&gt;
+          &lt;div className="availability"&gt;
+            {!librarian &amp;&amp; (hold.status === 'waiting' || hold.status === 'ready') &amp;&amp; &lt;button className="button-link" type="button"
+              disabled={busy !== null} onClick={() =&gt; cancel(hold)} aria-label={`Cancel the hold on ${hold.title}`}&gt;
+              {busy === hold.hold_id ? 'Cancelling…' : 'Cancel hold'}
+            &lt;/button&gt;}
+          &lt;/div&gt;
+        &lt;/li&gt;)}
+      &lt;/ul&gt;
+    &lt;/&gt;}
+  &lt;/section&gt;
+}
+</pre>
 <div class="file">frontend/src/Fines.tsx</div>
 <pre class="code long" data-source="frontend/src/Fines.tsx">import { useEffect, useState } from 'react'
 import { api, errorMessage, onReturnToPage } from './api'
@@ -3327,6 +3946,7 @@ function fineState(fine: Fine) {
 
 export function Fines({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('unpaid')
+  const [student, setStudent] = useState('')   // librarians: one student's ID or name
   const [revision, setRevision] = useState(0)
   const [rows, setRows] = useState&lt;Fine[] | null&gt;(null)
   const [listError, setListError] = useState('')
@@ -3336,12 +3956,14 @@ export function Fines({ librarian }: { librarian: boolean }) {
 
   useEffect(() =&gt; {
     let current = true
-    const query = filter === 'all' ? '' : `?status=${filter}`
-    api&lt;Fine[]&gt;(`/api/fines${query}`)
+    const query = new URLSearchParams()
+    if (filter !== 'all') query.set('status', filter)
+    if (student.trim() !== '') query.set('student', student.trim())
+    api&lt;Fine[]&gt;(`/api/fines?${query}`)
       .then(fines =&gt; { if (current) { setRows(fines); setListError('') } })
       .catch((error: Error) =&gt; { if (current) setListError(error.message) })
     return () =&gt; { current = false }
-  }, [filter, revision])
+  }, [filter, student, revision])
 
   // Load the fines again when you come back to this page, so changes made in the other
   // window show without pressing F5. React calls stop() when the page closes.
@@ -3398,6 +4020,9 @@ export function Fines({ librarian }: { librarian: boolean }) {
           &lt;option value="paid"&gt;Paid&lt;/option&gt;&lt;option value="all"&gt;All fines&lt;/option&gt;
         &lt;/select&gt;
       &lt;/label&gt;
+      {librarian &amp;&amp; &lt;label className="form-field"&gt;Student ID or name
+        &lt;input type="search" value={student} onChange={event =&gt; setStudent(event.target.value)} placeholder="e.g. 2211045" /&gt;
+      &lt;/label&gt;}
     &lt;/div&gt;
     {listError &amp;&amp; &lt;div className="form-error" role="alert"&gt;Could not load fines. {listError} &lt;button onClick={refresh}&gt;Retry&lt;/button&gt;&lt;/div&gt;}
     {!listError &amp;&amp; rows === null &amp;&amp; &lt;p role="status"&gt;Loading fines…&lt;/p&gt;}
@@ -3418,6 +4043,246 @@ export function Fines({ librarian }: { librarian: boolean }) {
           &lt;/li&gt;)}
         &lt;/ul&gt;
       &lt;/&gt;}
+  &lt;/section&gt;
+}
+</pre>
+<div class="file">frontend/src/Members.tsx</div>
+<pre class="code long" data-source="frontend/src/Members.tsx">import { useEffect, useState, type FormEvent } from 'react'
+import {
+  errorMessage, findMembers, getLostCards, getMember, issueCard, onReturnToPage, setMemberStatus,
+  type Account, type LostCard, type MemberDetails,
+} from './api'
+import { LibraryCard } from './Cards'
+import { PendingRegistrations } from './PendingRegistrations'
+
+// Librarians: find a student, see their card, loans and fines, and issue or reissue cards.
+export function Members() {
+  const [words, setWords] = useState('')
+  const [found, setFound] = useState&lt;Account[] | null&gt;(null)
+  const [searchError, setSearchError] = useState('')
+  const [chosenId, setChosenId] = useState&lt;number | null&gt;(null)
+  const [revision, setRevision] = useState(0)
+
+  async function search(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault()
+    if (words.trim() === '') return
+    setSearchError('')
+    try {
+      setFound(await findMembers(words.trim()))
+    } catch (cause) {
+      setSearchError(errorMessage(cause))
+    }
+  }
+
+  // After a change (new card, suspension), the lost-card list and the open member load again.
+  function changed() {
+    setRevision(value =&gt; value + 1)
+  }
+
+  return &lt;section&gt;
+    &lt;div className="page-heading"&gt;&lt;h1&gt;Members&lt;/h1&gt;&lt;/div&gt;
+    &lt;form className="member-search" onSubmit={search}&gt;
+      &lt;label className="form-field"&gt;Student ID, name or email
+        &lt;input type="search" value={words} onChange={event =&gt; setWords(event.target.value)} placeholder="e.g. 2211042 or Rahim" /&gt;
+      &lt;/label&gt;
+      &lt;button type="submit" className="button-primary"&gt;Find&lt;/button&gt;
+    &lt;/form&gt;
+    {searchError &amp;&amp; &lt;p className="form-error" role="alert"&gt;{searchError}&lt;/p&gt;}
+    {found !== null &amp;&amp; &lt;&gt;
+      &lt;p className="result-count" role="status"&gt;{found.length} {found.length === 1 ? 'student' : 'students'} found&lt;/p&gt;
+      &lt;ul className="records"&gt;
+        {found.map(account =&gt; &lt;li key={account.account_id} className="catalogue-row"&gt;
+          &lt;div className="record-title"&gt;&lt;strong&gt;{account.name}&lt;/strong&gt;&lt;p&gt;{account.email}&lt;/p&gt;&lt;/div&gt;
+          &lt;div className="record-meta"&gt;{account.student_no} · {account.status}&lt;/div&gt;
+          &lt;div className="availability"&gt;
+            &lt;button type="button" className="button-link" onClick={() =&gt; setChosenId(account.account_id)}&gt;Open&lt;/button&gt;
+          &lt;/div&gt;
+        &lt;/li&gt;)}
+      &lt;/ul&gt;
+    &lt;/&gt;}
+    {chosenId !== null &amp;&amp; &lt;MemberPanel key={chosenId} accountId={chosenId} revision={revision} onChanged={changed} /&gt;}
+    &lt;LostCards revision={revision} onOpen={setChosenId} /&gt;
+    &lt;PendingRegistrations /&gt;
+  &lt;/section&gt;
+}
+
+// One student: details, card, card history, open loans, unpaid fines and what a librarian can do.
+function MemberPanel({ accountId, revision, onChanged }: { accountId: number; revision: number; onChanged: () =&gt; void }) {
+  const [member, setMember] = useState&lt;MemberDetails | null&gt;(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() =&gt; {
+    let current = true
+    getMember(accountId)
+      .then(found =&gt; { if (current) setMember(found) })
+      .catch((cause: Error) =&gt; { if (current) setError(cause.message) })
+    return () =&gt; { current = false }
+  }, [accountId, revision])
+
+  if (error) return &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;
+  if (!member) return &lt;p role="status"&gt;Loading the member…&lt;/p&gt;
+
+  const name = member.name
+  const activeCard = member.cards.find(card =&gt; card.status === 'active') ?? null
+  let fineTotal = 0
+  for (const fine of member.unpaid_fines) fineTotal += Number(fine.fine_amount)
+
+  async function newCard() {
+    let question = `Issue a library card to ${name}?`
+    if (activeCard) question = `Reissue the card? ${activeCard.card_no} stops working and ${name} gets a new number.`
+    if (!window.confirm(question)) return
+    await act(async () =&gt; {
+      const card = await issueCard(accountId)
+      setNotice(`Card ${card.card_no} issued, valid until ${card.expires_on}.`)
+    })
+  }
+
+  async function changeStatus(status: 'active' | 'suspended') {
+    await act(async () =&gt; {
+      await setMemberStatus(accountId, status)
+      if (status === 'active') setNotice(`${name} is active and can sign in.`)
+      else setNotice(`${name} is suspended and signed out.`)
+    })
+  }
+
+  // Runs one librarian action, then loads the member again.
+  async function act(work: () =&gt; Promise&lt;void&gt;) {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await work()
+      onChanged()
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return &lt;section className="member-panel" aria-labelledby="member-title"&gt;
+    &lt;div&gt;
+      &lt;h2 id="member-title"&gt;{member.name}&lt;/h2&gt;
+      &lt;dl className="profile-details"&gt;
+        &lt;div&gt;&lt;dt&gt;Student ID&lt;/dt&gt;&lt;dd&gt;{member.student_no}&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Email&lt;/dt&gt;&lt;dd&gt;{member.email}&lt;/dd&gt;&lt;/div&gt;
+        {member.phone &amp;&amp; &lt;div&gt;&lt;dt&gt;Phone&lt;/dt&gt;&lt;dd&gt;{member.phone}&lt;/dd&gt;&lt;/div&gt;}
+        &lt;div&gt;&lt;dt&gt;Status&lt;/dt&gt;&lt;dd&gt;{member.status}&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Open loans&lt;/dt&gt;&lt;dd&gt;{member.open_loans.length === 0 ? 'None' : member.open_loans.map(loan =&gt; `${loan.title} (due ${loan.due_date})`).join('; ')}&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Unpaid fines&lt;/dt&gt;&lt;dd&gt;{member.unpaid_fines.length === 0 ? 'None' : `${fineTotal} Tk on ${member.unpaid_fines.length} ${member.unpaid_fines.length === 1 ? 'loan' : 'loans'} (record payments on the Fines page)`}&lt;/dd&gt;&lt;/div&gt;
+      &lt;/dl&gt;
+      {notice &amp;&amp; &lt;p className="form-notice" role="status"&gt;{notice}&lt;/p&gt;}
+      &lt;div className="member-actions"&gt;
+        {member.status === 'active' &amp;&amp; &lt;button type="button" className="button-primary" disabled={busy} onClick={newCard}&gt;
+          {activeCard ? 'Reissue card' : 'Issue a card'}
+        &lt;/button&gt;}
+        {member.status === 'active' &amp;&amp; &lt;button type="button" className="button-secondary" disabled={busy} onClick={() =&gt; changeStatus('suspended')}&gt;Suspend&lt;/button&gt;}
+        {member.status === 'pending' &amp;&amp; &lt;button type="button" className="button-primary" disabled={busy} onClick={() =&gt; changeStatus('active')}&gt;Approve&lt;/button&gt;}
+        {member.status === 'suspended' &amp;&amp; &lt;button type="button" className="button-primary" disabled={busy} onClick={() =&gt; changeStatus('active')}&gt;Reactivate&lt;/button&gt;}
+      &lt;/div&gt;
+      &lt;table className="plain-table"&gt;
+        &lt;caption&gt;Card history&lt;/caption&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Card&lt;/th&gt;&lt;th&gt;Issued&lt;/th&gt;&lt;th&gt;Expires&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;tbody&gt;
+          {member.cards.map(card =&gt; &lt;tr key={card.card_no}&gt;
+            &lt;td&gt;{card.card_no}&lt;/td&gt;&lt;td&gt;{card.issued_on}&lt;/td&gt;&lt;td&gt;{card.expires_on}&lt;/td&gt;&lt;td&gt;{card.status}&lt;/td&gt;
+          &lt;/tr&gt;)}
+        &lt;/tbody&gt;
+      &lt;/table&gt;
+    &lt;/div&gt;
+    &lt;LibraryCard name={member.name} studentNo={member.student_no} card={activeCard} /&gt;
+  &lt;/section&gt;
+}
+
+// Cards reported lost whose owner has no new card yet.
+function LostCards({ revision, onOpen }: { revision: number; onOpen: (accountId: number) =&gt; void }) {
+  const [cards, setCards] = useState&lt;LostCard[]&gt;([])
+  const [reload, setReload] = useState(0)
+
+  useEffect(() =&gt; {
+    let current = true
+    getLostCards()
+      .then(rows =&gt; { if (current) setCards(rows) })
+      .catch(() =&gt; { if (current) setCards([]) })
+    return () =&gt; { current = false }
+  }, [revision, reload])
+
+  // Load again when you come back to this page (a student may have just reported a card lost).
+  useEffect(() =&gt; {
+    const stop = onReturnToPage(() =&gt; setReload(value =&gt; value + 1))
+    return stop
+  }, [])
+
+  if (cards.length === 0) return null
+  return &lt;section className="profile-view mt-10" aria-labelledby="lost-title"&gt;
+    &lt;h2 id="lost-title"&gt;Cards reported lost&lt;/h2&gt;
+    &lt;ul className="records"&gt;
+      {cards.map(card =&gt; &lt;li key={card.card_no} className="catalogue-row"&gt;
+        &lt;div className="record-title"&gt;&lt;strong&gt;{card.name}&lt;/strong&gt;&lt;p&gt;Card {card.card_no} reported lost&lt;/p&gt;&lt;/div&gt;
+        &lt;div className="record-meta"&gt;Needs a new card&lt;/div&gt;
+        &lt;div className="availability"&gt;
+          &lt;button type="button" className="button-link" onClick={() =&gt; onOpen(card.account_id)}&gt;Open&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/li&gt;)}
+    &lt;/ul&gt;
+  &lt;/section&gt;
+}
+</pre>
+<div class="file">frontend/src/Cards.tsx</div>
+<pre class="code long" data-source="frontend/src/Cards.tsx">import { useState } from 'react'
+import { errorMessage, reportCardLost, type Profile } from './api'
+
+// A library card drawn like the plastic one: name, student ID, card number and expiry date.
+export function LibraryCard({ name, studentNo, card }: {
+  name: string
+  studentNo: string | null
+  card: { card_no: string; expires_on: string } | null
+}) {
+  if (!card) {
+    return &lt;div className="library-card library-card-none"&gt;No active library card&lt;/div&gt;
+  }
+  return &lt;div className="library-card" aria-label={`Library card ${card.card_no}`}&gt;
+    &lt;div className="library-card-top"&gt;&lt;span&gt;North South University&lt;/span&gt;&lt;span&gt;Library card&lt;/span&gt;&lt;/div&gt;
+    &lt;strong className="library-card-name"&gt;{name}&lt;/strong&gt;
+    &lt;dl&gt;
+      &lt;div&gt;&lt;dt&gt;Student ID&lt;/dt&gt;&lt;dd&gt;{studentNo}&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Card&lt;/dt&gt;&lt;dd&gt;{card.card_no}&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Valid until&lt;/dt&gt;&lt;dd&gt;{card.expires_on}&lt;/dd&gt;&lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;div className="library-card-code" aria-hidden="true" /&gt;
+  &lt;/div&gt;
+}
+
+// Students, under My account: their card, and a button to report it lost.
+export function MyCard({ profile, onChanged }: { profile: Profile; onChanged: () =&gt; void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function reportLost() {
+    if (!window.confirm('Report this card lost? It stops working at once. The library desk gives you a new one.')) return
+    setBusy(true)
+    setError('')
+    try {
+      await reportCardLost()
+      onChanged()   // loads My account again, now without an active card
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return &lt;section className="profile-view" aria-labelledby="card-title"&gt;
+    &lt;h2 id="card-title"&gt;My library card&lt;/h2&gt;
+    &lt;LibraryCard name={profile.name} studentNo={profile.student_no} card={profile.card} /&gt;
+    {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
+    {profile.card
+      ? &lt;p className="result-count"&gt;Lost it? &lt;button type="button" className="button-link" disabled={busy} onClick={reportLost}&gt;
+          {busy ? 'Reporting…' : 'Report this card lost'}
+        &lt;/button&gt;&lt;/p&gt;
+      : &lt;p className="result-count"&gt;Ask at the library desk for a new card. You need one to borrow books.&lt;/p&gt;}
   &lt;/section&gt;
 }
 </pre>
@@ -3452,7 +4317,7 @@ button:disabled { opacity: .62; cursor: default; }
 .signout { border: 1px solid #789487; color: inherit; padding: 6px 14px; border-radius: 4px; }
 .signout:hover { background: #284f43; }
 .navigation { border-bottom: 1px solid var(--line); }
-.nav-inner { display: flex; gap: 32px; }
+.nav-inner { display: flex; gap: 32px; overflow-x: auto; white-space: nowrap; }
 .nav-inner a { color: var(--muted); padding: 14px 0 11px; border-bottom: 3px solid transparent; text-decoration: none; }
 .nav-inner a[aria-current] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
 .main-content { padding-block: clamp(32px, 5vw, 68px) 64px; }
@@ -3467,6 +4332,10 @@ h2 { font-size: 26px; line-height: 1.2; }
 input:not([type=checkbox]), select { color: #242f28; background: #fff; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; min-height: 44px; width: 100%; min-width: 0; font-weight: 400; }
 input::placeholder { color: #637068; }
 .form-field small { font-size: 13px; font-weight: 400; color: var(--muted); }
+/* Student ID: the typed 7 digits with the fixed 642 after them */
+.id-field { display: flex; }
+.id-field input:not([type=checkbox]) { border-radius: 4px 0 0 4px; }
+.id-field span { display: flex; align-items: center; padding: 0 12px; border: 1px solid #a4b1a7; border-left: 0; border-radius: 0 4px 4px 0; background: #eeefe7; color: #242f28; font-weight: 400; }
 .button-primary, .empty button, .form-error button, .main-content &gt; section &gt; button { background: var(--ink); color: white; border: 1px solid var(--ink); padding: 10px 18px; border-radius: 4px; font-weight: 600; }
 .button-primary:hover:enabled, .empty button:hover { background: #275b49; }
 .button-link { text-decoration: underline; text-underline-offset: 3px; color: var(--ink); }
@@ -3505,18 +4374,81 @@ input::placeholder { color: #637068; }
 .profile-details dd, .record-title { overflow-wrap: anywhere; }
 .issue-panel { background: #eeefe7; border: 1px solid var(--line); padding: clamp(16px, 3vw, 28px); }
 .issue-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-top: 16px; }
-.loan-filters { margin-top: 24px; max-width: 260px; }
+.loan-filters { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, 260px); gap: 16px; }
+/* Members and cards */
+.library-card { width: min(380px, 100%); aspect-ratio: 85.6 / 54; background: linear-gradient(135deg, #143c32, #2c6352); color: #f8f5e9; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 6px 18px rgb(20 60 50 / .25); }
+.library-card-top { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #dabc8e; }
+.library-card-name { font: 24px/1.1 var(--serif); font-weight: 400; }
+.library-card dl { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 11px; }
+.library-card dt { color: #cbd8d0; }
+.library-card dd { font-size: 15px; font-variant-numeric: tabular-nums; }
+.library-card-code { height: 26px; background: repeating-linear-gradient(90deg, #f8f5e9 0 2px, transparent 2px 4px, #f8f5e9 4px 5px, transparent 5px 9px); opacity: .85; }
+.library-card-none { background: #eeefe7; color: var(--muted); border: 1px dashed #a4b1a7; box-shadow: none; justify-content: center; align-items: center; }
+.member-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; max-width: 620px; }
+.member-panel { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.member-panel h2 { margin: 12px 0; }
+.member-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
+.button-secondary { background: #fff; color: var(--ink); border: 1px solid var(--ink); padding: 10px 18px; border-radius: 4px; font-weight: 600; }
+.plain-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+.plain-table caption { text-align: left; font: 20px var(--serif); color: var(--ink); margin-bottom: 6px; }
+.plain-table th, .plain-table td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.plain-table th { color: var(--muted); font-weight: 600; }
+/* Catalogue: sections shown as shelves, book covers, the book window, arranging sections */
+.page-heading .button-link { font-size: 15px; }
+.shelf { margin-top: 36px; }
+.shelf-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.shelf-heading .button-link { font-size: 14px; white-space: nowrap; }
+.shelf-row { list-style: none; margin: 14px 0 0; padding: 0 0 10px; display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: 18px; overflow-x: auto; }
+.book-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 24px 18px; }
+.book-tile { display: grid; gap: 4px; width: 100%; text-align: left; background: none; border: 0; padding: 0; color: inherit; }
+.book-tile strong { font: 15px/1.25 var(--serif); color: var(--ink); margin-top: 6px; overflow-wrap: anywhere; }
+.book-tile small { font-size: 13px; color: var(--muted); }
+.book-tile .in-stock { color: #276243; }
+.book-tile .all-out { color: #8a4b35; }
+.book-tile:hover strong { text-decoration: underline; }
+.cover { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; background: #e4e2d8; border: 1px solid #d3d0c4; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
+.cover-drawn { display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px; color: #f8f5e9; font: 14px/1.2 var(--serif); overflow: hidden; border-left: 6px solid rgb(0 0 0 / .25); overflow-wrap: anywhere; }
+.cover-drawn small { font: 11px/1.3 "Segoe UI", system-ui, sans-serif; opacity: .85; }
+.cover-large { width: 220px; }
+.dialog-backdrop { position: fixed; inset: 0; background: rgb(20 30 25 / .55); display: grid; place-items: start center; padding: 6vh 16px; overflow-y: auto; z-index: 10; }
+.book-dialog { position: relative; background: #faf9f5; width: min(840px, 100%); padding: clamp(20px, 4vw, 40px); border-top: 4px solid #b68950; }
+.dialog-close { position: absolute; top: 6px; right: 10px; font-size: 30px; line-height: 1; background: none; border: 0; color: var(--muted); padding: 6px 10px; }
+.book-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px; align-items: start; }
+.book-page h2 { font-size: 32px; margin: 4px 0 6px; }
+.eyebrow { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8a5a2b; }
+.byline { color: var(--muted); }
+.book-facts { margin: 18px 0; }
+.book-facts &gt; div { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.book-facts dt { color: var(--muted); }
+.description { line-height: 1.6; margin: 16px 0; }
+.copies { width: 100%; border-collapse: collapse; margin: 20px 0 8px; font-size: 14px; }
+.copies caption { text-align: left; font: 20px var(--serif); color: var(--ink); margin-bottom: 6px; }
+.copies th, .copies td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.copies th { color: var(--muted); font-weight: 600; }
+.move-book { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 16px; }
+.move-book .result-count { grid-column: 1 / -1; margin: 0; }
+.arrange-panel { background: #eeefe7; border: 1px solid var(--line); padding: clamp(16px, 3vw, 28px); margin-bottom: 24px; }
+.arrange-panel h2 { margin: 0; }
+.arrange-panel &gt; .result-count { margin: 6px 0 0; }
+.section-list { list-style: none; padding: 0; margin: 16px 0 20px; max-width: 640px; }
+.section-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 52px; }
+.section-list small { color: var(--muted); margin-left: 6px; font-size: 13px; }
+.section-buttons { display: flex; gap: 8px; align-items: center; }
+.section-buttons button:not(.button-link) { width: 36px; height: 36px; border: 1px solid #a4b1a7; border-radius: 4px; background: #fff; }
+.section-rename { display: flex; gap: 12px; align-items: center; flex: 1; }
+.section-add { display: grid; grid-template-columns: minmax(0, 320px) auto; gap: 12px; align-items: end; }
+/* Holds */
+.place-hold { margin: 16px 0; }
+.place-hold .result-count { margin: 0 0 10px; }
 /* Smart Discovery */
 .catalogue-controls.with-discovery { grid-template-columns: minmax(180px, 1.8fr) minmax(130px, .8fr) minmax(150px, 1fr) auto; }
 .discovery-panel { background: #eeefe7; border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 20px; }
 .discovery-panel h2, .similar-panel h3 { font: 20px/1.2 var(--serif); color: var(--ink); margin: 0; }
 .discovery-panel .result-count { margin: 4px 0 0; }
-.title-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 6px 20px; }
-.title-list button { font-size: 15px; text-align: left; }
-.similar-toggle { font-size: 14px; margin-top: 6px; }
-.similar-panel { grid-column: 1 / -1; background: #f4f4ee; border-left: 3px solid var(--ink); padding: 12px 16px; }
 .similar-panel .result-count { margin: 10px 0 0; }
-.refresh-index { margin-top: 12px; font-size: 14px; }
+.discovery-panel .shelf-row { grid-auto-columns: 110px; }
+.similar-panel { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 14px; }
+.similar-panel .shelf-row { grid-auto-columns: 96px; gap: 14px; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   .masthead-inner { min-height: 72px; }
@@ -3530,6 +4462,12 @@ input::placeholder { color: #637068; }
   .record-meta { grid-row: 2; }
   .availability { grid-column: 2; grid-row: 1 / span 2; }
   .issue-form { grid-template-columns: 1fr; }
+  .member-panel, .member-search { grid-template-columns: 1fr; }
+  .book-page { grid-template-columns: 1fr; }
+  .cover-large { width: 160px; }
+  .section-add, .move-book { grid-template-columns: 1fr; }
+  .shelf-row { grid-auto-columns: 112px; }
+  .book-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
 </pre>
 <div class="file">frontend/package.json</div>
@@ -3633,9 +4571,11 @@ CREATE DATABASE IF NOT EXISTS lib_catalog
 
 USE lib_catalog;
 
+-- Each genre is one section of the catalogue page; position is the order of the sections.
 CREATE TABLE genre (
   genre_id  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name      VARCHAR(60) NOT NULL UNIQUE
+  name      VARCHAR(60) NOT NULL UNIQUE,
+  position  INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE author (
@@ -3777,16 +4717,16 @@ USE lib_members;
 
 INSERT INTO account (account_id, name, email, password_hash, role, status, student_no, phone) VALUES
   (1,  'Nusrat Jahan',     'librarian@northsouth.edu', '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'librarian', 'active',  NULL,         '01710000001'),
-  (2,  'Rahim Ahmed',      'rahim@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000042', '01710000002'),
-  (3,  'Fatima Khan',      'fatima@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000043', '01710000003'),
-  (4,  'Tanvir Hasan',     'tanvir@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000044', '01710000004'),
-  (5,  'Sadia Islam',      'sadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000045', '01710000005'),
-  (6,  'Arif Chowdhury',   'arif@northsouth.edu',      '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000046', '01710000006'),
-  (7,  'Nadia Rahman',     'nadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000047', '01710000007'),
-  (8,  'Imran Hossain',    'imran@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000048', '01710000008'),
-  (9,  'Maliha Akter',     'maliha@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211000049', '01710000009'),
+  (2,  'Rahim Ahmed',      'rahim@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211042642', '01710000002'),
+  (3,  'Fatima Khan',      'fatima@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211043642', '01710000003'),
+  (4,  'Tanvir Hasan',     'tanvir@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211044642', '01710000004'),
+  (5,  'Sadia Islam',      'sadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211045642', '01710000005'),
+  (6,  'Arif Chowdhury',   'arif@northsouth.edu',      '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211046642', '01710000006'),
+  (7,  'Nadia Rahman',     'nadia@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211047642', '01710000007'),
+  (8,  'Imran Hossain',    'imran@northsouth.edu',     '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211048642', '01710000008'),
+  (9,  'Maliha Akter',     'maliha@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'active',  '2211049642', '01710000009'),
   -- Registered but not yet approved: shows the librarian's approval queue.
-  (10, 'Shafin Karim',     'shafin@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'pending', '2211000050', '01710000010');
+  (10, 'Shafin Karim',     'shafin@northsouth.edu',    '$2y$10$r4aLBiMxLNaWDi12T1nZiePZz7Zkyv0HN7EcwqAoDHUkQEYCAeN5i', 'student',   'pending', '2211050642', '01710000010');
 
 INSERT INTO library_card (card_no, account_id, issued_on, expires_on) VALUES
   ('LIB-0002', 2, CURDATE() - INTERVAL 200 DAY, CURDATE() + INTERVAL 165 DAY),
@@ -3982,6 +4922,9 @@ INSERT INTO genre (genre_id, name) VALUES
   (13, 'Children''s Books'), (14, 'Biography and Memoir'), (15, 'Self-Help'),
   (16, 'Comics and Manga'), (17, 'Drama'), (18, 'Poetry'), (19, 'Business and Economics'),
   (20, 'Psychology'), (21, 'Mathematics'), (22, 'Art and Design');
+
+-- The catalogue shows one section per genre in this order. Librarians can change it.
+UPDATE genre SET position = genre_id;
 
 INSERT INTO author (author_id, name) VALUES
   (35, 'Amor Towles'), (36, 'Vikram Seth'), (37, 'Ian McEwan'), (38, 'Cormac McCarthy'),
@@ -5513,7 +6456,8 @@ if (! $mysql) {
 $ready = mysqli_query($mysql, 'SELECT 1 FROM lib_members.personal_access_tokens LIMIT 0')
     &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_members.fine LIMIT 0')
     &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0')
-    &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0');
+    &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0')
+    &amp;&amp; mysqli_query($mysql, 'SELECT position FROM lib_catalog.genre LIMIT 0');   // the section order
 
 if (! $ready) {
     // Only some of it is there? Stop without changing anything.
@@ -5608,7 +6552,8 @@ pause
 <div class="file">database/05_lib_discovery.sql</div>
 <pre class="code long" data-source="database/05_lib_discovery.sql">-- lib_discovery: the search index for Smart Discovery.
 -- Runs on XAMPP's MariaDB 10.4, next to the two other databases on the same server.
--- Nothing here is typed by hand: `php artisan library:index` fills it from lib_catalog.
+-- Nothing here is typed by hand: the library keeps it up to date from lib_catalog
+-- (app/Services/SearchIndex.php), and `php artisan library:index` rebuilds all of it.
 
 CREATE DATABASE IF NOT EXISTS lib_discovery
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -5621,7 +6566,11 @@ CREATE TABLE book_index (
   -- What the book is about, as 1,024 numbers from the bge-m3 model, written as
   -- JSON text: "[0.0123, -0.0456, ...]". Books about similar things get similar numbers.
   -- MariaDB 10.4 has no VECTOR type, so PHP (app/Services/Vectors.php) compares them.
-  meaning     JSON NOT NULL,
+  -- NULL while Ollama was off: the book is found by its words, and gets its meaning later.
+  meaning     JSON NULL,
+  -- md5 of the text the meaning was made from (title, authors, section, description).
+  -- When the book changes, this no longer matches and the book is indexed again.
+  source_hash CHAR(32) NULL,
   indexed_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
   -- Deleting a book deletes its index row too.
@@ -5737,14 +6686,14 @@ class Vectors
     public static function ofBooks(?array $bookIds = null): array
     {
         if ($bookIds === null) {
-            $rows = DB::connection('lib_discovery')-&gt;select('SELECT book_id, meaning FROM book_index');
+            $rows = DB::connection('lib_discovery')-&gt;select('SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL');
         } elseif (count($bookIds) === 0) {
             return [];
         } else {
             // One ? per book id: "?, ?, ?".
             $marks = implode(', ', array_fill(0, count($bookIds), '?'));
             $rows = DB::connection('lib_discovery')-&gt;select(
-                "SELECT book_id, meaning FROM book_index WHERE book_id IN ($marks)",
+                "SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL AND book_id IN ($marks)",
                 $bookIds
             );
         }
@@ -5826,18 +6775,150 @@ class Vectors
     }
 }
 </pre>
+<div class="file">backend/app/Services/SearchIndex.php</div>
+<pre class="code long" data-source="backend/app/Services/SearchIndex.php">&lt;?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+// Keeps lib_discovery up to date without anyone pressing a button.
+//
+// Every index row remembers source_hash: an md5 of the text its meaning was made from
+// (title, authors, section and description). catchUp() compares that with the books as
+// they are now, and indexes again every book that is new, changed, or still waiting for
+// its meaning because Ollama was off. The catalogue calls it through
+// GET /api/discovery/status and GET /api/search, so a book a librarian adds or edits
+// is searchable the next time anyone opens the catalogue.
+class SearchIndex
+{
+    // At most this many books are indexed per request, so a search never waits long.
+    const BOOKS_PER_REQUEST = 10;
+
+    /**
+     * Every book with its authors and section name as plain text.
+     */
+    public static function books(): array
+    {
+        return DB::connection('lib_catalog')-&gt;select(
+            "SELECT b.book_id, b.title, b.title_banglish, b.description, g.name AS genre,
+                    (SELECT GROUP_CONCAT(a.name ORDER BY a.author_id SEPARATOR ', ')
+                       FROM book_author AS ba
+                       JOIN author AS a ON a.author_id = ba.author_id
+                      WHERE ba.book_id = b.book_id) AS authors
+             FROM book AS b
+             LEFT JOIN genre AS g ON g.genre_id = b.genre_id
+             ORDER BY b.book_id"
+        );
+    }
+
+    /**
+     * The text the model reads: "Life of Pi by Yann Martel. Fiction. After a shipwreck, ..."
+     */
+    public static function textOf(object $book): string
+    {
+        return $book-&gt;title.' by '.$book-&gt;authors.'. '.$book-&gt;genre.'. '.$book-&gt;description;
+    }
+
+    /**
+     * Writes one book's index row and its trigrams. $meaning is null when Ollama is off:
+     * the book can then be found by its words already, and gets its meaning later.
+     */
+    public static function save(object $book, ?array $meaning): void
+    {
+        $db = DB::connection('lib_discovery');
+
+        // The words that spelling-tolerant search compares against.
+        $words = $book-&gt;title.' '.$book-&gt;title_banglish.' '.$book-&gt;authors;
+
+        $json = null;
+        if ($meaning !== null) {
+            $json = json_encode($meaning);   // the 1,024 numbers as JSON text: "[0.12, -0.03, ...]"
+        }
+
+        // One transaction per book: its index row and its trigrams change together.
+        $db-&gt;transaction(function () use ($db, $book, $json, $words) {
+            // Remove the old index row. Its trigrams go too (ON DELETE CASCADE).
+            $db-&gt;delete('DELETE FROM book_index WHERE book_id = ?', [$book-&gt;book_id]);
+
+            $db-&gt;insert(
+                'INSERT INTO book_index (book_id, meaning, source_hash) VALUES (?, ?, ?)',
+                [$book-&gt;book_id, $json, md5(self::textOf($book))]
+            );
+            $indexId = $db-&gt;getPdo()-&gt;lastInsertId();
+
+            foreach (Trigrams::of($words) as $piece) {
+                $db-&gt;insert(
+                    'INSERT INTO book_index_trigram (index_id, trigram) VALUES (?, ?)',
+                    [$indexId, $piece]
+                );
+            }
+        });
+    }
+
+    /**
+     * Indexes the books that are new, changed, or still without a meaning.
+     * Answers how many books it indexed.
+     */
+    public static function catchUp(): int
+    {
+        // What the index holds now: book_id -&gt; its row.
+        $indexed = [];
+        $rows = DB::connection('lib_discovery')-&gt;select(
+            'SELECT book_id, source_hash, meaning IS NOT NULL AS has_meaning FROM book_index'
+        );
+        foreach ($rows as $row) {
+            $indexed[$row-&gt;book_id] = $row;
+        }
+
+        $done = 0;
+        $ollamaAnswers = true;
+        foreach (self::books() as $book) {
+            if ($done &gt;= self::BOOKS_PER_REQUEST) {
+                break;
+            }
+
+            $row = $indexed[$book-&gt;book_id] ?? null;
+            $changed = $row === null || $row-&gt;source_hash !== md5(self::textOf($book));
+            $waitingForMeaning = $row !== null &amp;&amp; ! $row-&gt;has_meaning;
+            if (! $changed &amp;&amp; ! $waitingForMeaning) {
+                continue;   // up to date
+            }
+
+            $meaning = null;
+            if ($ollamaAnswers) {
+                $meaning = Ollama::meaningOf(self::textOf($book));
+                if ($meaning === null) {
+                    $ollamaAnswers = false;   // Ollama is off: do not wait for it again in this request
+                }
+            }
+
+            // Only the meaning was missing and Ollama is still off: leave the row as it is.
+            if (! $changed &amp;&amp; $meaning === null) {
+                continue;
+            }
+
+            self::save($book, $meaning);
+            $done++;
+        }
+
+        return $done;
+    }
+}
+</pre>
 <div class="file">backend/app/Console/Commands/IndexBooks.php</div>
 <pre class="code long" data-source="backend/app/Console/Commands/IndexBooks.php">&lt;?php
 
 namespace App\Console\Commands;
 
 use App\Services\Ollama;
-use App\Services\Trigrams;
+use App\Services\SearchIndex;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 // Run it with: php artisan library:index
-// Run it again after adding or editing books, so search knows about them.
+// Rebuilds the whole index. Not needed after adding or editing a book: the library indexes
+// new and changed books by itself (app/Services/SearchIndex.php).
 class IndexBooks extends Command
 {
     protected $signature = 'library:index {--save-sql : Also write database/06_discovery_index.sql}';
@@ -5846,54 +6927,17 @@ class IndexBooks extends Command
 
     public function handle(): int
     {
-        // Every book, with its authors and genre as plain text.
-        $books = DB::connection('lib_catalog')-&gt;select(
-            "SELECT b.book_id, b.title, b.title_banglish, b.description, g.name AS genre,
-                    (SELECT GROUP_CONCAT(a.name SEPARATOR ', ')
-                       FROM book_author AS ba
-                       JOIN author AS a ON a.author_id = ba.author_id
-                      WHERE ba.book_id = b.book_id) AS authors
-             FROM book AS b
-             LEFT JOIN genre AS g ON g.genre_id = b.genre_id
-             ORDER BY b.book_id"
-        );
-
-        $db = DB::connection('lib_discovery');
+        $books = SearchIndex::books();
 
         foreach ($books as $book) {
-            // The text the model reads: "Life of Pi by Yann Martel. Fiction. After a shipwreck, ..."
-            $text = $book-&gt;title.' by '.$book-&gt;authors.'. '.$book-&gt;genre.'. '.$book-&gt;description;
-
             // The first call loads the model, which can take 20 seconds, so wait up to 60.
-            $meaning = Ollama::meaningOf($text, 60);
+            $meaning = Ollama::meaningOf(SearchIndex::textOf($book), 60);
             if ($meaning === null) {
                 $this-&gt;error('Ollama did not answer. Start Ollama, run "ollama pull bge-m3", then try again.');
 
                 return self::FAILURE;
             }
-
-            // The words that spelling-tolerant search compares against.
-            $words = $book-&gt;title.' '.$book-&gt;title_banglish.' '.$book-&gt;authors;
-
-            // One transaction per book: its index row and its trigrams change together.
-            $db-&gt;transaction(function () use ($db, $book, $meaning, $words) {
-                // Remove the old index row. Its trigrams go too (ON DELETE CASCADE).
-                $db-&gt;delete('DELETE FROM book_index WHERE book_id = ?', [$book-&gt;book_id]);
-
-                // The 1,024 numbers are stored as JSON text: "[0.12, -0.03, ...]".
-                $db-&gt;insert(
-                    'INSERT INTO book_index (book_id, meaning) VALUES (?, ?)',
-                    [$book-&gt;book_id, json_encode($meaning)]
-                );
-                $indexId = $db-&gt;getPdo()-&gt;lastInsertId();
-
-                foreach (Trigrams::of($words) as $piece) {
-                    $db-&gt;insert(
-                        'INSERT INTO book_index_trigram (index_id, trigram) VALUES (?, ?)',
-                        [$indexId, $piece]
-                    );
-                }
-            });
+            SearchIndex::save($book, $meaning);
         }
 
         $this-&gt;info('Indexed '.count($books).' books.');
@@ -5924,9 +6968,9 @@ class IndexBooks extends Command
 
         // One INSERT per book for its meaning and one for its trigrams, so the file
         // loads quickly and every statement stays far below MySQL's 1 MB packet limit.
-        $rows = $db-&gt;select('SELECT index_id, book_id, meaning FROM book_index ORDER BY index_id');
+        $rows = $db-&gt;select('SELECT index_id, book_id, meaning, source_hash FROM book_index ORDER BY index_id');
         foreach ($rows as $row) {
-            $lines[] = "INSERT INTO book_index (index_id, book_id, meaning) VALUES ($row-&gt;index_id, $row-&gt;book_id, '$row-&gt;meaning');";
+            $lines[] = "INSERT INTO book_index (index_id, book_id, meaning, source_hash) VALUES ($row-&gt;index_id, $row-&gt;book_id, '$row-&gt;meaning', '$row-&gt;source_hash');";
 
             $pieces = $db-&gt;select('SELECT trigram FROM book_index_trigram WHERE index_id = ? ORDER BY trigram', [$row-&gt;index_id]);
             $values = [];
@@ -5950,16 +6994,16 @@ class IndexBooks extends Command
 namespace App\Http\Controllers;
 
 use App\Services\Ollama;
+use App\Services\SearchIndex;
 use App\Services\Trigrams;
 use App\Services\Vectors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 
 // Smart Discovery: search by meaning, spelling-tolerant search, read-alikes,
-// recommendations and genre suggestions. Everything reads lib_discovery,
-// which `php artisan library:index` fills. Distances between meanings are worked
+// recommendations and genre suggestions. Everything reads lib_discovery, which
+// SearchIndex keeps up to date (status and search index new and changed books first). Distances between meanings are worked
 // out in PHP (app/Services/Vectors.php), because MariaDB 10.4 has no VECTOR type.
 class DiscoveryController extends Controller
 {
@@ -5969,6 +7013,9 @@ class DiscoveryController extends Controller
      */
     public function status(): JsonResponse
     {
+        // Books added or edited since the last visit are indexed now.
+        SearchIndex::catchUp();
+
         $indexed = DB::connection('lib_discovery')-&gt;selectOne('SELECT COUNT(*) AS n FROM book_index')-&gt;n;
 
         return response()-&gt;json([
@@ -5991,6 +7038,9 @@ class DiscoveryController extends Controller
         ]);
         $q = $data['q'];
         $mode = $data['mode'] ?? 'smart';
+
+        // New and changed books first, so they can be found.
+        SearchIndex::catchUp();
 
         // Turn the search words into numbers (waits 5 seconds at most).
         $meaning = Ollama::meaningOf($q);
@@ -6162,25 +7212,6 @@ class DiscoveryController extends Controller
         return response()-&gt;json(array_slice($suggestions, 0, 3));
     }
 
-    /**
-     * POST /api/discovery/refresh (librarians): rebuild the index after adding or editing books.
-     */
-    public function refresh(Request $request): JsonResponse
-    {
-        if ($request-&gt;user()-&gt;role !== 'librarian') {
-            abort(403, 'Only librarians can refresh the search index.');
-        }
-
-        $exitCode = Artisan::call('library:index');
-        if ($exitCode !== 0) {
-            abort(503, 'Ollama is not running, so the index could not be rebuilt.');
-        }
-
-        $indexed = DB::connection('lib_discovery')-&gt;selectOne('SELECT COUNT(*) AS n FROM book_index')-&gt;n;
-
-        return response()-&gt;json(['indexed_books' =&gt; $indexed]);
-    }
-
     // ---- Helpers ---------------------------------------------------------
 
     /**
@@ -6269,23 +7300,27 @@ class DiscoveryController extends Controller
 <div class="file">frontend/src/Discovery.tsx</div>
 <pre class="code long" data-source="frontend/src/Discovery.tsx">import { useEffect, useState } from 'react'
 import {
-  getGenreSuggestions, getRecommendations, getSimilarBooks, refreshSearchIndex,
+  getGenreSuggestions, getRecommendations, getSimilarBooks,
   type FoundBook, type GenreSuggestion,
 } from './api'
+import { Cover } from './BookDetails'
 
-// Smart Discovery screens used by the catalogue.
+// Smart Discovery screens used by the catalogue and the book window.
 
-// A row of book titles. Clicking one searches the catalogue for it.
-function TitleList({ books, onPick }: { books: FoundBook[]; onPick: (title: string) =&gt; void }) {
-  return &lt;ul className="title-list"&gt;
+// A short row of covers. Clicking one opens that book's window.
+function CoverRow({ books, onOpen }: { books: FoundBook[]; onOpen: (bookId: number) =&gt; void }) {
+  return &lt;ul className="shelf-row"&gt;
     {books.map(book =&gt; &lt;li key={book.book_id}&gt;
-      &lt;button type="button" className="button-link" onClick={() =&gt; onPick(book.title ?? '')}&gt;{book.title}&lt;/button&gt;
+      &lt;button type="button" className="book-tile" onClick={() =&gt; onOpen(book.book_id)}&gt;
+        &lt;Cover bookId={book.book_id} title={book.title ?? ''} authors={null} genreId={null} /&gt;
+        &lt;strong&gt;{book.title}&lt;/strong&gt;
+      &lt;/button&gt;
     &lt;/li&gt;)}
   &lt;/ul&gt;
 }
 
 // "Recommended for you" (students): books on the shelf like the ones they borrowed.
-export function Recommendations({ onPick }: { onPick: (title: string) =&gt; void }) {
+export function Recommendations({ onOpen }: { onOpen: (bookId: number) =&gt; void }) {
   const [books, setBooks] = useState&lt;FoundBook[]&gt;([])
   const [basedOn, setBasedOn] = useState('')
 
@@ -6312,16 +7347,16 @@ export function Recommendations({ onPick }: { onPick: (title: string) =&gt; void
   return &lt;section className="discovery-panel" aria-label="Recommended for you"&gt;
     &lt;h2&gt;Recommended for you&lt;/h2&gt;
     &lt;p className="result-count"&gt;{explanation}&lt;/p&gt;
-    &lt;TitleList books={books} onPick={onPick} /&gt;
+    &lt;CoverRow books={books} onOpen={onOpen} /&gt;
   &lt;/section&gt;
 }
 
-// The panel under a catalogue row: books about similar things.
-// Librarians also see which genres fit the book best, to check its genre.
-export function SimilarBooks({ bookId, librarian, onPick }: {
+// In a book's window: books about similar things.
+// Librarians also see which sections fit the book best, to check its section.
+export function SimilarBooks({ bookId, librarian, onOpen }: {
   bookId: number
   librarian: boolean
-  onPick: (title: string) =&gt; void
+  onOpen: (bookId: number) =&gt; void
 }) {
   const [books, setBooks] = useState&lt;FoundBook[] | null&gt;(null)
   const [genres, setGenres] = useState&lt;GenreSuggestion[]&gt;([])
@@ -6335,7 +7370,7 @@ export function SimilarBooks({ bookId, librarian, onPick }: {
     if (librarian) {
       getGenreSuggestions(bookId)
         .then(rows =&gt; { if (current) setGenres(rows) })
-        .catch(() =&gt; { /* the genre check is extra: skip it if it fails */ })
+        .catch(() =&gt; { /* the section check is extra: skip it if it fails */ })
     }
     return () =&gt; { current = false }
   }, [bookId, librarian])
@@ -6343,60 +7378,38 @@ export function SimilarBooks({ bookId, librarian, onPick }: {
   const genreNames = genres.map(genre =&gt; genre.name).join(', ')
 
   return &lt;div className="similar-panel"&gt;
+    {genreNames &amp;&amp; &lt;p className="result-count"&gt;Sections that fit this book best: {genreNames}&lt;/p&gt;}
     {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
     {!error &amp;&amp; books === null &amp;&amp; &lt;p role="status"&gt;Finding similar books…&lt;/p&gt;}
-    {books &amp;&amp; &lt;&gt;
+    {books &amp;&amp; books.length &gt; 0 &amp;&amp; &lt;&gt;
       &lt;h3&gt;Similar books&lt;/h3&gt;
-      &lt;TitleList books={books} onPick={onPick} /&gt;
+      &lt;CoverRow books={books} onOpen={onOpen} /&gt;
     &lt;/&gt;}
-    {genreNames &amp;&amp; &lt;p className="result-count"&gt;Genres that fit this book best: {genreNames}&lt;/p&gt;}
-  &lt;/div&gt;
-}
-
-// Librarians: rebuild the search index after adding or editing books.
-export function RefreshIndexButton() {
-  const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-
-  async function refresh() {
-    setBusy(true)
-    setMessage('')
-    try {
-      const answer = await refreshSearchIndex()
-      setMessage(`Search index rebuilt for ${answer.indexed_books} books.`)
-    } catch {
-      setMessage('Could not rebuild the search index. Check that Ollama is running, then try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return &lt;div className="refresh-index"&gt;
-    &lt;button type="button" className="button-link" disabled={busy} onClick={refresh}&gt;
-      {busy ? 'Rebuilding the search index…' : 'Rebuild search index'}
-    &lt;/button&gt;
-    {message &amp;&amp; &lt;p className="result-count" role="status"&gt;{message}&lt;/p&gt;}
   &lt;/div&gt;
 }
 </pre>
-<h3><span class="n">A.6</span>Project notes and Git settings</h3><p>README.md explains how to run this edition; API.md is the API contract the backend and frontend follow; the two .gitignore files keep generated and private files (backend/.env, vendor, node_modules) out of Git. The Postman collection, postman/Library-API.postman_collection.json, comes with the ZIP and is imported into Postman as a file (section 5).</p>
+<h3><span class="n">A.6</span>Project notes and Git settings</h3><p>README.md explains how to run this edition; API.md is the API contract the backend and frontend follow; the two .gitignore files keep generated and private files out of Git. The Postman collection, postman/Library-API.postman_collection.json, comes with the ZIP and is imported into Postman as a file (section 5).</p>
 <div class="file">README.md</div>
 <pre class="code long" data-source="README.md"># Library Management System · fallback, XAMPP edition
 
-CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 41 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
+CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 40 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
 
 ## Run it (only XAMPP needed)
 
 1. Put this folder in `C:\xampp\htdocs`, for example `C:\xampp\htdocs\library`.
 2. In the XAMPP Control Panel, press **Start** next to **Apache** and **MySQL**.
 3. Open **http://localhost/library/** (your folder's name in place of `library`). The first visit creates `backend/.env` and the three databases (`lib_members`, `lib_catalog`, `lib_discovery`) with the sample data, then opens the library. Later visits open it straight away.
-4. Sign in as `librarian@northsouth.edu` or `rahim@northsouth.edu`, password `password`.
+4. Sign in as the librarian with `librarian@northsouth.edu`, or as the student Rahim with his student ID `2211042` (the first 7 digits; every ID ends in 642). The password is `password` for both.
 
 Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then open the address again: the sample data loads afresh.
 
 The browser can only reach `backend/public`; the `.htaccess` file in this folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` (and the four lines at the top of `RESET-LIBRARY-DATA.cmd`) and reload.
 
-**Smart Discovery** (smart and meaning search, similar books, recommendations, genre check, index rebuild) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
+**What you can do:** browse the catalogue by section, open a book to see its cover and details, place a hold online when every copy is out, and see your library card (students); arrange sections, move books between sections, issue or reissue cards, look up members and record fines (librarians).
+
+**Book covers** are pictures in `backend/public/covers/&lt;book_id&gt;.jpg`, from Open Library. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
+
+**Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
 
 ## Guide
 
@@ -6482,15 +7495,15 @@ Sign-in uses a **token** (Laravel Sanctum). Login answers a token; every later r
 `POST /api/auth/register`
 ```json
 { "name": "Rahim Ahmed", "email": "rahim@northsouth.edu", "password": "…",
-  "student_no": "2211000042", "phone": "01710000002" }
+  "student_no": "2211042", "phone": "01710000002" }
 ```
-Returns `201` with the new account (`"status": "pending"`).
+`student_no` is the NSU student ID: 2, then 1–6, then 1–3, four digits, and 642. The first 7 digits are enough (`642` is added), so it is stored as `2211042642`. Returns `201` with the new account (`"status": "pending"`), or `422` if the ID has another shape or is already registered.
 
 `POST /api/auth/login`
 ```json
-{ "email": "rahim@northsouth.edu", "password": "…" }
+{ "login": "2211042", "password": "…" }
 ```
-Returns `200` with `{ "token": "1|abc…", "account": { … } }`, or `401` for a wrong password, or `403` if the account is pending or suspended. Changing the password with `PATCH /api/me` signs out every other device (their tokens are deleted).
+`login` is a student ID (the first 7 digits, or all 10) or a librarian's email, e.g. `librarian@northsouth.edu`. Returns `200` with `{ "token": "1|abc…", "account": { … } }`, or `401` for a wrong password, or `403` if the account is pending or suspended. Changing the password with `PATCH /api/me` signs out every other device (their tokens are deleted).
 
 `GET /api/me`
 ```json
@@ -6563,7 +7576,7 @@ Filters for `GET /api/loans`: `status=open|overdue|returned|due_soon`, `renewal=
 
 `POST /api/loans`
 ```json
-{ "copy_barcode": "C0014", "student_no": "2211000045" }
+{ "copy_barcode": "C0014", "student_no": "2211045" }
 ```
 Runs as **one transaction**: locks the student's account row, then checks that the account is active, no loan is 31+ days overdue and unpaid, fewer than 3 books are out, and the copy is available. Returns `201` with the loan (`due_date` = today + 14 days), or `409` naming the rule that failed. If the student had a hold on this book, it becomes `fulfilled`. If that was the last copy on the shelf, other students' `ready` holds go back to `waiting`, so no one sees an out-of-date "a copy is back" notice.
 
@@ -6606,7 +7619,7 @@ Paying a fine for a loan 31 or more days overdue also **reissues the card**, in 
 `GET /api/fines` returns a list of rows like this:
 
 ```json
-{ "loan_id": 4, "account_id": 5, "name": "Sadia Islam", "student_no": "2211000045",
+{ "loan_id": 4, "account_id": 5, "name": "Sadia Islam", "student_no": "2211045642",
   "title": "The Hobbit", "barcode": "C0014", "due_date": "2026-10-23", "returned_at": null,
   "days_overdue": 40, "fine_amount": 300, "is_paid": 0, "blocks_borrowing": 1 }
 ```
@@ -6623,7 +7636,7 @@ For a payment that does not clear a block, `replaced_card` and `new_card` are `n
 
 ## 7. Smart Discovery
 
-Uses the third database, `lib_discovery`, on XAMPP's MariaDB 10.4: each book's meaning is stored as JSON text and PHP measures the distances. Search by meaning and the index rebuild need Ollama with `bge-m3`; the rest works without it.
+Uses the third database, `lib_discovery`, on XAMPP's MariaDB 10.4: each book's meaning is stored as JSON text and PHP measures the distances. Search by meaning needs Ollama with `bge-m3`; the rest works without it.
 
 | Endpoint | Who | Does |
 |---|---|---|
@@ -6633,7 +7646,6 @@ Uses the third database, `lib_discovery`, on XAMPP's MariaDB 10.4: each book's m
 | `GET /api/books/7/similar` | both | The 8 books nearest in meaning to book 7. 404 if it is not indexed |
 | `GET /api/recommendations` | student | 10 books on the shelf, near what the student borrowed and not borrowed before. `based_on` is `your loans` or `popular` (no loans yet) |
 | `GET /api/books/7/genre-suggestions` | librarian | The 3 genres nearest in meaning to book 7: `[{genre_id, name, distance}]` |
-| `POST /api/discovery/refresh` | librarian | Rebuilds the index (same as `php artisan library:index`). `{indexed_books}`. 503 if Ollama is off |
 
 A smaller `distance` means closer in meaning (0 = the same).
 
@@ -6682,6 +7694,7 @@ CLAUDE.md
 /node_modules
 /public/build
 /public/library
+/public/covers
 /public/hot
 /public/storage
 /storage/*.key
