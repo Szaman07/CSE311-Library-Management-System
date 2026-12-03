@@ -1,6 +1,6 @@
 # Library Management System · fallback, XAMPP edition
 
-> **Branch `feature/catalogue`.** This branch holds the shared base (sign-in, My account, the three databases with the sample data, the page shell) plus the catalogue only: `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, the Catalogue routes and `Catalogue.tsx`. `main` has every feature; this branch was merged into it.
+> **Branch `feature/discovery`.** This branch holds the shared base (sign-in, My account, the three databases with the sample data, the page shell) plus Smart Discovery, built on the catalogue branch because its search sits on the catalogue page only: `DiscoveryController.php`, `IndexBooks.php`, `Services/` (Ollama, Trigrams, Vectors), the Smart Discovery routes, `Discovery.tsx` and the discovery parts of `Catalogue.tsx`. `main` has every feature; this branch was merged into it.
 
 CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 41 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
 
