@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
 import { AuthView, ProfileView } from './AccountViews'
 import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
-import { Catalogue } from './Catalogue'
-import { Fines } from './Fines'
-import { Loans } from './Loans'
-import { PendingRegistrations } from './PendingRegistrations'
 
 function activePage() {
-  const hash = window.location.hash.slice(1)
-  return hash === 'account' || hash === 'loans' || hash === 'fines' ? hash : 'catalogue'
+  return 'account'
 }
 
 function ReaderGuide() {
@@ -96,7 +91,6 @@ export default function App() {
     setRetry(value => value + 1)
   }
 
-  const librarian = profile?.role === 'librarian'
   let content
   if (!token) {
     content = <div className="welcome"><AuthView onSignedIn={signedIn} /><ReaderGuide /></div>
@@ -107,14 +101,7 @@ export default function App() {
   } else if (page === 'account') {
     content = <>
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
-      {librarian && <PendingRegistrations />}
     </>
-  } else if (page === 'loans') {
-    content = <Loans librarian={librarian} />
-  } else if (page === 'fines') {
-    content = <Fines librarian={librarian} />
-  } else {
-    content = <Catalogue librarian={librarian} />
   }
 
   return (
@@ -130,9 +117,6 @@ export default function App() {
       </header>
       {profile && <nav className="navigation" aria-label="Library">
         <div className="wrap nav-inner">
-          <a href="#catalogue" aria-current={page === 'catalogue' ? 'page' : undefined}>Catalogue</a>
-          <a href="#loans" aria-current={page === 'loans' ? 'page' : undefined}>{librarian ? 'Circulation' : 'My loans'}</a>
-          <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
           <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
         </div>
       </nav>}

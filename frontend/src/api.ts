@@ -14,18 +14,6 @@ export type Profile = Account & {
   borrowing_blocked: 0 | 1
 }
 
-export type Book = {
-  book_id: number
-  title: string
-  title_banglish: string | null
-  published_year: number | null
-  genre: string | null
-  authors: string | null
-  total_copies: number
-  available_copies: number
-  shelf_barcodes: string | null
-}
-
 export type ProfileChanges = { phone?: string | null; password?: string }
 
 export const SESSION_EXPIRED_EVENT = 'library:session-expired'
@@ -105,7 +93,6 @@ export async function logOut() {
 }
 
 export const getProfile = () => api<Profile>('/api/me')
-export const getBooks = () => api<Book[]>('/api/books')
 
 export function registerStudent(fields: {
   name: string
@@ -119,24 +106,4 @@ export function registerStudent(fields: {
 
 export function updateProfile(changes: ProfileChanges) {
   return api<Account>('/api/me', 'PATCH', changes)
-}
-
-// ---- Smart Discovery ----
-// These read lib_discovery. If it is missing, they fail and the catalogue simply
-// hides the Smart Discovery parts.
-
-export type DiscoveryStatus = { indexed_books: number; meaning_online: boolean }
-export type SearchMode = 'smart' | 'meaning'
-export type FoundBook = { book_id: number; title?: string }
-export type GenreSuggestion = { genre_id: number; name: string }
-
-export const getDiscoveryStatus = () => api<DiscoveryStatus>('/api/discovery/status')
-export const getSimilarBooks = (bookId: number) => api<FoundBook[]>(`/api/books/${bookId}/similar`)
-export const getGenreSuggestions = (bookId: number) => api<GenreSuggestion[]>(`/api/books/${bookId}/genre-suggestions`)
-export const getRecommendations = () => api<{ based_on: string; results: FoundBook[] }>('/api/recommendations')
-export const refreshSearchIndex = () => api<{ indexed_books: number }>('/api/discovery/refresh', 'POST')
-
-export function searchBooks(words: string, mode: SearchMode) {
-  const query = new URLSearchParams({ q: words, mode })
-  return api<{ meaning_online: boolean; results: FoundBook[] }>(`/api/search?${query}`)
 }
