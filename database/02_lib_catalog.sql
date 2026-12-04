@@ -6,11 +6,18 @@ CREATE DATABASE IF NOT EXISTS lib_catalog
 
 USE lib_catalog;
 
--- Each genre is one section of the catalogue page; position is the order of the sections.
 CREATE TABLE genre (
   genre_id  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  name      VARCHAR(60) NOT NULL UNIQUE,
-  position  INT NOT NULL DEFAULT 0
+  name      VARCHAR(60) NOT NULL UNIQUE
+);
+
+-- The library's sections: where a book stands (Novels, Poetry, Manga & Graphic Novels ...).
+-- A genre says what a book is about; a section says which shelf it is on.
+-- position is the order of the sections on the catalogue page; librarians can change it.
+CREATE TABLE section (
+  section_id  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name        VARCHAR(60) NOT NULL UNIQUE,
+  position    INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE author (
@@ -28,8 +35,10 @@ CREATE TABLE book (
   published_year  SMALLINT NULL,
   description     TEXT NULL,
   genre_id        INT UNSIGNED NULL,
+  section_id      INT UNSIGNED NULL,
 
-  FOREIGN KEY (genre_id) REFERENCES genre (genre_id) ON DELETE SET NULL
+  FOREIGN KEY (genre_id)   REFERENCES genre (genre_id)     ON DELETE SET NULL,
+  FOREIGN KEY (section_id) REFERENCES section (section_id) ON DELETE SET NULL
 );
 
 -- Many-to-many: a book can have several authors, an author several books.

@@ -64,7 +64,7 @@ input::placeholder { color: #637068; }
 .form-notice { color: #225036; background: #e7eee6; }
 .page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
 .page-heading > span, .record-meta, .result-count { color: var(--muted); font-size: 14px; }
-.catalogue-controls { display: grid; grid-template-columns: minmax(180px, 1.8fr) minmax(150px, 1fr) auto; align-items: end; gap: 20px; padding: 20px 0; border-block: 1px solid var(--line); }
+.catalogue-controls { display: grid; grid-template-columns: minmax(180px, 1.6fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; align-items: end; gap: 20px; padding: 20px 0; border-block: 1px solid var(--line); }
 .check { display: flex; gap: 9px; align-items: center; min-height: 44px; font-size: 14px; }
 .check input { width: 17px; height: 17px; accent-color: var(--ink); }
 .result-count { margin: 22px 0 8px; }

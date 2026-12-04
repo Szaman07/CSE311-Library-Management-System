@@ -41,6 +41,13 @@ INSERT INTO genre (genre_id, name) VALUES
   (1, 'Fiction'), (2, 'Classics'), (3, 'Science'), (4, 'Computer Science'),
   (5, 'History'), (6, 'Philosophy'), (7, 'Bangla Literature'), (8, 'Fantasy');
 
+-- The library's sections, in the order the catalogue shows them. Every book's section
+-- is set further down, after all the books.
+INSERT INTO section (section_id, name, position) VALUES
+  (1, 'Manga & Graphic Novels', 1), (2, 'Novels', 2), (3, 'Short Stories & Novellas', 3),
+  (4, 'Poetry', 4), (5, 'Plays', 5), (6, 'Bangla Literature', 6), (7, 'Children''s & Young Adult', 7),
+  (8, 'Biography & Memoir', 8), (9, 'General Non-fiction', 9), (10, 'Textbooks & Reference', 10);
+
 INSERT INTO author (author_id, name) VALUES
   (1, 'Jane Austen'), (2, 'George Orwell'), (3, 'Harper Lee'), (4, 'F. Scott Fitzgerald'),
   (5, 'Fyodor Dostoevsky'), (6, 'Yann Martel'), (7, 'J. R. R. Tolkien'), (8, 'J. K. Rowling'),
@@ -217,9 +224,6 @@ INSERT INTO genre (genre_id, name) VALUES
   (13, 'Children''s Books'), (14, 'Biography and Memoir'), (15, 'Self-Help'),
   (16, 'Comics and Manga'), (17, 'Drama'), (18, 'Poetry'), (19, 'Business and Economics'),
   (20, 'Psychology'), (21, 'Mathematics'), (22, 'Art and Design');
-
--- The catalogue shows one section per genre in this order. Librarians can change it.
-UPDATE genre SET position = genre_id;
 
 INSERT INTO author (author_id, name) VALUES
   (35, 'Amor Towles'), (36, 'Vikram Seth'), (37, 'Ian McEwan'), (38, 'Cormac McCarthy'),
@@ -1008,6 +1012,35 @@ INSERT INTO book (book_id, isbn, title, title_banglish, publisher, published_yea
        'A history of art from cave paintings to modern art, first written for young readers.'),
   (362, '9780000000362', 'Ways of Seeing', NULL, NULL, 1972, 22,
        'Essays on how we look at paintings, photographs and advertisements, written alongside a BBC TV series.');
+
+-- Every book's section. Most follow from the genre ...
+UPDATE book SET section_id = 1 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Comics and Manga');
+UPDATE book SET section_id = 2 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name IN
+  ('Fiction', 'Classics', 'Fantasy', 'Science Fiction', 'Mystery and Thriller', 'Horror', 'Romance'));
+UPDATE book SET section_id = 4 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Poetry');
+UPDATE book SET section_id = 5 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Drama');
+UPDATE book SET section_id = 6 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Bangla Literature');
+UPDATE book SET section_id = 7 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Children''s Books');
+UPDATE book SET section_id = 8 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Biography and Memoir');
+UPDATE book SET section_id = 9 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name IN
+  ('Science', 'History', 'Philosophy', 'Self-Help', 'Business and Economics', 'Psychology', 'Art and Design'));
+UPDATE book SET section_id = 10 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name IN ('Computer Science', 'Mathematics'));
+
+-- ... and these are placed by hand.
+-- Light novels stand with the manga.
+UPDATE book SET section_id = 1 WHERE book_id IN (56, 145, 146, 155, 185, 191);
+-- Sophie's World is a novel about philosophy.
+UPDATE book SET section_id = 2 WHERE book_id = 18;
+-- Novellas and short-story collections.
+UPDATE book SET section_id = 3 WHERE book_id IN (3, 35, 65, 73, 75, 78, 83, 147, 150, 154, 179, 190);
+-- The Odyssey is an epic poem.
+UPDATE book SET section_id = 4 WHERE book_id = 76;
+-- Young-adult novels.
+UPDATE book SET section_id = 7 WHERE book_id IN (9, 49, 133, 137, 141, 142, 144, 152, 175, 227, 230);
+-- Popular books about computing and maths.
+UPDATE book SET section_id = 9 WHERE book_id IN (94, 102, 355, 356);
+-- Textbooks filed under other genres.
+UPDATE book SET section_id = 10 WHERE book_id IN (87, 337, 338);
 
 INSERT INTO book_author (book_id, author_id) VALUES
   (31, 35), (32, 36), (33, 37), (34, 38), (35, 39), (36, 40), (37, 41), (38, 42), (39, 43),

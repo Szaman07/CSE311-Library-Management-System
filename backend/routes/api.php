@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CopyController;
 use App\Http\Controllers\GenreController;
+use App\Http\Controllers\SectionController;
 use Illuminate\Support\Facades\Route;
 
 // Every route here is served under /api, e.g. GET /api/books.
@@ -38,4 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/genres', [GenreController::class, 'index']);
     Route::post('/genres', [GenreController::class, 'store']);
     Route::patch('/genres/{id}', [GenreController::class, 'update']);
+    Route::get('/sections', [SectionController::class, 'index']);
+    Route::post('/sections', [SectionController::class, 'store']);
+    Route::patch('/sections/{id}', [SectionController::class, 'update']);
 });
