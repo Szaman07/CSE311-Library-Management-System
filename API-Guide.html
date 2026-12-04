@@ -147,6 +147,12 @@ pre.long { break-inside: auto; }
 <tr><td>Members page: card requests waiting (reissue or reject, with a note), find a student, see card, loans and fines, issue or reissue a card, approve, suspend, reactivate.</td><td>Librarians</td><td>Members</td><td>Members.tsx, MemberController.php (<code>?q=</code>)</td></tr>
 <tr><td>Fines of one student.</td><td>Librarians</td><td>Fines → Student ID or name</td><td>Fines.tsx, FineController.php (<code>?student=</code>)</td></tr>
 <tr><td>Smart Discovery indexes new and changed books by itself, so the Rebuild button and <code>POST /api/discovery/refresh</code> are gone.</td><td>Everyone</td><td>Edit a book, then search for it</td><td>SearchIndex.php, 05_lib_discovery.sql (<code>source_hash</code>)</td></tr>
+<tr><td>A student’s window for a book they have out says “You have this book: copy C0016, due …” and has no Place hold; the server refuses that hold too.</td><td>Students</td><td>Book window (from the catalogue or My loans)</td><td>BookDetails.tsx, BookController.php (<code>your_loan</code>), HoldController.php</td></tr>
+<tr><td>One copy of a book per student: issuing a second copy of a title the student has is refused.</td><td>Librarians</td><td>Circulation → Issue a book</td><td>LoanController.php</td></tr>
+<tr><td>A fine is paid after the book is returned (until then it keeps growing); the Fines row says “Pay after the book is returned”.</td><td>Librarians</td><td>Fines</td><td>FineController.php, Fines.tsx</td></tr>
+<tr><td>Holds follow the shelf: adding a copy, withdrawing one or putting one back turns holds ready or waiting, just like a return or an issue.</td><td>Librarians</td><td>Book window → Add copy</td><td>CopyController.php</td></tr>
+<tr><td>The Members page shows the copy of each open loan.</td><td>Librarians</td><td>Members</td><td>MemberController.php, Members.tsx</td></tr>
+<tr><td>XAMPP fix: Apache answers several requests at once, and one could lose its <code>.env</code> settings (and try SQLite). <code>Env::disablePutenv()</code> keeps each request’s settings to itself.</td><td>Everyone</td><td>Any page under load</td><td>bootstrap/app.php</td></tr>
 </tbody></table>
 <p>Eight books were added on 4 December: Designing Data-Intensive Applications, Cracking the Coding Interview, Modern Operating Systems, Project Oberon, The Communist Manifesto, Thus Spoke Zarathustra, The Analects and The Castle (370 in all).</p>
 <p>Covers are pictures in <code>backend/public/covers/&lt;book_id&gt;.jpg</code>: 370 of the 370 sample books: most from Open Library, the last 16 (mostly Bangla titles) collected by hand. They come with the ZIP but are not in the public GitHub repository. A book without a picture gets a drawn cover in its section’s colour.</p>
@@ -503,10 +509,12 @@ TOKEN=                                   # forget the token: the next call answe
 <pre class="code">login sadia
 api GET "/api/fines?status=blocking"
 login librarian
-api POST /api/fines '{"loan_id":4}'
+api POST /api/fines '{"loan_id":4}'     # 409: the book is still out
+api PATCH /api/loans/4/return                # Sadia brings The Hobbit back
+api POST /api/fines '{"loan_id":4}'     # 201: paid, and the card is reissued
 login sadia
 api GET "/api/fines?status=blocking"</pre>
-<p>The first read includes loan 4. The payment returns 201 with <code>is_paid</code> set to 1, <code>replaced_card</code> <code>LIB-0005</code> and a <code>new_card</code> numbered <code>LIB-0005-2</code>. The final read returns an empty array. The librarian sent only the loan ID. The backend read the amount from the view and saved the signed-in librarian as the receiver. Repeating that payment as librarian gives 409.</p>
+<p>The first read includes loan 4. Paying while the book is still out answers 409: a fine is paid after the return, because until then it keeps growing. After the return the payment returns 201 with <code>is_paid</code> set to 1, <code>replaced_card</code> <code>LIB-0005</code> and a <code>new_card</code> numbered <code>LIB-0005-2</code>. The final read returns an empty array. The librarian sent only the loan ID. The backend read the amount from the view and saved the signed-in librarian as the receiver. Repeating that payment as librarian gives 409.</p>
 <h3 id="s6.4"><span class="n">6.4</span>Trace a transaction</h3>
 <p>In section 8.4, follow <code>LoanController::store</code>. A checkout changes a loan, a physical copy and possibly a hold. The method validates the barcode and student number, checks the librarian’s role and looks up the student and copy. Inside one transaction it enforces the borrowing rules, inserts the loan, marks the copy <code>on_loan</code> and updates any applicable holds. A declined checkout leaves the loan and copy consistent. The matching return method dates the loan, releases the copy and marks waiting holds <code>ready</code>.</p>
 <p>The second transaction is <code>FineController::store</code> in section 8.5, the instructor’s fine rule. It locks the loan and its borrower, reads the amount from the view, inserts the payment and, for a 31+ day fine, marks the active card <code>replaced</code> and issues a new one. If any step fails, the payment is undone too.</p>
@@ -644,6 +652,7 @@ export type BookDetails = {
   section: string | null
   authors: { author_id: number; name: string }[]
   copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
+  your_loan: { barcode: string; due_date: string } | null   // students: the copy they have out
   expected_back: string | null
   holds: number
 }
@@ -740,7 +749,7 @@ export type MemberDetails = Account &amp; {
   created_at: string
   last_login_at: string | null
   cards: Card[]
-  open_loans: { loan_id: number; title: string; due_date: string }[]
+  open_loans: { loan_id: number; title: string; barcode: string; due_date: string }[]
   unpaid_fines: { loan_id: number; days_overdue: number; fine_amount: number; blocks_borrowing: 0 | 1 }[]
 }
 
@@ -1124,7 +1133,9 @@ class MemberController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        abort_unless($request-&gt;user()-&gt;role === 'librarian', 403, 'Only librarians can see members.');
+        if ($request-&gt;user()-&gt;role !== 'librarian') {
+            abort(403, 'Only librarians can see members.');
+        }
         $filters = $request-&gt;validate([
             'status' =&gt; ['sometimes', 'string', 'in:pending,active,suspended,deactivated'],
             'role' =&gt; ['sometimes', 'string', 'in:student,librarian'],
@@ -1152,7 +1163,9 @@ class MemberController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        abort_unless($request-&gt;user()-&gt;role === 'librarian', 403, 'Only librarians can change members.');
+        if ($request-&gt;user()-&gt;role !== 'librarian') {
+            abort(403, 'Only librarians can change members.');
+        }
         $data = $request-&gt;validate([
             'status' =&gt; ['required', 'string', 'in:active,suspended,deactivated'],
         ]);
@@ -1161,15 +1174,27 @@ class MemberController extends Controller
         $account = $members-&gt;transaction(function () use ($members, $id, $status) {
             // Checkout locks this same account before lending, so deactivation cannot race an issue.
             $account = Account::query()-&gt;lockForUpdate()-&gt;find($id);
-            abort_unless($account, 404, 'Member not found.');
-            abort_unless($account-&gt;role === 'student', 409, 'Librarian accounts cannot be changed here.');
+            if (! $account) {
+                abort(404, 'Member not found.');
+            }
+            if ($account-&gt;role !== 'student') {
+                abort(409, 'Librarian accounts cannot be changed here.');
+            }
             if ($status === 'deactivated') {
-                $hasOpenLoan = $members-&gt;table('lib_catalog.loan')-&gt;where('account_id', $id)
-                    -&gt;whereNull('returned_at')-&gt;exists();
-                abort_if($hasOpenLoan, 409, 'This member still has books out.');
-                $hasUnpaidFine = $members-&gt;table('lib_catalog.loan_fine_status')-&gt;where('account_id', $id)
-                    -&gt;where('is_paid', 0)-&gt;exists();
-                abort_if($hasUnpaidFine, 409, 'This member has unpaid fines.');
+                $openLoans = $members-&gt;selectOne(
+                    'SELECT COUNT(*) AS n FROM lib_catalog.loan WHERE account_id = ? AND returned_at IS NULL',
+                    [$id]
+                )-&gt;n;
+                if ($openLoans &gt; 0) {
+                    abort(409, 'This member still has books out.');
+                }
+                $unpaidFines = $members-&gt;selectOne(
+                    'SELECT COUNT(*) AS n FROM lib_catalog.loan_fine_status WHERE account_id = ? AND is_paid = 0',
+                    [$id]
+                )-&gt;n;
+                if ($unpaidFines &gt; 0) {
+                    abort(409, 'This member has unpaid fines.');
+                }
             }
 
             $account-&gt;status = $status;
@@ -1212,7 +1237,7 @@ class MemberController extends Controller
 
         $catalog = DB::connection('lib_catalog');
         $account-&gt;open_loans = $catalog-&gt;select(
-            'SELECT l.loan_id, b.title, l.due_date
+            'SELECT l.loan_id, b.title, c.barcode, l.due_date
              FROM loan AS l
              JOIN book_copy AS c ON c.copy_id = l.copy_id
              JOIN book AS b ON b.book_id = c.book_id
@@ -1373,9 +1398,21 @@ class BookController extends Controller
     /**
      * GET /api/books/{id}: one book with authors, copies, expected return date and holds.
      */
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        return response()-&gt;json($this-&gt;findBook($id));
+        $book = $this-&gt;findBook($id);
+
+        // A student also sees the copy of this book they have out (null if none).
+        $book-&gt;your_loan = null;
+        if ($request-&gt;user()-&gt;role === 'student') {
+            $book-&gt;your_loan = DB::connection('lib_catalog')-&gt;selectOne(
+                'SELECT c.barcode, l.due_date FROM loan AS l JOIN book_copy AS c ON c.copy_id = l.copy_id
+                 WHERE l.account_id = ? AND c.book_id = ? AND l.returned_at IS NULL',
+                [$request-&gt;user()-&gt;account_id, $id]
+            );
+        }
+
+        return response()-&gt;json($book);
     }
 
     /**
@@ -1642,6 +1679,7 @@ class BookController extends Controller
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -1674,6 +1712,7 @@ class CopyController extends Controller
         );
 
         $copyId = $db-&gt;getPdo()-&gt;lastInsertId();
+        $this-&gt;updateHolds($db, $id);   // a new copy is on the shelf
 
         return response()-&gt;json(
             $db-&gt;selectOne('SELECT * FROM book_copy WHERE copy_id = ?', [$copyId]),
@@ -1710,10 +1749,28 @@ class CopyController extends Controller
         foreach ($data as $column =&gt; $value) {
             $db-&gt;update("UPDATE book_copy SET $column = ? WHERE copy_id = ?", [$value, $id]);
         }
+        if (isset($data['status'])) {
+            $this-&gt;updateHolds($db, $copy-&gt;book_id);   // a copy left the shelf or came back
+        }
 
         return response()-&gt;json(
             $db-&gt;selectOne('SELECT * FROM book_copy WHERE copy_id = ?', [$id])
         );
+    }
+
+    // Holds follow the shelf: with a copy of the book on the shelf, waiting holds become ready;
+    // with none, ready holds go back to waiting.
+    private function updateHolds(Connection $db, int $bookId): void
+    {
+        $onShelf = $db-&gt;selectOne(
+            "SELECT COUNT(*) AS n FROM book_copy WHERE book_id = ? AND status = 'available'",
+            [$bookId]
+        )-&gt;n;
+        if ($onShelf &gt; 0) {
+            $db-&gt;update("UPDATE hold SET status = 'ready' WHERE book_id = ? AND status = 'waiting'", [$bookId]);
+        } else {
+            $db-&gt;update("UPDATE hold SET status = 'waiting' WHERE book_id = ? AND status = 'ready'", [$bookId]);
+        }
     }
 }
 </pre>
@@ -1919,6 +1976,10 @@ use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
+    /**
+     * GET /api/loans: students see their own loans; librarians see everyone's, or one
+     * student's with ?account_id=5. Filters: ?status=open|overdue|returned|due_soon, ?renewal=requested
+     */
     public function index(Request $request): JsonResponse
     {
         $filters = $request-&gt;validate([
@@ -1966,77 +2027,121 @@ class LoanController extends Controller
         return response()-&gt;json(DB::connection('lib_catalog')-&gt;select($sql, $params));
     }
 
+    /**
+     * POST /api/loans: a librarian lends a copy to a student.
+     * Sends: { "copy_barcode": "C0001", "student_no": "2211042" }
+     */
     public function store(Request $request): JsonResponse
     {
-        abort_unless($request-&gt;user()-&gt;role === 'librarian', 403, 'Only librarians can issue books.');
+        if ($request-&gt;user()-&gt;role !== 'librarian') {
+            abort(403, 'Only librarians can issue books.');
+        }
         $data = $request-&gt;validate([
             'copy_barcode' =&gt; ['required', 'string', 'max:30'],
             'student_no' =&gt; ['required', 'string', 'max:20'],
         ]);
 
         $db = DB::connection('lib_catalog');
+        // One transaction: the loan, the copy and the holds change together or not at all.
         $loan = $db-&gt;transaction(function () use ($db, $data) {
-            // Lock the borrower before checking the limit so two desks cannot issue a fourth book.
+            // Lock the student first, so two desks cannot issue a fourth book at the same moment.
             $student = $db-&gt;selectOne(
                 "SELECT account_id, status FROM lib_members.account
                  WHERE student_no = ? AND role = 'student' FOR UPDATE",
                 [Account::fullStudentId($data['student_no'])]   // the first 7 digits are enough
             );
-            abort_unless($student, 404, 'No student has this student ID.');
-            abort_if($student-&gt;status !== 'active', 409, 'This account is '.$student-&gt;status.'.');
+            if (! $student) {
+                abort(404, 'No student has this student ID.');
+            }
+            if ($student-&gt;status !== 'active') {
+                abort(409, 'This account is '.$student-&gt;status.'.');
+            }
 
-            // Lock the title as well as the copy before counting shelf stock. Loans for different
-            // copies of this title must agree on when the last available copy was taken.
+            // Lock the copy and its book, so two desks agree on which copies are still on the shelf.
             $copy = $db-&gt;selectOne(
                 'SELECT c.copy_id, b.book_id, c.status FROM book_copy AS c
                  JOIN book AS b ON b.book_id = c.book_id WHERE c.barcode = ? FOR UPDATE',
                 [$data['copy_barcode']]
             );
-            abort_unless($copy, 404, 'No copy has this barcode.');
+            if (! $copy) {
+                abort(404, 'No copy has this barcode.');
+            }
             $this-&gt;checkBorrowingLimit($db, $student-&gt;account_id);
-            abort_if($copy-&gt;status !== 'available', 409, 'This copy is not on the shelf (it is '.$copy-&gt;status.').');
+            if ($copy-&gt;status !== 'available') {
+                abort(409, 'This copy is not on the shelf (it is '.$copy-&gt;status.').');
+            }
 
-            $loanId = $db-&gt;table('loan')-&gt;insertGetId([
-                'copy_id' =&gt; $copy-&gt;copy_id,
-                'account_id' =&gt; $student-&gt;account_id,
-                'due_date' =&gt; DB::raw('CURDATE() + INTERVAL 14 DAY'),
-            ]);
-            $db-&gt;table('book_copy')-&gt;where('copy_id', $copy-&gt;copy_id)-&gt;update(['status' =&gt; 'on_loan']);
+            // One copy of a book per student.
+            $sameBook = $db-&gt;selectOne(
+                'SELECT c.barcode FROM loan AS l JOIN book_copy AS c ON c.copy_id = l.copy_id
+                 WHERE l.account_id = ? AND c.book_id = ? AND l.returned_at IS NULL',
+                [$student-&gt;account_id, $copy-&gt;book_id]
+            );
+            if ($sameBook) {
+                abort(409, 'This student already has this book (copy '.$sameBook-&gt;barcode.').');
+            }
+
+            $db-&gt;insert(
+                'INSERT INTO loan (copy_id, account_id, due_date) VALUES (?, ?, CURDATE() + INTERVAL 14 DAY)',
+                [$copy-&gt;copy_id, $student-&gt;account_id]
+            );
+            $loanId = $db-&gt;getPdo()-&gt;lastInsertId();
+            $db-&gt;update("UPDATE book_copy SET status = 'on_loan' WHERE copy_id = ?", [$copy-&gt;copy_id]);
             $this-&gt;updateHoldsAfterIssue($db, $copy-&gt;book_id, $student-&gt;account_id);
 
-            return $db-&gt;table('loan')-&gt;where('loan_id', $loanId)-&gt;first();
+            return $db-&gt;selectOne('SELECT * FROM loan WHERE loan_id = ?', [$loanId]);
         }, 3);
 
         return response()-&gt;json($loan, 201);
     }
 
+    // A student cannot borrow with a 31+ day overdue fine unpaid, or with 3 books already out.
     private function checkBorrowingLimit(Connection $db, int $accountId): void
     {
-        $blocked = $db-&gt;table('loan_fine_status')-&gt;where('account_id', $accountId)
-            -&gt;where('blocks_borrowing', 1)-&gt;exists();
-        abort_if($blocked, 409, 'Borrowing is blocked: a loan is 31+ days overdue and unpaid.');
+        $blocking = $db-&gt;selectOne(
+            'SELECT COUNT(*) AS n FROM loan_fine_status WHERE account_id = ? AND blocks_borrowing = 1',
+            [$accountId]
+        )-&gt;n;
+        if ($blocking &gt; 0) {
+            abort(409, 'Borrowing is blocked: a loan is 31+ days overdue and unpaid.');
+        }
 
-        $openLoans = $db-&gt;table('loan')-&gt;where('account_id', $accountId)
-            -&gt;whereNull('returned_at')-&gt;count();
-        abort_if($openLoans &gt;= 3, 409, 'This student already has 3 books out.');
-    }
-
-    private function updateHoldsAfterIssue(Connection $db, int $bookId, int $accountId): void
-    {
-        $db-&gt;table('hold')-&gt;where('book_id', $bookId)-&gt;where('account_id', $accountId)
-            -&gt;whereIn('status', ['waiting', 'ready'])-&gt;update(['status' =&gt; 'fulfilled']);
-
-        $anotherCopyAvailable = $db-&gt;table('book_copy')-&gt;where('book_id', $bookId)
-            -&gt;where('status', 'available')-&gt;exists();
-        if (! $anotherCopyAvailable) {
-            $db-&gt;table('hold')-&gt;where('book_id', $bookId)-&gt;where('status', 'ready')
-                -&gt;update(['status' =&gt; 'waiting']);
+        $openLoans = $db-&gt;selectOne(
+            'SELECT COUNT(*) AS n FROM loan WHERE account_id = ? AND returned_at IS NULL',
+            [$accountId]
+        )-&gt;n;
+        if ($openLoans &gt;= 3) {
+            abort(409, 'This student already has 3 books out.');
         }
     }
 
+    // The student's own hold on this book is done. If that was the last copy on the shelf,
+    // the other students' holds go back to waiting.
+    private function updateHoldsAfterIssue(Connection $db, int $bookId, int $accountId): void
+    {
+        $db-&gt;update(
+            "UPDATE hold SET status = 'fulfilled'
+             WHERE book_id = ? AND account_id = ? AND status IN ('waiting', 'ready')",
+            [$bookId, $accountId]
+        );
+
+        $onShelf = $db-&gt;selectOne(
+            "SELECT COUNT(*) AS n FROM book_copy WHERE book_id = ? AND status = 'available'",
+            [$bookId]
+        )-&gt;n;
+        if ($onShelf == 0) {
+            $db-&gt;update("UPDATE hold SET status = 'waiting' WHERE book_id = ? AND status = 'ready'", [$bookId]);
+        }
+    }
+
+    /**
+     * PATCH /api/loans/{id}/return: a librarian takes a copy back.
+     */
     public function markReturned(Request $request, int $id): JsonResponse
     {
-        abort_unless($request-&gt;user()-&gt;role === 'librarian', 403, 'Only librarians can return books.');
+        if ($request-&gt;user()-&gt;role !== 'librarian') {
+            abort(403, 'Only librarians can return books.');
+        }
 
         $db = DB::connection('lib_catalog');
         $loan = $db-&gt;transaction(function () use ($db, $id) {
@@ -2046,15 +2151,19 @@ class LoanController extends Controller
                  JOIN book AS b ON b.book_id = c.book_id WHERE l.loan_id = ? FOR UPDATE',
                 [$id]
             );
-            abort_unless($current, 404, 'Loan not found.');
-            abort_if($current-&gt;returned_at !== null, 409, 'This loan has already been returned.');
+            if (! $current) {
+                abort(404, 'Loan not found.');
+            }
+            if ($current-&gt;returned_at !== null) {
+                abort(409, 'This loan has already been returned.');
+            }
 
-            $db-&gt;table('loan')-&gt;where('loan_id', $id)-&gt;update(['returned_at' =&gt; DB::raw('NOW()')]);
-            $db-&gt;table('book_copy')-&gt;where('copy_id', $current-&gt;copy_id)-&gt;update(['status' =&gt; 'available']);
-            $db-&gt;table('hold')-&gt;where('book_id', $current-&gt;book_id)-&gt;where('status', 'waiting')
-                -&gt;update(['status' =&gt; 'ready']);
+            $db-&gt;update('UPDATE loan SET returned_at = NOW() WHERE loan_id = ?', [$id]);
+            $db-&gt;update("UPDATE book_copy SET status = 'available' WHERE copy_id = ?", [$current-&gt;copy_id]);
+            // A copy is back on the shelf: every student waiting for this book is told.
+            $db-&gt;update("UPDATE hold SET status = 'ready' WHERE book_id = ? AND status = 'waiting'", [$current-&gt;book_id]);
 
-            return $db-&gt;table('loan')-&gt;where('loan_id', $id)-&gt;first();
+            return $db-&gt;selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]);
         }, 3);
 
         return response()-&gt;json($loan);
@@ -2250,6 +2359,16 @@ class HoldController extends Controller
 
         $db = DB::connection('lib_catalog');
 
+        // A student who has this book out does not need a hold on it.
+        $mine = $db-&gt;selectOne(
+            'SELECT c.barcode FROM loan AS l JOIN book_copy AS c ON c.copy_id = l.copy_id
+             WHERE l.account_id = ? AND c.book_id = ? AND l.returned_at IS NULL',
+            [$me-&gt;account_id, $data['book_id']]
+        );
+        if ($mine) {
+            abort(409, 'You already have this book (copy '.$mine-&gt;barcode.').');
+        }
+
         $onShelf = $db-&gt;selectOne(
             "SELECT COUNT(*) AS n FROM book_copy WHERE book_id = ? AND status = 'available'",
             [$data['book_id']]
@@ -2367,6 +2486,7 @@ class FineController extends Controller
      * POST /api/fines: a librarian records that a fine was paid.
      * Sends: { "loan_id": 4 }
      *
+     * The book must be back first: until then the fine is still growing.
      * Paying a fine for a loan 31 or more days overdue also reissues the
      * student's library card, in the same transaction as the payment.
      */
@@ -2405,6 +2525,9 @@ class FineController extends Controller
             }
             if ($fine-&gt;is_paid) {
                 abort(409, 'This fine has already been paid.');
+            }
+            if ($fine-&gt;returned_at === null) {
+                abort(409, 'Return the book first: its fine grows until it comes back.');
             }
 
             // Record the payment.
@@ -2656,7 +2779,7 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
 <tr><td>AccountViews.tsx</td><td>Register a fictional student, log in, inspect your card and borrowing status, and update your phone or password.</td></tr>
 <tr><td>PendingRegistrations.tsx</td><td>In the librarian’s My account page, approve the new registration. In a private window, sign in as the approved student.</td></tr>
 <tr><td>Catalogue.tsx</td><td>Search for Korth, select a genre and check availability. As librarian, read the barcodes of the copies on the shelf under each title. The list uses <code>GET /api/books</code>. The React filters operate on the returned titles.</td></tr>
-<tr><td>Fines.tsx</td><td>As librarian open Fines and record Sadia’s 300 Tk payment. The receipt names card <code>LIB-0005-2</code>. In Sadia’s window refresh My account to see the new card and no borrowing block. The page uses <code>GET /api/fines</code> and <code>POST /api/fines</code>.</td></tr>
+<tr><td>Fines.tsx</td><td>As librarian return Sadia’s copy C0014 (The Hobbit) on the Circulation page, then open Fines and record her 300 Tk payment (before the return the row says Pay after the book is returned). The receipt names card <code>LIB-0005-2</code>. In Sadia’s window refresh My account to see the new card and no borrowing block. The page uses <code>GET /api/fines</code> and <code>POST /api/fines</code>.</td></tr>
 <tr><td>Loans.tsx</td><td>On fresh data, issue <code>C0026</code> to <code>2211042642</code> in Circulation. Sign in as Rahim in a separate browser profile, open My loans and locate that copy. Return the same copy as librarian and refresh Rahim’s page.</td></tr>
 <tr><td>Discovery.tsx</td><td>Smart Discovery’s screens: Recommended for you (a row of covers for students) and Similar books in each book’s window (with the genre check for librarians). The Search by choice lives in Catalogue.tsx. The catalogue asks <code>GET /api/discovery/status</code> first and hides all of it when that fails.</td></tr>
 <tr><td>BookDetails.tsx</td><td>A book’s window: its cover (or a drawn one), details, description and copies on the shelf. Librarians also see every copy and can move the book to another section; students place a hold here when every copy is out.</td></tr>
@@ -3496,6 +3619,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
     const authors = book.authors.map(author =&gt; author.name).join(', ')
     const onShelf = book.copies.filter(copy =&gt; copy.status === 'available').length
     const usable = book.copies.filter(copy =&gt; copy.status !== 'withdrawn').length
+    const yours = book.your_loan   // students: the copy they have out, or null
     content = &lt;div className="book-page"&gt;
       &lt;div&gt;
         &lt;Cover key={coverVersion} bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large version={coverVersion} /&gt;
@@ -3516,8 +3640,9 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
           {book.holds &gt; 0 &amp;&amp; &lt;div&gt;&lt;dt&gt;Holds waiting&lt;/dt&gt;&lt;dd&gt;{book.holds}&lt;/dd&gt;&lt;/div&gt;}
         &lt;/dl&gt;
         {book.description &amp;&amp; &lt;p className="description"&gt;{book.description}&lt;/p&gt;}
-        {!librarian &amp;&amp; onShelf &gt; 0 &amp;&amp; &lt;p className="form-notice"&gt;On the shelf now: take it to the library desk to borrow it.&lt;/p&gt;}
-        {!librarian &amp;&amp; onShelf === 0 &amp;&amp; &lt;PlaceHold key={book.book_id} bookId={book.book_id} /&gt;}
+        {!librarian &amp;&amp; yours &amp;&amp; &lt;p className="form-notice"&gt;You have this book: copy {yours.barcode}, due {yours.due_date}.&lt;/p&gt;}
+        {!librarian &amp;&amp; !yours &amp;&amp; onShelf &gt; 0 &amp;&amp; &lt;p className="form-notice"&gt;On the shelf now: take it to the library desk to borrow it.&lt;/p&gt;}
+        {!librarian &amp;&amp; !yours &amp;&amp; onShelf === 0 &amp;&amp; &lt;PlaceHold key={book.book_id} bookId={book.book_id} /&gt;}
         {librarian &amp;&amp; &lt;CopiesTable book={book} /&gt;}
         {librarian &amp;&amp; &lt;AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} /&gt;}
         {/* Pages without the section list (sections = []) open the window without this part. */}
@@ -3853,7 +3978,10 @@ export function Loans({ librarian }: { librarian: boolean }) {
         &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'loan' : 'loans'}&lt;/p&gt;
         &lt;ul className="records"&gt;
           {rows.map(loan =&gt; &lt;li className="catalogue-row" key={loan.loan_id}&gt;
-            &lt;div className="record-title"&gt;&lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(loan.book_id)}&gt;{loan.title}&lt;/button&gt;&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${loan.name} · `}Copy {loan.barcode}&lt;/p&gt;&lt;/div&gt;
+            &lt;div className="record-title"&gt;
+              &lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(loan.book_id)}&gt;{loan.title}&lt;/button&gt;&lt;/h2&gt;
+              &lt;p&gt;{librarian &amp;&amp; `${loan.name} · `}Copy {loan.barcode}&lt;/p&gt;
+            &lt;/div&gt;
             &lt;div className="record-meta"&gt;Issued {loan.issued_at.slice(0, 10)}&lt;/div&gt;
             &lt;div className="availability"&gt;
               &lt;span&gt;{loan.returned_at ? `Returned ${loan.returned_at.slice(0, 10)}` : `Due ${loan.due_date}`}&lt;/span&gt;
@@ -4007,7 +4135,10 @@ export function Holds({ librarian }: { librarian: boolean }) {
       &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'hold' : 'holds'}&lt;/p&gt;
       &lt;ul className="records"&gt;
         {rows.map(hold =&gt; &lt;li className="catalogue-row" key={hold.hold_id}&gt;
-          &lt;div className="record-title"&gt;&lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(hold.book_id)}&gt;{hold.title}&lt;/button&gt;&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}&lt;/p&gt;&lt;/div&gt;
+          &lt;div className="record-title"&gt;
+            &lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(hold.book_id)}&gt;{hold.title}&lt;/button&gt;&lt;/h2&gt;
+            &lt;p&gt;{librarian &amp;&amp; `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}&lt;/p&gt;
+          &lt;/div&gt;
           &lt;div className="record-meta"&gt;{holdState(hold)}&lt;/div&gt;
           &lt;div className="availability"&gt;
             {!librarian &amp;&amp; (hold.status === 'waiting' || hold.status === 'ready') &amp;&amp; &lt;button className="button-link" type="button"
@@ -4050,7 +4181,8 @@ type Payment = Fine &amp; {
 
 function fineState(fine: Fine) {
   if (Number(fine.is_paid)) return 'Paid'
-  return Number(fine.blocks_borrowing) ? 'Unpaid · blocks borrowing' : 'Unpaid'
+  if (Number(fine.blocks_borrowing)) return 'Unpaid · blocks borrowing'
+  return 'Unpaid'
 }
 
 export function Fines({ librarian }: { librarian: boolean }) {
@@ -4141,11 +4273,16 @@ export function Fines({ librarian }: { librarian: boolean }) {
         &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'fine' : 'fines'}&lt;/p&gt;
         &lt;ul className="records"&gt;
           {rows.map(fine =&gt; &lt;li className="catalogue-row" key={fine.loan_id}&gt;
-            &lt;div className="record-title"&gt;&lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(fine.book_id)}&gt;{fine.title}&lt;/button&gt;&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}&lt;/p&gt;&lt;/div&gt;
+            &lt;div className="record-title"&gt;
+              &lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(fine.book_id)}&gt;{fine.title}&lt;/button&gt;&lt;/h2&gt;
+              &lt;p&gt;{librarian &amp;&amp; `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}&lt;/p&gt;
+            &lt;/div&gt;
             &lt;div className="record-meta"&gt;Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}&lt;/div&gt;
             &lt;div className="availability"&gt;
               &lt;span&gt;{fine.fine_amount} Tk · {fineState(fine)}&lt;/span&gt;
-              {librarian &amp;&amp; !Number(fine.is_paid) &amp;&amp; &lt;button className="button-link" type="button" disabled={busy !== null}
+              {/* A fine is paid once the book is back; until then it keeps growing. */}
+              {!Number(fine.is_paid) &amp;&amp; !fine.returned_at &amp;&amp; &lt;small&gt;Pay after the book is returned&lt;/small&gt;}
+              {librarian &amp;&amp; !Number(fine.is_paid) &amp;&amp; fine.returned_at &amp;&amp; &lt;button className="button-link" type="button" disabled={busy !== null}
                 aria-label={`Record payment for loan ${fine.loan_id}, ${fine.name}`} onClick={() =&gt; pay(fine)}&gt;
                 {busy === fine.loan_id ? 'Recording…' : 'Record payment'}
               &lt;/button&gt;}
@@ -4242,6 +4379,15 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
   let fineTotal = 0
   for (const fine of member.unpaid_fines) fineTotal += Number(fine.fine_amount)
 
+  // The two lines of the details list, as plain sentences.
+  let loansText = 'None'
+  if (member.open_loans.length &gt; 0) {
+    loansText = member.open_loans.map(loan =&gt; `${loan.title}, copy ${loan.barcode} (due ${loan.due_date})`).join('; ')
+  }
+  let finesText = 'None'
+  if (member.unpaid_fines.length === 1) finesText = `${fineTotal} Tk on 1 loan (record payments on the Fines page)`
+  if (member.unpaid_fines.length &gt; 1) finesText = `${fineTotal} Tk on ${member.unpaid_fines.length} loans (record payments on the Fines page)`
+
   async function newCard() {
     let question = `Issue a library card to ${name}?`
     if (activeCard) question = `Reissue the card? ${activeCard.card_no} stops working and ${name} gets a new number.`
@@ -4283,8 +4429,8 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
         &lt;div&gt;&lt;dt&gt;Email&lt;/dt&gt;&lt;dd&gt;{member.email}&lt;/dd&gt;&lt;/div&gt;
         {member.phone &amp;&amp; &lt;div&gt;&lt;dt&gt;Phone&lt;/dt&gt;&lt;dd&gt;{member.phone}&lt;/dd&gt;&lt;/div&gt;}
         &lt;div&gt;&lt;dt&gt;Status&lt;/dt&gt;&lt;dd&gt;{member.status}&lt;/dd&gt;&lt;/div&gt;
-        &lt;div&gt;&lt;dt&gt;Open loans&lt;/dt&gt;&lt;dd&gt;{member.open_loans.length === 0 ? 'None' : member.open_loans.map(loan =&gt; `${loan.title} (due ${loan.due_date})`).join('; ')}&lt;/dd&gt;&lt;/div&gt;
-        &lt;div&gt;&lt;dt&gt;Unpaid fines&lt;/dt&gt;&lt;dd&gt;{member.unpaid_fines.length === 0 ? 'None' : `${fineTotal} Tk on ${member.unpaid_fines.length} ${member.unpaid_fines.length === 1 ? 'loan' : 'loans'} (record payments on the Fines page)`}&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Open loans&lt;/dt&gt;&lt;dd&gt;{loansText}&lt;/dd&gt;&lt;/div&gt;
+        &lt;div&gt;&lt;dt&gt;Unpaid fines&lt;/dt&gt;&lt;dd&gt;{finesText}&lt;/dd&gt;&lt;/div&gt;
       &lt;/dl&gt;
       {notice &amp;&amp; &lt;p className="form-notice" role="status"&gt;{notice}&lt;/p&gt;}
       &lt;div className="member-actions"&gt;
@@ -6444,6 +6590,12 @@ INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Env;
+
+// XAMPP's Apache on Windows answers several requests at once in one process. Settings stored with
+// putenv() are shared by all of them and wiped when one request ends, so another request could lose
+// its .env settings halfway (and try SQLite). Keep each request's settings to itself instead.
+Env::disablePutenv();
 
 return Application::configure(basePath: dirname(__DIR__))
     -&gt;withRouting(
@@ -8200,6 +8352,8 @@ The browser can only reach `backend/public`; the `.htaccess` file in this folder
 
 **What you can do:** browse the catalogue by section (Textbooks &amp; Reference, General Non-fiction, Biography &amp; Memoir, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children's &amp; Young Adult, Manga &amp; Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books (with a cover picture) and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
 
+**Rules the system keeps:** at most 3 books out and one copy of a book per student; a hold only when every copy is out and you don't have the book yourself; a fine (100/200/300 Tk) is paid after the book is returned, and paying a 31+ day fine reissues the card; holds turn ready when a copy reaches the shelf (returned, added or put back) and wait again when the last one leaves it.
+
 **Book covers** are pictures in `backend/public/covers/&lt;book_id&gt;.jpg`; librarians can upload a new one from a book's window. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
 
 **Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
@@ -8324,7 +8478,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 | Endpoint | Who | Does |
 |---|---|---|
 | `GET /api/books?q=&amp;genre=` | both | Search and browse (keyword search for now) |
-| `GET /api/books/5` | both | One book: details, authors, copies, expected return date if every copy is out, number of holds |
+| `GET /api/books/5` | both | One book: details, authors, copies, expected return date if every copy is out, number of holds; a student also gets `your_loan` (the copy they have out, or `null`) |
 | `GET /api/isbn/9780547928227` | librarian | Looks the ISBN up on Open Library to fill the form; saves nothing. `404` if Open Library does not know it |
 | `POST /api/books` | librarian | Adds a book |
 | `PATCH /api/books/5` | librarian | Edits a book |
@@ -8363,7 +8517,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 
 | Endpoint | Who | Does |
 |---|---|---|
-| `POST /api/loans` | librarian | Issues a book |
+| `POST /api/loans` | librarian | Issues a book. `409` if the copy is not on the shelf, the student has 3 books out, a 31+ day fine is unpaid, or the student already has a copy of this book |
 | `PATCH /api/loans/12/return` | librarian | Returns a book |
 | `PATCH /api/loans/12/renewal` | student | Asks to renew (own loan only) |
 | `PATCH /api/loans/12/renewal/verdict` | librarian | `{ "decision": "approved" }` or `"declined"` |
@@ -8387,7 +8541,7 @@ Runs as **one transaction**: locks the student's account row, then checks that t
 
 | Endpoint | Who | Does |
 |---|---|---|
-| `POST /api/holds` | student | `{ "book_id": 9 }`: asks to be told when a copy comes back (only when no copy is available) |
+| `POST /api/holds` | student | `{ "book_id": 9 }`: asks to be told when a copy comes back (only when no copy is available and the student does not have the book out) |
 | `PATCH /api/holds/4` | student | `{ "status": "cancelled" }`: no longer wants to be told (own hold only) |
 | `GET /api/holds?book_id=9` | both | Students get their own holds; librarians get all. Filter `status=waiting|ready` |
 
@@ -8407,7 +8561,7 @@ Placing a hold returns `409` if a copy is on the shelf (borrow it instead) or if
 | Endpoint | Who | Does |
 |---|---|---|
 | `GET /api/fines?status=unpaid` | both | Reads the `loan_fine_status` view. Students see their own; librarians see all. `status=unpaid|paid|blocking` |
-| `POST /api/fines` | librarian | Records a payment: `{ "loan_id": 4 }` |
+| `POST /api/fines` | librarian | Records a payment: `{ "loan_id": 4 }`, once the book is back (`409` while it is still out, because the fine is still growing) |
 
 The page never sends an amount. The server reads the amount from `loan_fine_status` (100, 200 or 300 Tk) and saves it, with the librarian as `received_by`. Paying a loan that is already paid returns `409`; a loan with no fine returns `404`.
 
