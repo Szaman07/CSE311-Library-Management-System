@@ -107,7 +107,7 @@ pre.long { break-inside: auto; }
 <div class="subtitle">How the API works, how to build and test an endpoint, and how to build each feature</div>
 <hr class="titlerule">
 
-<p>Build and explain the Library Management System from the same files that run in <b>Library-fallback-xampp.zip</b>. The release contains a Laravel API with 43 routes, sample data in three MariaDB databases, Smart Discovery search (section 8.6) and a working React interface, all served by XAMPP’s Apache from <code>htdocs</code>. Start with the browser, trace a real request in section 6, then use section 8 for the controller files and repeatable checks. Every file we wrote is printed in full: use the HTML guide’s <b>Copy entire file</b> button when editing or reassembling the project. The PDF is the reading copy.</p>
+<p>Build and explain the Library Management System from the same files that run in <b>Library-fallback-xampp.zip</b>. The release contains a Laravel API with 44 routes, sample data in three MariaDB databases, Smart Discovery search (section 8.6) and a working React interface, all served by XAMPP’s Apache from <code>htdocs</code>. Start with the browser, trace a real request in section 6, then use section 8 for the controller files and repeatable checks. Every file we wrote is printed in full: use the HTML guide’s <b>Copy entire file</b> button when editing or reassembling the project. The PDF is the reading copy.</p>
 <nav aria-label="Guide contents"><a href="#s0">Launch</a> · <a href="#s0.5">What is new</a> · <a href="#s4">Test data</a> · <a href="#s5">Postman or curl</a> · <a href="#s6">Worked example</a> · <a href="#s7">Team roles</a> · <a href="#s8">Backend code</a> · <a href="#s9">Frontend</a> · <a href="#source-files">Source appendix</a></nav>
 
 <h2 id="s0"><span class="n">0</span>Start the library in XAMPP</h2>
@@ -115,7 +115,7 @@ pre.long { break-inside: auto; }
 <ol><li>On Windows, install XAMPP with PHP 8.2 or newer. The standard installation folder is <code>C:\xampp</code>. The ZIP already includes the PHP dependencies and the compiled React pages, so nothing else is installed. For search by meaning, also install Ollama and run <code>ollama pull bge-m3</code> once (about 1.2 GB). Without Ollama every other feature still works.</li>
 <li>Extract <b>Library-fallback-xampp.zip</b> into <code>C:\xampp\htdocs\library</code>. Any folder name works; use the same name in the address below.</li>
 <li>In the XAMPP Control Panel press <b>Start</b> next to <b>Apache</b> and next to <b>MySQL</b>.</li>
-<li>Open <a href="http://localhost/library/">http://localhost/library/</a>. The first visit creates <code>backend/.env</code> and the three databases with the sample data, which takes about two seconds, then opens the library. Sign in with <code>librarian@northsouth.edu</code> and password <code>password</code>. The catalogue shows 367 titles.</li></ol>
+<li>Open <a href="http://localhost/library/">http://localhost/library/</a>. The first visit creates <code>backend/.env</code> and the three databases with the sample data, which takes about two seconds, then opens the library. Sign in with <code>librarian@northsouth.edu</code> and password <code>password</code>. The catalogue shows 370 titles.</li></ol>
 <h3 id="s0.2"><span class="n">0.2</span>How the pieces fit</h3>
 <table><thead><tr><th>Piece</th><th>Where</th><th>Its job</th></tr></thead><tbody>
 <tr><td>Apache (XAMPP)</td><td><code>http://localhost/library/</code></td><td>The only web server. It sends the built React pages from <code>backend/public/library</code> and runs Laravel’s <code>backend/public/index.php</code> for every <code>/api</code> request.</td></tr>
@@ -127,9 +127,9 @@ pre.long { break-inside: auto; }
 <tr><td>01_lib_members.sql</td><td>Accounts, library cards and login tokens.</td></tr>
 <tr><td>02_lib_catalog.sql</td><td>Books, genres, authors, copies, loans and holds.</td></tr>
 <tr><td>03_fine_and_view.sql</td><td>Fine payments and the view that calculates amounts against loan dates.</td></tr>
-<tr><td>04_seed.sql</td><td>People, 367 books in 22 genres and 10 sections and their copies. Books 1 to 30 carry the loans, holds and fines used in the checks. Due dates are relative to the day the data was loaded.</td></tr>
+<tr><td>04_seed.sql</td><td>People, 370 books in 22 genres and 10 sections and their copies. Books 1 to 30 carry the loans, holds and fines used in the checks. Due dates are relative to the day the data was loaded.</td></tr>
 <tr><td>05_lib_discovery.sql</td><td>The third database, <code>lib_discovery</code>: one meaning vector (JSON text) and a set of trigrams per book (section 8.6).</td></tr>
-<tr><td>06_discovery_index.sql</td><td>The search index of the 367 sample books, made by <code>php artisan library:index --save-sql</code>, so the index works even without Ollama.</td></tr></tbody></table>
+<tr><td>06_discovery_index.sql</td><td>The search index of the 370 sample books, made by <code>php artisan library:index --save-sql</code>, so the index works even without Ollama.</td></tr></tbody></table>
 <h3 id="s0.4"><span class="n">0.4</span>Prepare your first check</h3>
 <p>Open <b>My account</b> as the librarian. Then sign in as Rahim with his student ID <code>2211042</code>, password <code>password</code>, in a private browser window. Open <b>My loans</b>. The two accounts see different actions because Laravel checks the role attached to each sign-in token. For Postman, import <code>postman/Library-API.postman_collection.json</code> (section 5); its base address is <code>http://localhost/library/backend/public</code>. To get the sample data back, use section 4.</p>
 
@@ -137,18 +137,19 @@ pre.long { break-inside: auto; }
 <p>On 3 December each of these was built on its own Git branch and merged into <code>main</code>: <code>shared-base</code> (sign-in), <code>feature/catalogue</code>, <code>feature/members-cards</code>, <code>feature/holds-fines</code>, <code>feature/loans</code> and <code>feature/discovery</code>.</p>
 <table><thead><tr><th>What</th><th>Who</th><th>Where to see it</th><th>Files</th></tr></thead><tbody>
 <tr><td>Sign up and sign in with the NSU student ID: 2, then 1–6, then 1–3, four digits and 642. The first 7 digits are enough.</td><td>Students</td><td>Sign-in page; Register as a student</td><td>AuthController.php, Account.php (<code>fullStudentId</code>), AccountViews.tsx</td></tr>
-<tr><td>The catalogue opens as shelves, one per section, with covers. The ten sections go by kind of book: Manga &amp; Graphic Novels, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children’s &amp; Young Adult, Biography &amp; Memoir, General Non-fiction, Textbooks &amp; Reference. Every book keeps its genre as a label and a filter. Typing a search or choosing a section or genre shows a grid of results.</td><td>Everyone</td><td>Catalogue</td><td>Catalogue.tsx, <code>section</code> table, <code>book.section_id</code></td></tr>
+<tr><td>The catalogue opens as shelves, one per section, with covers. The ten sections go by kind of book, study books first: Textbooks &amp; Reference, General Non-fiction, Biography &amp; Memoir, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children’s &amp; Young Adult, Manga &amp; Graphic Novels. Every book keeps its genre as a label and a filter. Typing a search or choosing a section or genre shows a grid of results.</td><td>Everyone</td><td>Catalogue</td><td>Catalogue.tsx, <code>section</code> table, <code>book.section_id</code></td></tr>
 <tr><td>Clicking a book opens its window: cover, details, description, copies on the shelf, expected return date.</td><td>Everyone</td><td>Catalogue → any book</td><td>BookDetails.tsx, <code>GET /api/books/{id}</code></td></tr>
 <tr><td>A book’s title in My loans / Circulation, My holds / Holds and Fines opens the same window.</td><td>Everyone</td><td>Loans, holds, fines</td><td>Loans.tsx, Holds.tsx, Fines.tsx</td></tr>
 <tr><td>Place a hold online when every copy is out; see and cancel it under My holds; a notice says when the book is back.</td><td>Students</td><td>Book window; My holds</td><td>Holds.tsx, HoldController.php</td></tr>
-<tr><td>See the library card; report it lost.</td><td>Students</td><td>My account</td><td>Cards.tsx, MemberController.php</td></tr>
+<tr><td>See the library card, and ask for a new one with a form (lost, damaged, stolen, expired or other, with a note). The card keeps working; the request waits for every librarian until one reissues the card or rejects it, and either way the student goes to the desk.</td><td>Students</td><td>My account</td><td>Cards.tsx, CardRequestController.php, <code>card_request</code> table</td></tr>
+<tr><td>Add a book straight into a section (Fill in from ISBN uses Open Library), then add its copies (barcode and shelf mark) in the book’s window.</td><td>Librarians</td><td>Catalogue → Add a book; book window</td><td>AddBook.tsx, BookDetails.tsx</td></tr>
 <tr><td>Put the sections in order, rename and add them; move a book to another section.</td><td>Librarians</td><td>Catalogue → Arrange sections; book window</td><td>Sections.tsx, SectionController.php (<code>/api/sections</code>)</td></tr>
-<tr><td>Members page: find a student, see card, loans and fines, issue or reissue a card, approve, suspend, reactivate.</td><td>Librarians</td><td>Members</td><td>Members.tsx, MemberController.php (<code>?q=</code>)</td></tr>
+<tr><td>Members page: card requests waiting (reissue or reject, with a note), find a student, see card, loans and fines, issue or reissue a card, approve, suspend, reactivate.</td><td>Librarians</td><td>Members</td><td>Members.tsx, MemberController.php (<code>?q=</code>)</td></tr>
 <tr><td>Fines of one student.</td><td>Librarians</td><td>Fines → Student ID or name</td><td>Fines.tsx, FineController.php (<code>?student=</code>)</td></tr>
 <tr><td>Smart Discovery indexes new and changed books by itself, so the Rebuild button and <code>POST /api/discovery/refresh</code> are gone.</td><td>Everyone</td><td>Edit a book, then search for it</td><td>SearchIndex.php, 05_lib_discovery.sql (<code>source_hash</code>)</td></tr>
 </tbody></table>
-<p>Five books were added on 4 December: Designing Data-Intensive Applications, Cracking the Coding Interview, Modern Operating Systems, Project Oberon and The Communist Manifesto (367 in all).</p>
-<p>Covers are pictures in <code>backend/public/covers/&lt;book_id&gt;.jpg</code>: 351 of the 367 sample books, from Open Library. They come with the ZIP but are not in the public GitHub repository. A book without a picture gets a drawn cover in its section’s colour.</p>
+<p>Eight books were added on 4 December: Designing Data-Intensive Applications, Cracking the Coding Interview, Modern Operating Systems, Project Oberon, The Communist Manifesto, Thus Spoke Zarathustra, The Analects and The Castle (370 in all).</p>
+<p>Covers are pictures in <code>backend/public/covers/&lt;book_id&gt;.jpg</code>: 370 of the 370 sample books: most from Open Library, the last 16 (mostly Bangla titles) collected by hand. They come with the ZIP but are not in the public GitHub repository. A book without a picture gets a drawn cover in its section’s colour.</p>
 
 <h2 id="s1"><span class="n">1</span>The basic idea</h2>
 
@@ -654,6 +655,31 @@ export const addSection = (name: string) =&gt; api&lt;Section&gt;('/api/sections
 export const renameSection = (sectionId: number, name: string) =&gt; api&lt;Section&gt;(`/api/sections/${sectionId}`, 'PATCH', { name })
 export const moveSection = (sectionId: number, move: 'up' | 'down') =&gt; api&lt;Section&gt;(`/api/sections/${sectionId}`, 'PATCH', { move })
 
+// ---- Librarians: adding books and copies ----
+
+export type Author = { author_id: number; name: string }
+export type Genre = { genre_id: number; name: string }
+export type NewBook = {
+  isbn: string
+  title: string
+  section_id: number
+  genre_id: number | null
+  published_year: number | null
+  publisher: string | null
+  description: string | null
+  author_ids: number[]
+}
+export type IsbnLookup = { title: string | null; authors: string[]; publisher: string | null; published_year: number | null }
+
+export const getAuthors = () =&gt; api&lt;Author[]&gt;('/api/authors')
+export const addAuthor = (name: string) =&gt; api&lt;Author&gt;('/api/authors', 'POST', { name })
+export const getGenres = () =&gt; api&lt;Genre[]&gt;('/api/genres')
+export const addBook = (book: NewBook) =&gt; api&lt;BookDetails&gt;('/api/books', 'POST', book)
+// Open Library's details for an ISBN (needs internet).
+export const lookupIsbn = (isbn: string) =&gt; api&lt;IsbnLookup&gt;(`/api/isbn/${isbn}`)
+export const addCopy = (bookId: number, barcode: string, shelfMark: string) =&gt;
+  api&lt;{ copy_id: number }&gt;(`/api/books/${bookId}/copies`, 'POST', { barcode, shelf_mark: shelfMark })
+
 // The cover picture of a book: backend/public/covers/&lt;book_id&gt;.jpg, next to the built pages.
 export const coverAddress = (bookId: number) =&gt; new URL(`covers/${bookId}.jpg`, appAddress).href
 
@@ -702,7 +728,22 @@ export type MemberDetails = Account &amp; {
   unpaid_fines: { loan_id: number; days_overdue: number; fine_amount: number; blocks_borrowing: 0 | 1 }[]
 }
 
-export type LostCard = { card_no: string; account_id: number; name: string }
+// A student's request for a new card, from the form under My account.
+export type CardRequest = {
+  request_id: number
+  account_id: number
+  name: string
+  student_no: string
+  reason: 'lost' | 'damaged' | 'stolen' | 'expired' | 'other'
+  details: string | null
+  status: 'pending' | 'reissued' | 'rejected'
+  requested_at: string
+  handled_at: string | null
+  librarian_note: string | null
+  new_card_no: string | null
+  handled_by_name: string | null
+  current_card: string | null
+}
 
 // Librarians: find students by name, email or student ID.
 export function findMembers(words: string) {
@@ -715,9 +756,17 @@ export const setMemberStatus = (accountId: number, status: 'active' | 'suspended
   api&lt;Account&gt;(`/api/accounts/${accountId}`, 'PATCH', { status })
 // A new card; the member's old active card (if any) becomes 'replaced'.
 export const issueCard = (accountId: number) =&gt; api&lt;Card&gt;(`/api/accounts/${accountId}/cards`, 'POST')
-export const getLostCards = () =&gt; api&lt;LostCard[]&gt;('/api/cards')
-// Students: report my card lost. A librarian then issues a new one.
-export const reportCardLost = () =&gt; api&lt;Card&gt;('/api/me/card', 'PATCH', { status: 'lost' })
+// Card requests: students see their own, librarians everyone's. status '' means all of them.
+export function getCardRequests(status: string) {
+  if (status === '') return api&lt;CardRequest[]&gt;('/api/card-requests')
+  return api&lt;CardRequest[]&gt;(`/api/card-requests?status=${status}`)
+}
+
+export const requestNewCard = (reason: string, details: string) =&gt;
+  api&lt;CardRequest&gt;('/api/card-requests', 'POST', { reason, details })
+// Librarians: reissue the card or reject the request; either way the student comes to the desk.
+export const decideCardRequest = (requestId: number, decision: 'reissue' | 'reject', note: string) =&gt;
+  api&lt;CardRequest&gt;(`/api/card-requests/${requestId}`, 'PATCH', { decision, note })
 
 // ---- Holds: a student asks to be told when a copy of a book comes back ----
 
@@ -1034,8 +1083,8 @@ api GET /api/me                                         # 401</pre>
 <!-- members -->
 <h3 class="feature" id="s8.2"><span class="n">8.2</span>Members and cards &nbsp;<code>feature/members-cards</code></h3>
 <table class="facts keep"><tbody>
-<tr><td>Endpoints</td><td><code>GET /api/accounts</code>, <code>GET /api/accounts/{id}</code>, <code>PATCH /api/accounts/{id}</code>, <code>POST /api/accounts/{id}/cards</code>, <code>PATCH /api/me/card</code>, <code>GET /api/cards?status=lost</code></td></tr>
-<tr><td>Tables</td><td><code>lib_members.account</code>, <code>lib_members.library_card</code>; reads <code>lib_catalog.loan</code> and the fines view</td></tr>
+<tr><td>Endpoints</td><td><code>GET /api/accounts</code>, <code>GET /api/accounts/{id}</code>, <code>PATCH /api/accounts/{id}</code>, <code>POST /api/accounts/{id}/cards</code>, <code>GET /api/card-requests</code>, <code>POST /api/card-requests</code>, <code>PATCH /api/card-requests/{id}</code></td></tr>
+<tr><td>Tables</td><td><code>lib_members.account</code>, <code>lib_members.library_card</code>, <code>lib_members.card_request</code>; reads <code>lib_catalog.loan</code> and the fines view</td></tr>
 <tr><td>Frontend coverage</td><td>Shipped: pending approvals and the active card under My account. Full member detail and lost-card actions are available through the API.</td></tr>
 </tbody></table>
 <p><b>How it works.</b> Approving, suspending and deactivating only change <code>account.status</code>; a member with books out cannot be deactivated (409). Issuing a card runs in a transaction: the old active card becomes <code>replaced</code> <i>before</i> the new one is inserted, because the database allows only one active card per member. Card numbers look like <code>LIB-0010-1</code>. Librarian accounts cannot be changed here (they are managed in the database), a member with unpaid fines cannot be deactivated, and only students get cards.</p>
@@ -1045,6 +1094,7 @@ api GET /api/me                                         # 401</pre>
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Services\LibraryCards;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -1164,7 +1214,8 @@ class MemberController extends Controller
     }
 
     /**
-     * POST /api/accounts/{id}/cards: issue a new card (also used to replace a lost one).
+     * POST /api/accounts/{id}/cards: issue a new card (the old one becomes 'replaced').
+     * Students ask for one with a card request (CardRequestController).
      */
     public function issueCard(Request $request, int $id): JsonResponse
     {
@@ -1172,99 +1223,7 @@ class MemberController extends Controller
             abort(403, 'Only librarians can issue cards.');
         }
 
-        $db = DB::connection('lib_members');
-
-        $card = $db-&gt;transaction(function () use ($db, $id) {
-            $account = $db-&gt;selectOne(
-                'SELECT account_id, role, status FROM account WHERE account_id = ? FOR UPDATE',
-                [$id]
-            );
-            if (! $account) {
-                abort(404, 'Member not found.');
-            }
-            if ($account-&gt;role !== 'student') {
-                abort(409, 'Only students get library cards.');
-            }
-            if ($account-&gt;status !== 'active') {
-                abort(409, 'Only active members can get a card.');
-            }
-
-            // Card numbers look like LIB-0002-2: the member's number, then which card it is.
-            $cardsSoFar = $db-&gt;selectOne(
-                'SELECT COUNT(*) AS n FROM library_card WHERE account_id = ?',
-                [$id]
-            )-&gt;n;
-            $cardNo = 'LIB-'.str_pad((string) $id, 4, '0', STR_PAD_LEFT).'-'.($cardsSoFar + 1);
-
-            // The old card must stop being active first: only one active card is allowed.
-            $db-&gt;update(
-                "UPDATE library_card SET status = 'replaced'
-                 WHERE account_id = ? AND status = 'active'",
-                [$id]
-            );
-            $db-&gt;insert(
-                'INSERT INTO library_card (card_no, account_id, issued_on, expires_on)
-                 VALUES (?, ?, CURDATE(), CURDATE() + INTERVAL 1 YEAR)',
-                [$cardNo, $id]
-            );
-
-            return $db-&gt;selectOne(
-                'SELECT card_no, account_id, issued_on, expires_on, status
-                 FROM library_card WHERE card_no = ?',
-                [$cardNo]
-            );
-        });
-
-        return response()-&gt;json($card, 201);
-    }
-
-    /**
-     * PATCH /api/me/card: a student reports their card lost.
-     * Sends: { "status": "lost" }
-     */
-    public function reportLost(Request $request): JsonResponse
-    {
-        $request-&gt;validate([
-            'status' =&gt; ['required', 'in:lost'],
-        ]);
-
-        $db = DB::connection('lib_members');
-        $card = $db-&gt;selectOne(
-            "SELECT card_id FROM library_card WHERE account_id = ? AND status = 'active'",
-            [$request-&gt;user()-&gt;account_id]
-        );
-        if (! $card) {
-            abort(404, 'You have no active card.');
-        }
-
-        $db-&gt;update(
-            "UPDATE library_card SET status = 'lost' WHERE card_id = ?",
-            [$card-&gt;card_id]
-        );
-
-        return response()-&gt;json($db-&gt;selectOne(
-            'SELECT card_no, issued_on, expires_on, status FROM library_card WHERE card_id = ?',
-            [$card-&gt;card_id]
-        ));
-    }
-
-    /**
-     * GET /api/cards?status=lost: lost cards whose owner has not been given a new one yet.
-     */
-    public function lostCards(Request $request): JsonResponse
-    {
-        if ($request-&gt;user()-&gt;role !== 'librarian') {
-            abort(403, 'Only librarians can see lost cards.');
-        }
-
-        return response()-&gt;json(DB::connection('lib_members')-&gt;select(
-            "SELECT c.card_no, a.account_id, a.name
-             FROM library_card AS c
-             JOIN account AS a ON a.account_id = c.account_id
-             WHERE c.status = 'lost'
-               AND NOT EXISTS (SELECT 1 FROM library_card AS n
-                               WHERE n.account_id = c.account_id AND n.status = 'active')"
-        ));
+        return response()-&gt;json(LibraryCards::issue($id), 201);
     }
 }
 </pre>
@@ -1303,8 +1262,9 @@ api POST /api/accounts/1/cards                          # 409, only students</pr
 <tr><td>Approve member (10)</td><td>200</td><td>Shafin now <code>active</code></td></tr>
 <tr><td>Issue card (10), twice</td><td>201, 201</td><td><code>LIB-0010-1</code>, then <code>LIB-0010-2</code> (the first becomes <code>replaced</code>)</td></tr>
 <tr><td>Approve member, URL <code>/api/accounts/2</code>, body <code>{"status": "deactivated"}</code></td><td>409</td><td>"This member still has books out."</td></tr>
-<tr><td>Report my card lost (student)</td><td>200</td><td>Card status <code>lost</code>; again: 404</td></tr>
-<tr><td>Lost cards (librarian)</td><td>200</td><td>That student's card</td></tr>
+<tr><td>Ask for a new card (student)</td><td>201</td><td>Request <code>pending</code>; again: 409 while it waits</td></tr>
+<tr><td>Card requests waiting (librarian)</td><td>200</td><td>Imran's request from the seed, and any new one</td></tr>
+<tr><td>Reissue a card for a request (librarian)</td><td>200</td><td><code>reissued</code> with <code>new_card_no</code>; again: 409</td></tr>
 <tr><td>Approve member, URL <code>/api/accounts/1</code>, body <code>{"status": "suspended"}</code></td><td>409</td><td>"Librarian accounts cannot be changed here."</td></tr>
 <tr><td>Approve member, URL <code>/api/accounts/7</code>, body <code>{"status": "deactivated"}</code></td><td>409</td><td>"This member has unpaid fines." (Nadia)</td></tr>
 <tr><td>Issue card, URL <code>/api/accounts/1/cards</code></td><td>409</td><td>"Only students get library cards."</td></tr>
@@ -2557,15 +2517,16 @@ api POST /api/fines '{"loan_id": 4}'                    # 403 (student)</pre>
 <tr><td>Keep the index up to date</td><td>automatic (<code>app/Services/SearchIndex.php</code>); <code>php artisan library:index</code> rebuilds everything</td><td>Every index row keeps <code>source_hash</code>, the md5 of the text its meaning came from. <code>GET /api/discovery/status</code> and <code>GET /api/search</code> first index every book that is new, changed or still without a meaning (10 per request). With Ollama off, the book is found by its words at once and gets its meaning later.</td></tr></tbody></table>
 <p>The files are printed in appendix A.5. Read them in this order: <code>05_lib_discovery.sql</code>, <code>Services/Ollama.php</code>, <code>Services/Trigrams.php</code>, <code>Services/Vectors.php</code>, <code>Console/Commands/IndexBooks.php</code>, <code>DiscoveryController.php</code>, then <code>frontend/src/Discovery.tsx</code>.</p>
 <div class="callout"><b>Check it in the browser</b> As Rahim, type <code>dostovsky</code> in the catalogue: the four books by Fyodor Dostoevsky, with Crime and Punishment first. The misspelled name still shares 8 of its 10 three-letter pieces with the author’s name. Choose <b>Search by: Meaning</b> and type <code>a boy adrift with a tiger</code>: Life of Pi comes first. Open any book: its window shows <b>Similar books</b>, and for the librarian the genres that fit the book best. Rename a book, then search for its new title misspelled: the catalogue has indexed it again by itself.</div>
-<p>Without Ollama, the sample index still loads from <code>06_discovery_index.sql</code>. Smart search keeps its keyword and spelling matches, and Similar books and Recommended for you still work. Only search by meaning and the rebuild need the model. On 20 test queries (descriptive, exact title, misspelled and Banglish) against all 367 books, keyword search found 4 of the books. Smart search found all 20, and 19 came first: for <code>a school for young wizards</code>, A Wizard of Earthsea comes before Harry Potter. Search by meaning also found all 20, 18 of them first.</p>
+<p>Without Ollama, the sample index still loads from <code>06_discovery_index.sql</code>. Smart search keeps its keyword and spelling matches, and Similar books and Recommended for you still work. Only search by meaning and the rebuild need the model. On 20 test queries (descriptive, exact title, misspelled and Banglish) against all 370 books, keyword search found 4 of the books. Smart search found all 20, and 19 came first: for <code>a school for young wizards</code>, A Wizard of Earthsea comes before Harry Potter. Search by meaning also found all 20, 18 of them first.</p>
 
 <h3 id="s8.7"><span class="n">8.7</span>The complete routes file</h3>
-<p>This file includes all 43 implemented routes. Laravel adds the <code>/api</code> prefix. Two routes are public, and the signed-in group contains the remaining 41. Copy it as one file.</p>
+<p>This file includes all 44 implemented routes. Laravel adds the <code>/api</code> prefix. Two routes are public, and the signed-in group contains the remaining 42. Copy it as one file.</p>
 <div class="file">backend/routes/api.php</div>
 <pre class="code long" data-source="backend/routes/api.php">&lt;?php
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\CardRequestController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CopyController;
 use App\Http\Controllers\DiscoveryController;
@@ -2598,8 +2559,9 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
     Route::get('/accounts/{id}', [MemberController::class, 'show']);
     Route::patch('/accounts/{id}', [MemberController::class, 'update']);
     Route::post('/accounts/{id}/cards', [MemberController::class, 'issueCard']);
-    Route::patch('/me/card', [MemberController::class, 'reportLost']);
-    Route::get('/cards', [MemberController::class, 'lostCards']);
+    Route::get('/card-requests', [CardRequestController::class, 'index']);
+    Route::post('/card-requests', [CardRequestController::class, 'store']);
+    Route::patch('/card-requests/{id}', [CardRequestController::class, 'update']);
 
     // Catalogue
     Route::get('/books', [BookController::class, 'index']);
@@ -2656,8 +2618,9 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
 <tr><td>BookDetails.tsx</td><td>A book’s window: its cover (or a drawn one), details, description and copies on the shelf. Librarians also see every copy and can move the book to another section; students place a hold here when every copy is out.</td></tr>
 <tr><td>Sections.tsx</td><td>Librarians: Arrange sections on the catalogue page (move up or down, rename, add). Sections are the library’s shelves by kind of book (the <code>section</code> table, SectionController.php); genres stay as subject labels.</td></tr>
 <tr><td>Holds.tsx</td><td>My holds (students: cancel a hold) and Holds (librarians), the Place a hold button for the book window, and the notice at the top of every page when a book is back.</td></tr>
-<tr><td>Members.tsx</td><td>Librarians: find a student by ID, name or email; see their card, card history, loans and fines; issue or reissue a card; approve, suspend or reactivate. Lost cards and pending registrations are listed here.</td></tr>
-<tr><td>Cards.tsx</td><td>The library card drawn like the plastic one, and My library card under My account with Report this card lost.</td></tr></tbody></table>
+<tr><td>Members.tsx</td><td>Librarians: card requests waiting (reissue or reject, with a note to the student); find a student by ID, name or email; see their card, card history, loans and fines; issue or reissue a card; approve, suspend or reactivate. Pending registrations are listed here too.</td></tr>
+<tr><td>Cards.tsx</td><td>The library card drawn like the plastic one, and My library card under My account with the form to ask for a new card and the answer to the latest request.</td></tr>
+<tr><td>AddBook.tsx</td><td>Librarians: Add a book on the catalogue page (ISBN with Fill in from ISBN, title, authors, section, genre, year, publisher, description).</td></tr></tbody></table>
 <p>Use section 8’s requests for the additional operations, including issuing cards, editing books, creating holds and processing renewals. Those actions have working API endpoints. Dedicated React forms for them remain future work. Fine payment already has its page.</p>
 <h3 id="s9.1"><span class="n">9.1</span>Edit and rebuild the frontend</h3>
 <p>With Node.js 22.12 or newer and package registry access, run Laravel’s development server in one terminal and Vite in another, both opened in the project folder:</p>
@@ -2691,7 +2654,7 @@ export default defineConfig({
 })
 </pre>
 <h2 id="s10"><span class="n">10</span>Quick answers</h2>
-<p class="qa"><b>How is this edition different from the full edition?</b> This edition has 43 routes and the newer pages of section 0.5; the full edition still has 41 routes (with the rebuild route) and the older pages. The full edition brings its own MariaDB 11.8 and keeps meanings in a VECTOR column that SQL compares with <code>VEC_DISTANCE_COSINE</code>. This one keeps them as JSON text on XAMPP’s MariaDB 10.4 and compares them in PHP. Both rank the books the same way.</p>
+<p class="qa"><b>How is this edition different from the full edition?</b> This edition has 44 routes and the newer pages of section 0.5; the full edition still has 41 routes (with the rebuild route) and the older pages. The full edition brings its own MariaDB 11.8 and keeps meanings in a VECTOR column that SQL compares with <code>VEC_DISTANCE_COSINE</code>. This one keeps them as JSON text on XAMPP’s MariaDB 10.4 and compares them in PHP. Both rank the books the same way.</p>
 <p class="qa"><b>What should Sadman study first?</b> Trace login in section 8.1, then the protected routes in section 8.7. Follow the fine example in section 6. Finally explain how Smart Discovery ranks books in section 8.6.</p>
 <p class="qa"><b>When does a transaction matter?</b> Issuing a book changes both an open loan and the copy’s availability. Grouping those writes lets MariaDB commit them together or roll them back if the operation fails.</p>
 <p class="qa"><b>What does paying a fine do to the card?</b> For a loan 31 or more days overdue, the payment and the card swap run in one transaction: the old card is kept as <code>replaced</code> and a new active card is issued. Smaller fines leave the card alone.</p>
@@ -2852,7 +2815,7 @@ export default function App() {
   } else if (page === 'account') {
     content = &lt;&gt;
       &lt;ProfileView profile={profile} onUpdated={account =&gt; setProfile({ ...profile, ...account })} /&gt;
-      {!librarian &amp;&amp; &lt;MyCard profile={profile} onChanged={retryProfile} /&gt;}
+      {!librarian &amp;&amp; &lt;MyCard profile={profile} /&gt;}
     &lt;/&gt;
   } else if (page === 'members' &amp;&amp; librarian) {
     content = &lt;Members /&gt;
@@ -3140,6 +3103,7 @@ import {
   getBooks, getDiscoveryStatus, getSections, onReturnToPage, searchBooks,
   type Book, type DiscoveryStatus, type SearchMode, type Section,
 } from './api'
+import { AddBook } from './AddBook'
 import { BookDetails, Cover } from './BookDetails'
 import { Recommendations } from './Discovery'
 import { ArrangeSections } from './Sections'
@@ -3175,6 +3139,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const [retry, setRetry] = useState(0)
   const [openBookId, setOpenBookId] = useState&lt;number | null&gt;(null)
   const [arranging, setArranging] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   // Smart Discovery. discovery stays null when it is not available (no lib_discovery).
   const [discovery, setDiscovery] = useState&lt;DiscoveryStatus | null&gt;(null)
@@ -3312,6 +3277,13 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     setRetry(value =&gt; value + 1)
   }
 
+  // A librarian saved a new book: show it, and open its window so copies can be added.
+  function bookAdded(bookId: number) {
+    setAdding(false)
+    reload()
+    setOpenBookId(bookId)
+  }
+
   function clearFilters() {
     setQuery('')
     setSectionId('')
@@ -3328,10 +3300,14 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     &lt;div className="page-heading"&gt;
       &lt;h1&gt;Library catalogue&lt;/h1&gt;
       {books &amp;&amp; &lt;span&gt;{books.length} titles in {sections.length} sections&lt;/span&gt;}
-      {librarian &amp;&amp; &lt;button type="button" className="button-link" onClick={() =&gt; setArranging(!arranging)}&gt;
-        {arranging ? 'Close the section list' : 'Arrange sections'}
-      &lt;/button&gt;}
+      {librarian &amp;&amp; &lt;span className="heading-actions"&gt;
+        &lt;button type="button" className="button-link" onClick={() =&gt; setAdding(!adding)}&gt;{adding ? 'Close the form' : 'Add a book'}&lt;/button&gt;
+        &lt;button type="button" className="button-link" onClick={() =&gt; setArranging(!arranging)}&gt;
+          {arranging ? 'Close the section list' : 'Arrange sections'}
+        &lt;/button&gt;
+      &lt;/span&gt;}
     &lt;/div&gt;
+    {adding &amp;&amp; &lt;AddBook sections={sections} onCancel={() =&gt; setAdding(false)} onAdded={bookAdded} /&gt;}
     {arranging &amp;&amp; &lt;ArrangeSections sections={sections} counts={counts} onChanged={reload} /&gt;}
     {discovery &amp;&amp; !librarian &amp;&amp; !filtered &amp;&amp; &lt;Recommendations onOpen={setOpenBookId} /&gt;}
     &lt;div className={discovery ? 'catalogue-controls with-discovery' : 'catalogue-controls'}&gt;
@@ -3396,8 +3372,8 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
 }
 </pre>
 <div class="file">frontend/src/BookDetails.tsx</div>
-<pre class="code long" data-source="frontend/src/BookDetails.tsx">import { useEffect, useState } from 'react'
-import { coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
+<pre class="code long" data-source="frontend/src/BookDetails.tsx">import { useEffect, useState, type FormEvent } from 'react'
+import { addCopy, coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
 import { SimilarBooks } from './Discovery'
 import { PlaceHold } from './Holds'
 
@@ -3491,6 +3467,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
         {!librarian &amp;&amp; onShelf &gt; 0 &amp;&amp; &lt;p className="form-notice"&gt;On the shelf now: take it to the library desk to borrow it.&lt;/p&gt;}
         {!librarian &amp;&amp; onShelf === 0 &amp;&amp; &lt;PlaceHold key={book.book_id} bookId={book.book_id} /&gt;}
         {librarian &amp;&amp; &lt;CopiesTable book={book} /&gt;}
+        {librarian &amp;&amp; &lt;AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} /&gt;}
         {/* Pages without the section list (sections = []) open the window without this part. */}
         {librarian &amp;&amp; sections.length &gt; 0 &amp;&amp; &lt;MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} /&gt;}
         {discovery &amp;&amp; &lt;SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} /&gt;}
@@ -3519,6 +3496,41 @@ function CopiesTable({ book }: { book: Details }) {
       &lt;/tr&gt;)}
     &lt;/tbody&gt;
   &lt;/table&gt;
+}
+
+// Librarians: add a copy of this book: the barcode on its label and the shelf it stands on.
+function AddCopy({ bookId, onAdded }: { bookId: number; onAdded: () =&gt; void }) {
+  const [barcode, setBarcode] = useState('')
+  const [shelfMark, setShelfMark] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  async function save(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault()
+    setBusy(true)
+    setMessage('')
+    try {
+      await addCopy(bookId, barcode.trim(), shelfMark.trim())
+      setMessage(`Copy ${barcode.trim()} added.`)
+      setBarcode('')
+      onAdded()
+    } catch (cause) {
+      setMessage(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return &lt;form className="add-copy" onSubmit={save}&gt;
+    &lt;label className="form-field"&gt;New copy: barcode
+      &lt;input value={barcode} onChange={event =&gt; setBarcode(event.target.value)} required maxLength={30} placeholder="e.g. C0600" disabled={busy} /&gt;
+    &lt;/label&gt;
+    &lt;label className="form-field"&gt;Shelf mark
+      &lt;input value={shelfMark} onChange={event =&gt; setShelfMark(event.target.value)} maxLength={30} placeholder="e.g. PH-08" disabled={busy} /&gt;
+    &lt;/label&gt;
+    &lt;button type="submit" className="button-primary" disabled={busy || barcode.trim() === ''}&gt;{busy ? 'Adding…' : 'Add copy'}&lt;/button&gt;
+    {message &amp;&amp; &lt;p className="result-count" role="status"&gt;{message}&lt;/p&gt;}
+  &lt;/form&gt;
 }
 
 // Librarians: move the book to another section. Its genre stays as it is.
@@ -4071,10 +4083,10 @@ export function Fines({ librarian }: { librarian: boolean }) {
 <div class="file">frontend/src/Members.tsx</div>
 <pre class="code long" data-source="frontend/src/Members.tsx">import { useEffect, useState, type FormEvent } from 'react'
 import {
-  errorMessage, findMembers, getLostCards, getMember, issueCard, onReturnToPage, setMemberStatus,
-  type Account, type LostCard, type MemberDetails,
+  decideCardRequest, errorMessage, findMembers, getCardRequests, getMember, issueCard, onReturnToPage, setMemberStatus,
+  type Account, type CardRequest, type MemberDetails,
 } from './api'
-import { LibraryCard } from './Cards'
+import { CARD_REASONS, LibraryCard } from './Cards'
 import { PendingRegistrations } from './PendingRegistrations'
 
 // Librarians: find a student, see their card, loans and fines, and issue or reissue cards.
@@ -4096,13 +4108,14 @@ export function Members() {
     }
   }
 
-  // After a change (new card, suspension), the lost-card list and the open member load again.
+  // After a change (new card, suspension), the card requests and the open member load again.
   function changed() {
     setRevision(value =&gt; value + 1)
   }
 
   return &lt;section&gt;
     &lt;div className="page-heading"&gt;&lt;h1&gt;Members&lt;/h1&gt;&lt;/div&gt;
+    &lt;CardRequests revision={revision} onDecided={changed} onOpen={setChosenId} /&gt;
     &lt;form className="member-search" onSubmit={search}&gt;
       &lt;label className="form-field"&gt;Student ID, name or email
         &lt;input type="search" value={words} onChange={event =&gt; setWords(event.target.value)} placeholder="e.g. 2211042 or Rahim" /&gt;
@@ -4123,7 +4136,6 @@ export function Members() {
       &lt;/ul&gt;
     &lt;/&gt;}
     {chosenId !== null &amp;&amp; &lt;MemberPanel key={chosenId} accountId={chosenId} revision={revision} onChanged={changed} /&gt;}
-    &lt;LostCards revision={revision} onOpen={setChosenId} /&gt;
     &lt;PendingRegistrations /&gt;
   &lt;/section&gt;
 }
@@ -4218,43 +4230,96 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
   &lt;/section&gt;
 }
 
-// Cards reported lost whose owner has no new card yet.
-function LostCards({ revision, onOpen }: { revision: number; onOpen: (accountId: number) =&gt; void }) {
-  const [cards, setCards] = useState&lt;LostCard[]&gt;([])
+// Card requests waiting for a librarian. Every librarian sees them until one decides.
+function CardRequests({ revision, onDecided, onOpen }: {
+  revision: number
+  onDecided: () =&gt; void
+  onOpen: (accountId: number) =&gt; void
+}) {
+  const [requests, setRequests] = useState&lt;CardRequest[]&gt;([])
   const [reload, setReload] = useState(0)
 
   useEffect(() =&gt; {
     let current = true
-    getLostCards()
-      .then(rows =&gt; { if (current) setCards(rows) })
-      .catch(() =&gt; { if (current) setCards([]) })
+    getCardRequests('pending')
+      .then(rows =&gt; { if (current) setRequests(rows) })
+      .catch(() =&gt; { if (current) setRequests([]) })
     return () =&gt; { current = false }
   }, [revision, reload])
 
-  // Load again when you come back to this page (a student may have just reported a card lost).
+  // Load again when you come back to this page (a student may have just sent a request).
   useEffect(() =&gt; {
     const stop = onReturnToPage(() =&gt; setReload(value =&gt; value + 1))
     return stop
   }, [])
 
-  if (cards.length === 0) return null
-  return &lt;section className="profile-view mt-10" aria-labelledby="lost-title"&gt;
-    &lt;h2 id="lost-title"&gt;Cards reported lost&lt;/h2&gt;
-    &lt;ul className="records"&gt;
-      {cards.map(card =&gt; &lt;li key={card.card_no} className="catalogue-row"&gt;
-        &lt;div className="record-title"&gt;&lt;strong&gt;{card.name}&lt;/strong&gt;&lt;p&gt;Card {card.card_no} reported lost&lt;/p&gt;&lt;/div&gt;
-        &lt;div className="record-meta"&gt;Needs a new card&lt;/div&gt;
-        &lt;div className="availability"&gt;
-          &lt;button type="button" className="button-link" onClick={() =&gt; onOpen(card.account_id)}&gt;Open&lt;/button&gt;
-        &lt;/div&gt;
-      &lt;/li&gt;)}
+  if (requests.length === 0) return null
+  return &lt;section className="request-panel" aria-labelledby="requests-title"&gt;
+    &lt;h2 id="requests-title"&gt;Card requests &lt;small&gt;{requests.length} waiting&lt;/small&gt;&lt;/h2&gt;
+    &lt;p className="result-count"&gt;Reissuing gives the student a new card number at once; they collect the card at the desk. A rejected student is asked to come to the desk too.&lt;/p&gt;
+    &lt;ul className="request-list"&gt;
+      {requests.map(request =&gt; &lt;RequestRow key={request.request_id} request={request} onDecided={onDecided} onOpen={onOpen} /&gt;)}
     &lt;/ul&gt;
   &lt;/section&gt;
 }
+
+// One request: who asked, why, and the two decisions.
+function RequestRow({ request, onDecided, onOpen }: {
+  request: CardRequest
+  onDecided: () =&gt; void
+  onOpen: (accountId: number) =&gt; void
+}) {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function decide(decision: 'reissue' | 'reject') {
+    let question = `Reject ${request.name}'s request?`
+    if (decision === 'reissue') {
+      question = `Reissue a card for ${request.name}?`
+      if (request.current_card) question += ` ${request.current_card} stops working.`
+    }
+    if (!window.confirm(question)) return
+    setBusy(true)
+    setError('')
+    try {
+      await decideCardRequest(request.request_id, decision, note.trim())
+      onDecided()
+    } catch (cause) {
+      setError(errorMessage(cause))
+      setBusy(false)
+    }
+  }
+
+  return &lt;li className="request-row"&gt;
+    &lt;div&gt;
+      &lt;strong&gt;{request.name}&lt;/strong&gt; &lt;small&gt;{request.student_no}&lt;/small&gt;
+      &lt;p className="result-count"&gt;{CARD_REASONS[request.reason]} · sent {request.requested_at.slice(0, 10)} · current card {request.current_card ?? 'none'}&lt;/p&gt;
+      {request.details &amp;&amp; &lt;p className="request-details"&gt;“{request.details}”&lt;/p&gt;}
+      &lt;button type="button" className="button-link" onClick={() =&gt; onOpen(request.account_id)}&gt;Open member&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div className="request-decide"&gt;
+      &lt;input value={note} onChange={event =&gt; setNote(event.target.value)} maxLength={255} disabled={busy}
+        placeholder="Note to the student (optional)" aria-label={`Note to ${request.name}`} /&gt;
+      &lt;button type="button" className="button-primary" disabled={busy} onClick={() =&gt; decide('reissue')}&gt;Reissue card&lt;/button&gt;
+      &lt;button type="button" className="button-secondary" disabled={busy} onClick={() =&gt; decide('reject')}&gt;Reject&lt;/button&gt;
+      {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
+    &lt;/div&gt;
+  &lt;/li&gt;
+}
 </pre>
 <div class="file">frontend/src/Cards.tsx</div>
-<pre class="code long" data-source="frontend/src/Cards.tsx">import { useState } from 'react'
-import { errorMessage, reportCardLost, type Profile } from './api'
+<pre class="code long" data-source="frontend/src/Cards.tsx">import { useEffect, useState, type FormEvent } from 'react'
+import { errorMessage, getCardRequests, onReturnToPage, requestNewCard, type CardRequest, type Profile } from './api'
+
+// The reasons a student can give in the card request form.
+export const CARD_REASONS: Record&lt;string, string&gt; = {
+  lost: 'Lost',
+  damaged: 'Damaged',
+  stolen: 'Stolen',
+  expired: 'Expired',
+  other: 'Something else',
+}
 
 // A library card drawn like the plastic one: name, student ID, card number and expiry date.
 export function LibraryCard({ name, studentNo, card }: {
@@ -4277,18 +4342,58 @@ export function LibraryCard({ name, studentNo, card }: {
   &lt;/div&gt;
 }
 
-// Students, under My account: their card, and a button to report it lost.
-export function MyCard({ profile, onChanged }: { profile: Profile; onChanged: () =&gt; void }) {
+// What happened to the student's latest card request.
+function RequestStatus({ request }: { request: CardRequest }) {
+  const asked = `${CARD_REASONS[request.reason]}, sent ${request.requested_at.slice(0, 10)}`
+  let note = ''
+  if (request.librarian_note) note = ` Note from the library: ${request.librarian_note}`
+  if (request.status === 'pending') {
+    return &lt;p className="form-notice" role="status"&gt;Your request for a new card ({asked}) is waiting for a librarian.&lt;/p&gt;
+  }
+  if (request.status === 'reissued') {
+    return &lt;p className="form-notice" role="status"&gt;Your new card {request.new_card_no} is ready: collect it at the library desk.{note}&lt;/p&gt;
+  }
+  return &lt;p className="form-error" role="status"&gt;Your card request ({asked}) was not approved. Please come to the library desk.{note}&lt;/p&gt;
+}
+
+// Students, under My account: their card, and the form to ask for a new one.
+// The current card keeps working until a librarian reissues it or rejects the request.
+export function MyCard({ profile }: { profile: Profile }) {
+  const [requests, setRequests] = useState&lt;CardRequest[] | null&gt;(null)
+  const [revision, setRevision] = useState(0)
+  const [formOpen, setFormOpen] = useState(false)
+  const [reason, setReason] = useState('lost')
+  const [details, setDetails] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  async function reportLost() {
-    if (!window.confirm('Report this card lost? It stops working at once. The library desk gives you a new one.')) return
+  useEffect(() =&gt; {
+    let current = true
+    getCardRequests('')
+      .then(rows =&gt; { if (current) setRequests(rows) })
+      .catch(() =&gt; { if (current) setRequests([]) })
+    return () =&gt; { current = false }
+  }, [revision])
+
+  // Load again when you come back to this page: a librarian may have decided meanwhile.
+  useEffect(() =&gt; {
+    const stop = onReturnToPage(() =&gt; setRevision(value =&gt; value + 1))
+    return stop
+  }, [])
+
+  let latest: CardRequest | null = null
+  if (requests &amp;&amp; requests.length &gt; 0) latest = requests[0]   // newest first
+  const waiting = latest !== null &amp;&amp; latest.status === 'pending'
+
+  async function send(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await reportCardLost()
-      onChanged()   // loads My account again, now without an active card
+      await requestNewCard(reason, details.trim())
+      setDetails('')
+      setFormOpen(false)
+      setRevision(value =&gt; value + 1)
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
@@ -4299,12 +4404,171 @@ export function MyCard({ profile, onChanged }: { profile: Profile; onChanged: ()
   return &lt;section className="profile-view" aria-labelledby="card-title"&gt;
     &lt;h2 id="card-title"&gt;My library card&lt;/h2&gt;
     &lt;LibraryCard name={profile.name} studentNo={profile.student_no} card={profile.card} /&gt;
-    {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
-    {profile.card
-      ? &lt;p className="result-count"&gt;Lost it? &lt;button type="button" className="button-link" disabled={busy} onClick={reportLost}&gt;
-          {busy ? 'Reporting…' : 'Report this card lost'}
-        &lt;/button&gt;&lt;/p&gt;
-      : &lt;p className="result-count"&gt;Ask at the library desk for a new card. You need one to borrow books.&lt;/p&gt;}
+    {latest &amp;&amp; &lt;RequestStatus request={latest} /&gt;}
+    {!waiting &amp;&amp; !formOpen &amp;&amp; &lt;p className="result-count"&gt;
+      Lost, damaged, stolen or expired? &lt;button type="button" className="button-link" onClick={() =&gt; setFormOpen(true)}&gt;Ask for a new card&lt;/button&gt;
+    &lt;/p&gt;}
+    {!waiting &amp;&amp; formOpen &amp;&amp; &lt;form className="card-request-form" onSubmit={send}&gt;
+      &lt;h3&gt;Ask for a new card&lt;/h3&gt;
+      &lt;label className="form-field"&gt;Why do you need a new card?
+        &lt;select value={reason} onChange={event =&gt; setReason(event.target.value)} disabled={busy}&gt;
+          {Object.keys(CARD_REASONS).map(key =&gt; &lt;option key={key} value={key}&gt;{CARD_REASONS[key]}&lt;/option&gt;)}
+        &lt;/select&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field"&gt;Anything the librarian should know (optional)
+        &lt;textarea value={details} onChange={event =&gt; setDetails(event.target.value)} maxLength={500} rows={3} disabled={busy}
+          placeholder="e.g. I lost it on the bus on Monday." /&gt;
+      &lt;/label&gt;
+      &lt;p className="result-count"&gt;Your current card keeps working until a librarian decides. Either way, you then go to the library desk.&lt;/p&gt;
+      {error &amp;&amp; &lt;p className="form-error" role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;div className="member-actions"&gt;
+        &lt;button type="submit" className="button-primary" disabled={busy}&gt;{busy ? 'Sending…' : 'Send request'}&lt;/button&gt;
+        &lt;button type="button" className="button-link" onClick={() =&gt; setFormOpen(false)} disabled={busy}&gt;Cancel&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/form&gt;}
+  &lt;/section&gt;
+}
+</pre>
+<div class="file">frontend/src/AddBook.tsx</div>
+<pre class="code long" data-source="frontend/src/AddBook.tsx">import { useEffect, useState, type FormEvent } from 'react'
+import {
+  addAuthor, addBook, errorMessage, getAuthors, getGenres, lookupIsbn,
+  type Author, type Genre, type NewBook, type Section,
+} from './api'
+
+// Librarians: add a book to the catalogue and put it in a section.
+// Its copies are added afterwards, in the book's window.
+export function AddBook({ sections, onAdded, onCancel }: {
+  sections: Section[]
+  onAdded: (bookId: number) =&gt; void
+  onCancel: () =&gt; void
+}) {
+  const [genres, setGenres] = useState&lt;Genre[]&gt;([])
+  const [isbn, setIsbn] = useState('')
+  const [title, setTitle] = useState('')
+  const [authors, setAuthors] = useState('')   // names, separated by commas
+  const [sectionId, setSectionId] = useState('')
+  const [genreId, setGenreId] = useState('')
+  const [year, setYear] = useState('')
+  const [publisher, setPublisher] = useState('')
+  const [description, setDescription] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() =&gt; {
+    getGenres()
+      .then(rows =&gt; setGenres(rows))
+      .catch(() =&gt; setGenres([]))
+  }, [])
+
+  // Fills in the form from Open Library (needs internet).
+  async function lookUp() {
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const found = await lookupIsbn(isbn.trim())
+      if (found.title) setTitle(found.title)
+      if (found.authors.length &gt; 0) setAuthors(found.authors.join(', '))
+      if (found.published_year) setYear(String(found.published_year))
+      if (found.publisher) setPublisher(found.publisher)
+      setMessage('Filled in from Open Library. Check the details, then choose a section.')
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // For each author name: the author already in the library, or a new one.
+  async function authorIds() {
+    const known: Author[] = await getAuthors()
+    const ids: number[] = []
+    for (const part of authors.split(',')) {
+      const name = part.trim()
+      if (name === '') continue
+      let author = known.find(item =&gt; item.name.toLowerCase() === name.toLowerCase())
+      if (!author) author = await addAuthor(name)
+      if (!ids.includes(author.author_id)) ids.push(author.author_id)
+    }
+    return ids
+  }
+
+  async function save(event: FormEvent&lt;HTMLFormElement&gt;) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const book: NewBook = {
+        isbn: isbn.trim(),
+        title: title.trim(),
+        section_id: Number(sectionId),
+        genre_id: null,
+        published_year: null,
+        publisher: null,
+        description: null,
+        author_ids: await authorIds(),
+      }
+      if (genreId !== '') book.genre_id = Number(genreId)
+      if (year.trim() !== '') book.published_year = Number(year)
+      if (publisher.trim() !== '') book.publisher = publisher.trim()
+      if (description.trim() !== '') book.description = description.trim()
+      const saved = await addBook(book)
+      onAdded(saved.book_id)
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return &lt;section className="arrange-panel" aria-labelledby="add-book-title"&gt;
+    &lt;h2 id="add-book-title"&gt;Add a book&lt;/h2&gt;
+    &lt;p className="result-count"&gt;After saving, the book's window opens: add its copies there.&lt;/p&gt;
+    &lt;form className="add-book" onSubmit={save}&gt;
+      &lt;div className="add-book-isbn"&gt;
+        &lt;label className="form-field"&gt;ISBN
+          &lt;input value={isbn} onChange={event =&gt; setIsbn(event.target.value)} required maxLength={13} inputMode="numeric" disabled={busy} /&gt;
+        &lt;/label&gt;
+        &lt;button type="button" className="button-link" onClick={lookUp} disabled={busy || isbn.trim().length &lt; 10}&gt;Fill in from ISBN&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;label className="form-field"&gt;Title
+        &lt;input value={title} onChange={event =&gt; setTitle(event.target.value)} required maxLength={255} disabled={busy} /&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field"&gt;Authors
+        &lt;input value={authors} onChange={event =&gt; setAuthors(event.target.value)} required disabled={busy} placeholder="e.g. Friedrich Nietzsche" /&gt;
+        &lt;small&gt;Separate several authors with commas. A new name is added to the authors list.&lt;/small&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field"&gt;Section
+        &lt;select value={sectionId} onChange={event =&gt; setSectionId(event.target.value)} required disabled={busy}&gt;
+          &lt;option value=""&gt;Choose a section&lt;/option&gt;
+          {sections.map(section =&gt; &lt;option key={section.section_id} value={section.section_id}&gt;{section.name}&lt;/option&gt;)}
+        &lt;/select&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field"&gt;Genre
+        &lt;select value={genreId} onChange={event =&gt; setGenreId(event.target.value)} disabled={busy}&gt;
+          &lt;option value=""&gt;No genre&lt;/option&gt;
+          {genres.map(genre =&gt; &lt;option key={genre.genre_id} value={genre.genre_id}&gt;{genre.name}&lt;/option&gt;)}
+        &lt;/select&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field"&gt;Year
+        &lt;input value={year} onChange={event =&gt; setYear(event.target.value)} inputMode="numeric" maxLength={4} disabled={busy} /&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field"&gt;Publisher
+        &lt;input value={publisher} onChange={event =&gt; setPublisher(event.target.value)} maxLength={150} disabled={busy} /&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field add-book-wide"&gt;What is it about? (optional)
+        &lt;textarea value={description} onChange={event =&gt; setDescription(event.target.value)} rows={3} disabled={busy} /&gt;
+      &lt;/label&gt;
+      {message &amp;&amp; &lt;p className="form-notice add-book-wide" role="status"&gt;{message}&lt;/p&gt;}
+      {error &amp;&amp; &lt;p className="form-error add-book-wide" role="alert"&gt;{error}&lt;/p&gt;}
+      &lt;div className="member-actions add-book-wide"&gt;
+        &lt;button type="submit" className="button-primary" disabled={busy}&gt;{busy ? 'Saving…' : 'Save the book'}&lt;/button&gt;
+        &lt;button type="button" className="button-link" onClick={onCancel} disabled={busy}&gt;Cancel&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/form&gt;
   &lt;/section&gt;
 }
 </pre>
@@ -4418,6 +4682,21 @@ input::placeholder { color: #637068; }
 .plain-table caption { text-align: left; font: 20px var(--serif); color: var(--ink); margin-bottom: 6px; }
 .plain-table th, .plain-table td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
 .plain-table th { color: var(--muted); font-weight: 600; }
+/* Card requests: the student's form and the librarians' list */
+textarea { width: 100%; color: #242f28; background: #fff; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; }
+.card-request-form { display: grid; gap: 14px; max-width: 520px; margin-top: 18px; padding: 18px 20px; background: #eeefe7; border: 1px solid var(--line); }
+.card-request-form h3 { font: 20px var(--serif); color: var(--ink); margin: 0; }
+.card-request-form .member-actions { margin: 0; align-items: center; }
+.request-panel { background: #f6eedf; border: 1px solid #e2cfa9; border-left: 4px solid #b68950; padding: clamp(16px, 3vw, 24px); margin-bottom: 28px; }
+.request-panel h2 { margin: 0; }
+.request-panel h2 small { font: 600 14px "Segoe UI", system-ui, sans-serif; color: #8a5a2b; margin-left: 8px; }
+.request-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.request-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; padding: 14px 0; border-top: 1px solid #e2cfa9; }
+.request-row small { color: var(--muted); }
+.request-row .result-count { margin: 4px 0; }
+.request-details { font-style: italic; margin: 6px 0; }
+.request-decide { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: start; }
+.request-decide .form-error { grid-column: 1 / -1; margin: 0; }
 /* Catalogue: sections shown as shelves, book covers, the book window, arranging sections */
 .page-heading .button-link { font-size: 15px; }
 .shelf { margin-top: 36px; }
@@ -4466,6 +4745,14 @@ input::placeholder { color: #637068; }
 .section-buttons button:not(.button-link) { width: 36px; height: 36px; border: 1px solid #a4b1a7; border-radius: 4px; background: #fff; }
 .section-rename { display: flex; gap: 12px; align-items: center; flex: 1; }
 .section-add { display: grid; grid-template-columns: minmax(0, 320px) auto; gap: 12px; align-items: end; }
+/* Librarians: adding a book and its copies */
+.heading-actions { display: flex; gap: 20px; }
+.add-book { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 14px; }
+.add-book-wide, .add-book-isbn { grid-column: 1 / -1; }
+.add-book-isbn { display: grid; grid-template-columns: minmax(0, 320px) auto; gap: 12px; align-items: end; }
+.add-book textarea { width: 100%; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; background: #fff; }
+.add-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 12px; }
+.add-copy .result-count { grid-column: 1 / -1; margin: 0; }
 /* Holds */
 .place-hold { margin: 16px 0; }
 .place-hold .result-count { margin: 0 0 10px; }
@@ -4492,9 +4779,10 @@ input::placeholder { color: #637068; }
   .availability { grid-column: 2; grid-row: 1 / span 2; }
   .issue-form { grid-template-columns: 1fr; }
   .member-panel, .member-search { grid-template-columns: 1fr; }
+  .request-row, .request-decide { grid-template-columns: 1fr; }
   .book-page { grid-template-columns: 1fr; }
   .cover-large { width: 160px; }
-  .section-add, .move-book { grid-template-columns: 1fr; }
+  .section-add, .move-book, .add-book, .add-book-isbn, .add-copy { grid-template-columns: 1fr; }
   .shelf-row { grid-auto-columns: 112px; }
   .book-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
@@ -4572,6 +4860,25 @@ CREATE TABLE library_card (
 
   CHECK (expires_on &gt; issued_on),
   FOREIGN KEY (account_id) REFERENCES account (account_id) ON DELETE RESTRICT
+);
+
+-- A student's request for a new library card (lost, damaged, stolen ...). Every librarian
+-- sees it until one of them reissues the card or rejects the request; either way the
+-- student comes to the desk.
+CREATE TABLE card_request (
+  request_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  account_id      INT UNSIGNED NOT NULL,      -- the student who asks
+  reason          ENUM('lost', 'damaged', 'stolen', 'expired', 'other') NOT NULL,
+  details         VARCHAR(500) NULL,          -- what the student wrote in the form
+  status          ENUM('pending', 'reissued', 'rejected') NOT NULL DEFAULT 'pending',
+  requested_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  handled_by      INT UNSIGNED NULL,          -- the librarian who decided
+  handled_at      DATETIME NULL,
+  librarian_note  VARCHAR(255) NULL,          -- e.g. "Bring your NSU ID to the desk"
+  new_card_no     VARCHAR(20) NULL,           -- the card issued, when reissued
+
+  FOREIGN KEY (account_id) REFERENCES account (account_id) ON DELETE RESTRICT,
+  FOREIGN KEY (handled_by) REFERENCES account (account_id) ON DELETE RESTRICT
 );
 
 -- Sign-in tokens. Laravel Sanctum creates a row here at every login and deletes it at
@@ -4743,7 +5050,7 @@ WHERE o.days_overdue &gt; 0;
 <div class="file">database/04_seed.sql</div>
 <pre class="code long" data-source="database/04_seed.sql">-- Sample data. Run after 01, 02 and 03, on empty databases.
 --
--- Books are real. Books 1-30 are the ones the loans, holds and fines below use; books 31-367
+-- Books are real. Books 1-30 are the ones the loans, holds and fines below use; books 31-370
 -- (section "more books" at the end) fill out the catalogue. An ISBN starting 9780000000 is a
 -- placeholder; the others are the ISBN of a real edition. Bangla titles are in Banglish.
 -- Every account's password is: password
@@ -4776,6 +5083,10 @@ INSERT INTO library_card (card_no, account_id, issued_on, expires_on) VALUES
   ('LIB-0008', 8, CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY),
   ('LIB-0009', 9, CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY);
 
+-- A card request waiting for a librarian: Imran's card got wet.
+INSERT INTO card_request (account_id, reason, details, requested_at) VALUES
+  (8, 'damaged', 'The card got wet and the barcode no longer scans.', NOW() - INTERVAL 1 DAY);
+
 -- ---------------------------------------------------------------- lib_catalog
 
 USE lib_catalog;
@@ -4784,12 +5095,12 @@ INSERT INTO genre (genre_id, name) VALUES
   (1, 'Fiction'), (2, 'Classics'), (3, 'Science'), (4, 'Computer Science'),
   (5, 'History'), (6, 'Philosophy'), (7, 'Bangla Literature'), (8, 'Fantasy');
 
--- The library's sections, in the order the catalogue shows them. Every book's section
--- is set further down, after all the books.
+-- The library's sections. position is the order the catalogue shows them in: study books
+-- first, manga last. Every book's section is set further down, after all the books.
 INSERT INTO section (section_id, name, position) VALUES
-  (1, 'Manga &amp; Graphic Novels', 1), (2, 'Novels', 2), (3, 'Short Stories &amp; Novellas', 3),
-  (4, 'Poetry', 4), (5, 'Plays', 5), (6, 'Bangla Literature', 6), (7, 'Children''s &amp; Young Adult', 7),
-  (8, 'Biography &amp; Memoir', 8), (9, 'General Non-fiction', 9), (10, 'Textbooks &amp; Reference', 10);
+  (10, 'Textbooks &amp; Reference', 1), (9, 'General Non-fiction', 2), (8, 'Biography &amp; Memoir', 3),
+  (2, 'Novels', 4), (3, 'Short Stories &amp; Novellas', 5), (4, 'Poetry', 6), (5, 'Plays', 7),
+  (6, 'Bangla Literature', 8), (7, 'Children''s &amp; Young Adult', 9), (1, 'Manga &amp; Graphic Novels', 10);
 
 INSERT INTO author (author_id, name) VALUES
   (1, 'Jane Austen'), (2, 'George Orwell'), (3, 'Harper Lee'), (4, 'F. Scott Fitzgerald'),
@@ -4956,7 +5267,7 @@ INSERT INTO lib_members.fine (loan_id, amount, paid_at, received_by) VALUES
 
 -- ---------------------------------------------------------------- more books
 
--- Books 31-367 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
+-- Books 31-370 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
 -- Copies: textbooks 3, books whose description names a film, TV or anime adaptation 2, others 1.
 -- Shelf marks start with two letters for the genre (RO = Romance, CM = Comics and Manga, ...).
 
@@ -5069,7 +5380,8 @@ INSERT INTO author (author_id, name) VALUES
   (344, 'E. H. Gombrich'), (345, 'John Berger'),
   -- the books from the 'which book changed you' thread
   (346, 'Martin Kleppmann'), (347, 'Gayle Laakmann McDowell'), (348, 'Andrew S. Tanenbaum'), (349, 'Herbert Bos'),
-  (350, 'Niklaus Wirth'), (351, 'Jürg Gutknecht'), (352, 'Karl Marx'), (353, 'Friedrich Engels');
+  (350, 'Niklaus Wirth'), (351, 'Jürg Gutknecht'), (352, 'Karl Marx'), (353, 'Friedrich Engels'),
+  (354, 'Confucius');
 
 INSERT INTO book (book_id, isbn, title, title_banglish, publisher, published_year, genre_id, description) VALUES
   -- Fiction
@@ -5768,7 +6080,14 @@ INSERT INTO book (book_id, isbn, title, title_banglish, publisher, published_yea
   (366, '9780000000366', 'Project Oberon', NULL, 'Addison-Wesley', 1992, 4,
        'The complete design of a small workstation, from its operating system and compiler to its file system and graphics, explained and listed in full.'),
   (367, '9780000000367', 'The Communist Manifesto', NULL, NULL, 1848, 6,
-       'A short pamphlet arguing that history is a story of class struggle, ending with a call for the workers of the world to unite.');
+       'A short pamphlet arguing that history is a story of class struggle, ending with a call for the workers of the world to unite.'),
+  -- one popular book each by Nietzsche, Confucius and Kafka (Sun Tzu's The Art of War is above)
+  (368, '9780000000368', 'Thus Spoke Zarathustra', NULL, NULL, 1883, 6,
+       'A prophet comes down from the mountains to teach that God is dead and that people must create their own values.'),
+  (369, '9780000000369', 'The Analects', NULL, NULL, NULL, 6,
+       'Short sayings and conversations of Confucius on virtue, learning, family duty and how a ruler should govern.'),
+  (370, '9780000000370', 'The Castle', NULL, NULL, 1926, 2,
+       'A land surveyor called K. arrives in a village and spends the whole book trying, and failing, to reach the officials in the castle above it.');
 
 -- Every book's section. Most follow from the genre ...
 UPDATE book SET section_id = 1 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Comics and Manga');
@@ -5850,7 +6169,8 @@ INSERT INTO book_author (book_id, author_id) VALUES
   (348, 332), (349, 333), (350, 334), (351, 335), (352, 336), (353, 337), (354, 338),
   (355, 114), (356, 339), (357, 340), (358, 341), (359, 342), (360, 343), (361, 344),
   (362, 345),
-  (363, 346), (364, 347), (365, 348), (365, 349), (366, 350), (366, 351), (367, 352), (367, 353);
+  (363, 346), (364, 347), (365, 348), (365, 349), (366, 350), (366, 351), (367, 352), (367, 353),
+  (368, 121), (369, 354), (370, 74);
 
 INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
   (50, 31, 'C0050', 'FI-03'), (51, 32, 'C0051', 'FI-04'), (52, 32, 'C0052', 'FI-04'),
@@ -6026,7 +6346,9 @@ INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
   (560, 362, 'C0560', 'AR-05'),
   (561, 363, 'C0561', 'CS-16'), (562, 363, 'C0562', 'CS-16'), (563, 364, 'C0563', 'CS-17'),
   (564, 364, 'C0564', 'CS-17'), (565, 365, 'C0565', 'CS-18'), (566, 366, 'C0566', 'CS-19'),
-  (567, 367, 'C0567', 'PH-07');
+  (567, 367, 'C0567', 'PH-07'),
+  (568, 368, 'C0568', 'PH-08'), (569, 368, 'C0569', 'PH-08'), (570, 369, 'C0570', 'PH-09'),
+  (571, 369, 'C0571', 'PH-09'), (572, 370, 'C0572', 'CL-33'), (573, 370, 'C0573', 'CL-33');
 </pre>
 <h3><span class="n">A.3</span>Laravel configuration</h3><p>The bootstrap file registers the web and API route files. The account provider and the named database connections let controllers read the signed-in account and query the three databases. start.php creates the local configuration, backend/.env, from the example.</p>
 <div class="file">backend/bootstrap/app.php</div>
@@ -6543,6 +6865,7 @@ if (! $mysql) {
 
 // Ready = the newest tables of all three databases exist.
 $ready = mysqli_query($mysql, 'SELECT 1 FROM lib_members.personal_access_tokens LIMIT 0')
+    &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_members.card_request LIMIT 0')
     &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_members.fine LIMIT 0')
     &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0')
     &amp;&amp; mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0')
@@ -6637,7 +6960,7 @@ echo The reset failed. Nothing else was changed.
 :finish
 pause
 </pre>
-<h3><span class="n">A.5</span>Smart Discovery files</h3><p>Section 8.6 explains these. database/06_discovery_index.sql is not printed: it holds the sample books' vectors (367 rows of 1,024 numbers) and is made by php artisan library:index --save-sql.</p>
+<h3><span class="n">A.5</span>Smart Discovery files</h3><p>Section 8.6 explains these. database/06_discovery_index.sql is not printed: it holds the sample books' vectors (370 rows of 1,024 numbers) and is made by php artisan library:index --save-sql.</p>
 <div class="file">database/05_lib_discovery.sql</div>
 <pre class="code long" data-source="database/05_lib_discovery.sql">-- lib_discovery: the search index for Smart Discovery.
 -- Runs on XAMPP's MariaDB 10.4, next to the two other databases on the same server.
@@ -7577,11 +7900,205 @@ class SectionController extends Controller
     }
 }
 </pre>
-<h3><span class="n">A.7</span>Project notes and Git settings</h3><p>README.md explains how to run this edition; API.md is the API contract the backend and frontend follow; the two .gitignore files keep generated and private files out of Git. The Postman collection, postman/Library-API.postman_collection.json, comes with the ZIP and is imported into Postman as a file (section 5).</p>
+<h3><span class="n">A.7</span>Card requests</h3><p>A student asks for a new card with a form; CardRequestController.php answers GET, POST and PATCH /api/card-requests, and Services/LibraryCards.php issues the card (also used by the Members page). The card_request table is in database/01_lib_members.sql.</p>
+<div class="file">backend/app/Http/Controllers/CardRequestController.php</div>
+<pre class="code long" data-source="backend/app/Http/Controllers/CardRequestController.php">&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Services\LibraryCards;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+// A student asks for a new library card by filling in a form (lost, damaged, stolen ...).
+// Every librarian sees the request until one of them reissues the card or rejects the request.
+// Either way the student comes to the library desk: to collect the new card, or to talk it over.
+class CardRequestController extends Controller
+{
+    /**
+     * GET /api/card-requests: students get their own requests, librarians get everyone's.
+     * Filter: ?status=pending (or reissued, rejected). Newest first.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $me = $request-&gt;user();
+
+        $sql = "SELECT r.request_id, r.account_id, a.name, a.student_no, r.reason, r.details, r.status,
+                       r.requested_at, r.handled_at, r.librarian_note, r.new_card_no,
+                       l.name AS handled_by_name,
+                       (SELECT c.card_no FROM library_card AS c
+                         WHERE c.account_id = r.account_id AND c.status = 'active') AS current_card
+                FROM card_request AS r
+                JOIN account AS a ON a.account_id = r.account_id
+                LEFT JOIN account AS l ON l.account_id = r.handled_by
+                WHERE 1 = 1";
+        $params = [];
+
+        if ($me-&gt;role === 'student') {
+            $sql .= ' AND r.account_id = ?';
+            $params[] = $me-&gt;account_id;
+        }
+        if ($request-&gt;filled('status')) {
+            $sql .= ' AND r.status = ?';
+            $params[] = $request-&gt;query('status');
+        }
+        $sql .= ' ORDER BY r.requested_at DESC, r.request_id DESC';
+
+        return response()-&gt;json(DB::connection('lib_members')-&gt;select($sql, $params));
+    }
+
+    /**
+     * POST /api/card-requests: a student fills in the form.
+     * Sends: { "reason": "lost", "details": "I lost it on the bus." }
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $me = $request-&gt;user();
+        if ($me-&gt;role !== 'student') {
+            abort(403, 'Only students ask for library cards.');
+        }
+
+        $data = $request-&gt;validate([
+            'reason' =&gt; ['required', 'in:lost,damaged,stolen,expired,other'],
+            'details' =&gt; ['nullable', 'string', 'max:500'],
+        ]);
+
+        $db = DB::connection('lib_members');
+
+        // One open request at a time.
+        $open = $db-&gt;selectOne(
+            "SELECT request_id FROM card_request WHERE account_id = ? AND status = 'pending'",
+            [$me-&gt;account_id]
+        );
+        if ($open) {
+            abort(409, 'You already have a card request waiting for a librarian.');
+        }
+
+        $db-&gt;insert(
+            'INSERT INTO card_request (account_id, reason, details) VALUES (?, ?, ?)',
+            [$me-&gt;account_id, $data['reason'], $data['details'] ?? null]
+        );
+        $id = $db-&gt;getPdo()-&gt;lastInsertId();
+
+        return response()-&gt;json($db-&gt;selectOne('SELECT * FROM card_request WHERE request_id = ?', [$id]), 201);
+    }
+
+    /**
+     * PATCH /api/card-requests/{id}: a librarian decides.
+     * Sends: { "decision": "reissue" } or { "decision": "reject", "note": "Come to the desk with your NSU ID." }
+     * Reissuing gives the student a new card at once (their old card becomes 'replaced').
+     */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $me = $request-&gt;user();
+        if ($me-&gt;role !== 'librarian') {
+            abort(403, 'Only librarians decide card requests.');
+        }
+
+        $data = $request-&gt;validate([
+            'decision' =&gt; ['required', 'in:reissue,reject'],
+            'note' =&gt; ['nullable', 'string', 'max:255'],
+        ]);
+
+        $db = DB::connection('lib_members');
+
+        $db-&gt;transaction(function () use ($db, $data, $id, $me) {
+            $cardRequest = $db-&gt;selectOne('SELECT * FROM card_request WHERE request_id = ? FOR UPDATE', [$id]);
+            if (! $cardRequest) {
+                abort(404, 'Card request not found.');
+            }
+            // Another librarian may have decided it a moment ago.
+            if ($cardRequest-&gt;status !== 'pending') {
+                abort(409, 'This request was already '.$cardRequest-&gt;status.'.');
+            }
+
+            $newCardNo = null;
+            $status = 'rejected';
+            if ($data['decision'] === 'reissue') {
+                $newCardNo = LibraryCards::issue($cardRequest-&gt;account_id)-&gt;card_no;
+                $status = 'reissued';
+            }
+
+            $db-&gt;update(
+                'UPDATE card_request
+                 SET status = ?, handled_by = ?, handled_at = NOW(), librarian_note = ?, new_card_no = ?
+                 WHERE request_id = ?',
+                [$status, $me-&gt;account_id, $data['note'] ?? null, $newCardNo, $id]
+            );
+        });
+
+        return response()-&gt;json($db-&gt;selectOne('SELECT * FROM card_request WHERE request_id = ?', [$id]));
+    }
+}
+</pre>
+<div class="file">backend/app/Services/LibraryCards.php</div>
+<pre class="code long" data-source="backend/app/Services/LibraryCards.php">&lt;?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\DB;
+
+// Issuing a library card. Used by the Members page (POST /api/accounts/{id}/cards) and when
+// a librarian reissues a card for a student's card request.
+class LibraryCards
+{
+    /**
+     * Gives a student a new card; their old active card (if any) becomes 'replaced'.
+     * Answers the new card. Stops with 404 or 409 when the account cannot get a card.
+     */
+    public static function issue(int $accountId): object
+    {
+        $db = DB::connection('lib_members');
+
+        return $db-&gt;transaction(function () use ($db, $accountId) {
+            $account = $db-&gt;selectOne(
+                'SELECT account_id, role, status FROM account WHERE account_id = ? FOR UPDATE',
+                [$accountId]
+            );
+            if (! $account) {
+                abort(404, 'Member not found.');
+            }
+            if ($account-&gt;role !== 'student') {
+                abort(409, 'Only students get library cards.');
+            }
+            if ($account-&gt;status !== 'active') {
+                abort(409, 'Only active members can get a card.');
+            }
+
+            // Card numbers look like LIB-0002-2: the member's number, then which card it is.
+            $cardsSoFar = $db-&gt;selectOne(
+                'SELECT COUNT(*) AS n FROM library_card WHERE account_id = ?',
+                [$accountId]
+            )-&gt;n;
+            $cardNo = 'LIB-'.str_pad((string) $accountId, 4, '0', STR_PAD_LEFT).'-'.($cardsSoFar + 1);
+
+            // The old card must stop being active first: only one active card is allowed.
+            $db-&gt;update(
+                "UPDATE library_card SET status = 'replaced'
+                 WHERE account_id = ? AND status = 'active'",
+                [$accountId]
+            );
+            $db-&gt;insert(
+                'INSERT INTO library_card (card_no, account_id, issued_on, expires_on)
+                 VALUES (?, ?, CURDATE(), CURDATE() + INTERVAL 1 YEAR)',
+                [$cardNo, $accountId]
+            );
+
+            return $db-&gt;selectOne(
+                'SELECT card_no, account_id, issued_on, expires_on, status
+                 FROM library_card WHERE card_no = ?',
+                [$cardNo]
+            );
+        });
+    }
+}
+</pre>
+<h3><span class="n">A.8</span>Project notes and Git settings</h3><p>README.md explains how to run this edition; API.md is the API contract the backend and frontend follow; the two .gitignore files keep generated and private files out of Git. The Postman collection, postman/Library-API.postman_collection.json, comes with the ZIP and is imported into Postman as a file (section 5).</p>
 <div class="file">README.md</div>
 <pre class="code long" data-source="README.md"># Library Management System · fallback, XAMPP edition
 
-CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 43 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
+CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 44 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
 
 ## Run it (only XAMPP needed)
 
@@ -7594,7 +8111,7 @@ Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then
 
 The browser can only reach `backend/public`; the `.htaccess` file in this folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` (and the four lines at the top of `RESET-LIBRARY-DATA.cmd`) and reload.
 
-**What you can do:** browse the catalogue by section (Manga &amp; Graphic Novels, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children's &amp; Young Adult, Biography &amp; Memoir, General Non-fiction, Textbooks &amp; Reference; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, and see your library card (students); arrange sections, move books between sections, issue or reissue cards, look up members and record fines (librarians).
+**What you can do:** browse the catalogue by section (Textbooks &amp; Reference, General Non-fiction, Biography &amp; Memoir, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children's &amp; Young Adult, Manga &amp; Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
 
 **Book covers** are pictures in `backend/public/covers/&lt;book_id&gt;.jpg`, from Open Library. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
 
@@ -7709,8 +8226,9 @@ Sign-in uses a **token** (Laravel Sanctum). Login answers a token; every later r
 | `GET /api/accounts/7` | librarian | One member, with cards, open loans and unpaid fines |
 | `PATCH /api/accounts/7` | librarian | `{ "status": "active" }`: approve, suspend or deactivate |
 | `POST /api/accounts/7/cards` | librarian | Issues a new card; an existing active card becomes `replaced` |
-| `PATCH /api/me/card` | student | `{ "status": "lost" }`: report the card lost |
-| `GET /api/cards?status=lost` | librarian | Lost cards waiting for a new one |
+| `POST /api/card-requests` | student | The new-card form: `{ "reason": "lost", "details": "…" }` (reason: lost, damaged, stolen, expired, other). The current card keeps working. `409` if a request is already waiting |
+| `GET /api/card-requests?status=pending` | both | Students see their own requests, librarians everyone's (newest first) |
+| `PATCH /api/card-requests/4` | librarian | `{ "decision": "reissue" }` issues a new card at once (the old one becomes `replaced`); `{ "decision": "reject", "note": "…" }` turns it down. Either way the student comes to the desk. `409` if already decided |
 
 Deactivating a member with books still out or unpaid fines returns `409`. Librarian accounts cannot be changed through the API (`409`); they are managed in the database. Card numbers look like `LIB-0010-1`: the member's number, then which card it is. Only `active` students get a card.
 
