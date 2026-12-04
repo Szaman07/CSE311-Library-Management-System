@@ -73,9 +73,21 @@ class BookController extends Controller
     /**
      * GET /api/books/{id}: one book with authors, copies, expected return date and holds.
      */
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        return response()->json($this->findBook($id));
+        $book = $this->findBook($id);
+
+        // A student also sees the copy of this book they have out (null if none).
+        $book->your_loan = null;
+        if ($request->user()->role === 'student') {
+            $book->your_loan = DB::connection('lib_catalog')->selectOne(
+                'SELECT c.barcode, l.due_date FROM loan AS l JOIN book_copy AS c ON c.copy_id = l.copy_id
+                 WHERE l.account_id = ? AND c.book_id = ? AND l.returned_at IS NULL',
+                [$request->user()->account_id, $id]
+            );
+        }
+
+        return response()->json($book);
     }
 
     /**
