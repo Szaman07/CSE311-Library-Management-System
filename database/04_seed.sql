@@ -1,6 +1,6 @@
 -- Sample data. Run after 01, 02 and 03, on empty databases.
 --
--- Books are real. Books 1-30 are the ones the loans, holds and fines below use; books 31-379
+-- Books are real. Books 1-30 are the ones the loans, holds and fines below use; books 31-383
 -- (section "more books" at the end) fill out the catalogue. An ISBN starting 9780000000 is a
 -- placeholder; the others are the ISBN of a real edition. Bangla titles are in Banglish.
 -- Every account's password is: password
@@ -213,7 +213,7 @@ INSERT INTO lib_members.fine (loan_id, amount, paid_at, received_by) VALUES
 
 -- ---------------------------------------------------------------- more books
 
--- Books 31-379 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
+-- Books 31-383 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
 -- Copies: textbooks 3, books whose description names a film, TV or anime adaptation 2, others 1.
 -- Shelf marks start with two letters for the genre (RO = Romance, CM = Comics and Manga, ...).
 
@@ -1053,7 +1053,16 @@ INSERT INTO book (book_id, isbn, title, title_banglish, publisher, published_yea
   (378, '9780000000378', 'The Art of Loving', NULL, NULL, 1956, 20,
        'Love is an art that has to be learned and practised, Fromm argues, not a feeling one simply falls into.'),
   (379, '9780000000379', 'The Denial of Death', NULL, NULL, 1973, 20,
-       'Becker argues that much of human life, from heroism to culture, is a way of escaping the fear of death.');
+       'Becker argues that much of human life, from heroism to culture, is a way of escaping the fear of death.'),
+  -- more Kafka (The Metamorphosis and The Trial are above)
+  (380, '9780000000380', 'The Castle', NULL, NULL, 1926, 2,
+       'A land surveyor called K. arrives in a village and spends the whole book trying, and failing, to reach the officials in the castle above it.'),
+  (381, '9780000000381', 'Amerika', NULL, NULL, 1927, 2,
+       'Karl Rossmann, sent away to America at sixteen, drifts from job to job through a strange, half-dreamed country.'),
+  (382, '9780000000382', 'The Complete Stories', NULL, NULL, 1971, 2,
+       'All of Kafka''s short fiction, from The Judgment and In the Penal Colony to A Hunger Artist.'),
+  (383, '9780000000383', 'Letter to His Father', NULL, NULL, 1952, 14,
+       'A long letter Kafka wrote to his father and never sent, about fear, guilt and growing up in his shadow.');
 
 -- Every book's section. Most follow from the genre ...
 UPDATE book SET section_id = 1 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Comics and Manga');
@@ -1074,7 +1083,7 @@ UPDATE book SET section_id = 1 WHERE book_id IN (56, 145, 146, 155, 185, 191);
 -- Sophie's World is a novel about philosophy.
 UPDATE book SET section_id = 2 WHERE book_id = 18;
 -- Novellas and short-story collections.
-UPDATE book SET section_id = 3 WHERE book_id IN (3, 35, 65, 73, 75, 78, 83, 147, 150, 154, 179, 190);
+UPDATE book SET section_id = 3 WHERE book_id IN (3, 35, 65, 73, 75, 78, 83, 147, 150, 154, 179, 190, 382);
 -- The Odyssey is an epic poem.
 UPDATE book SET section_id = 4 WHERE book_id = 76;
 -- Young-adult novels.
@@ -1137,7 +1146,8 @@ INSERT INTO book_author (book_id, author_id) VALUES
   (362, 345),
   (363, 346), (364, 347), (365, 348), (365, 349), (366, 350), (366, 351), (367, 352), (367, 353),
   (368, 121), (369, 121), (370, 354), (371, 355), (372, 356), (373, 357), (374, 77), (375, 358),
-  (376, 359), (377, 360), (378, 361), (379, 362);
+  (376, 359), (377, 360), (378, 361), (379, 362),
+  (380, 74), (381, 74), (382, 74), (383, 74);
 
 INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
   (50, 31, 'C0050', 'FI-03'), (51, 32, 'C0051', 'FI-04'), (52, 32, 'C0052', 'FI-04'),
@@ -1318,4 +1328,6 @@ INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
   (571, 370, 'C0571', 'PH-10'), (572, 370, 'C0572', 'PH-10'), (573, 371, 'C0573', 'PH-11'),
   (574, 372, 'C0574', 'PH-12'), (575, 373, 'C0575', 'PH-13'), (576, 374, 'C0576', 'PH-14'),
   (577, 375, 'C0577', 'PH-15'), (578, 376, 'C0578', 'PS-09'), (579, 377, 'C0579', 'PS-10'),
-  (580, 378, 'C0580', 'PS-11'), (581, 379, 'C0581', 'PS-12');
+  (580, 378, 'C0580', 'PS-11'), (581, 379, 'C0581', 'PS-12'),
+  (582, 380, 'C0582', 'CL-33'), (583, 380, 'C0583', 'CL-33'), (584, 381, 'C0584', 'CL-34'),
+  (585, 382, 'C0585', 'CL-35'), (586, 383, 'C0586', 'BI-24');
