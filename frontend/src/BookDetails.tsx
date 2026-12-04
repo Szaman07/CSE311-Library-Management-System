@@ -19,7 +19,7 @@ export function Cover({ bookId, title, authors, sectionId, large = false }: {
 
   if (noPicture) {
     const colour = COVER_COLOURS[(sectionId ?? 0) % COVER_COLOURS.length]
-    return <div className={className + ' cover-drawn'} style={{ background: colour }} aria-hidden="true">
+    return <div className={className + ' cover-drawn'} style={{ backgroundColor: colour }} aria-hidden="true">
       <span>{title}</span>
       {authors && <small>{authors}</small>}
     </div>
