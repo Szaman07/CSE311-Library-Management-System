@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
+    /**
+     * GET /api/loans: students see their own loans; librarians see everyone's, or one
+     * student's with ?account_id=5. Filters: ?status=open|overdue|returned|due_soon, ?renewal=requested
+     */
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -57,77 +61,121 @@ class LoanController extends Controller
         return response()->json(DB::connection('lib_catalog')->select($sql, $params));
     }
 
+    /**
+     * POST /api/loans: a librarian lends a copy to a student.
+     * Sends: { "copy_barcode": "C0001", "student_no": "2211042" }
+     */
     public function store(Request $request): JsonResponse
     {
-        abort_unless($request->user()->role === 'librarian', 403, 'Only librarians can issue books.');
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can issue books.');
+        }
         $data = $request->validate([
             'copy_barcode' => ['required', 'string', 'max:30'],
             'student_no' => ['required', 'string', 'max:20'],
         ]);
 
         $db = DB::connection('lib_catalog');
+        // One transaction: the loan, the copy and the holds change together or not at all.
         $loan = $db->transaction(function () use ($db, $data) {
-            // Lock the borrower before checking the limit so two desks cannot issue a fourth book.
+            // Lock the student first, so two desks cannot issue a fourth book at the same moment.
             $student = $db->selectOne(
                 "SELECT account_id, status FROM lib_members.account
                  WHERE student_no = ? AND role = 'student' FOR UPDATE",
                 [Account::fullStudentId($data['student_no'])]   // the first 7 digits are enough
             );
-            abort_unless($student, 404, 'No student has this student ID.');
-            abort_if($student->status !== 'active', 409, 'This account is '.$student->status.'.');
+            if (! $student) {
+                abort(404, 'No student has this student ID.');
+            }
+            if ($student->status !== 'active') {
+                abort(409, 'This account is '.$student->status.'.');
+            }
 
-            // Lock the title as well as the copy before counting shelf stock. Loans for different
-            // copies of this title must agree on when the last available copy was taken.
+            // Lock the copy and its book, so two desks agree on which copies are still on the shelf.
             $copy = $db->selectOne(
                 'SELECT c.copy_id, b.book_id, c.status FROM book_copy AS c
                  JOIN book AS b ON b.book_id = c.book_id WHERE c.barcode = ? FOR UPDATE',
                 [$data['copy_barcode']]
             );
-            abort_unless($copy, 404, 'No copy has this barcode.');
+            if (! $copy) {
+                abort(404, 'No copy has this barcode.');
+            }
             $this->checkBorrowingLimit($db, $student->account_id);
-            abort_if($copy->status !== 'available', 409, 'This copy is not on the shelf (it is '.$copy->status.').');
+            if ($copy->status !== 'available') {
+                abort(409, 'This copy is not on the shelf (it is '.$copy->status.').');
+            }
 
-            $loanId = $db->table('loan')->insertGetId([
-                'copy_id' => $copy->copy_id,
-                'account_id' => $student->account_id,
-                'due_date' => DB::raw('CURDATE() + INTERVAL 14 DAY'),
-            ]);
-            $db->table('book_copy')->where('copy_id', $copy->copy_id)->update(['status' => 'on_loan']);
+            // One copy of a book per student.
+            $sameBook = $db->selectOne(
+                'SELECT c.barcode FROM loan AS l JOIN book_copy AS c ON c.copy_id = l.copy_id
+                 WHERE l.account_id = ? AND c.book_id = ? AND l.returned_at IS NULL',
+                [$student->account_id, $copy->book_id]
+            );
+            if ($sameBook) {
+                abort(409, 'This student already has this book (copy '.$sameBook->barcode.').');
+            }
+
+            $db->insert(
+                'INSERT INTO loan (copy_id, account_id, due_date) VALUES (?, ?, CURDATE() + INTERVAL 14 DAY)',
+                [$copy->copy_id, $student->account_id]
+            );
+            $loanId = $db->getPdo()->lastInsertId();
+            $db->update("UPDATE book_copy SET status = 'on_loan' WHERE copy_id = ?", [$copy->copy_id]);
             $this->updateHoldsAfterIssue($db, $copy->book_id, $student->account_id);
 
-            return $db->table('loan')->where('loan_id', $loanId)->first();
+            return $db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$loanId]);
         }, 3);
 
         return response()->json($loan, 201);
     }
 
+    // A student cannot borrow with a 31+ day overdue fine unpaid, or with 3 books already out.
     private function checkBorrowingLimit(Connection $db, int $accountId): void
     {
-        $blocked = $db->table('loan_fine_status')->where('account_id', $accountId)
-            ->where('blocks_borrowing', 1)->exists();
-        abort_if($blocked, 409, 'Borrowing is blocked: a loan is 31+ days overdue and unpaid.');
+        $blocking = $db->selectOne(
+            'SELECT COUNT(*) AS n FROM loan_fine_status WHERE account_id = ? AND blocks_borrowing = 1',
+            [$accountId]
+        )->n;
+        if ($blocking > 0) {
+            abort(409, 'Borrowing is blocked: a loan is 31+ days overdue and unpaid.');
+        }
 
-        $openLoans = $db->table('loan')->where('account_id', $accountId)
-            ->whereNull('returned_at')->count();
-        abort_if($openLoans >= 3, 409, 'This student already has 3 books out.');
-    }
-
-    private function updateHoldsAfterIssue(Connection $db, int $bookId, int $accountId): void
-    {
-        $db->table('hold')->where('book_id', $bookId)->where('account_id', $accountId)
-            ->whereIn('status', ['waiting', 'ready'])->update(['status' => 'fulfilled']);
-
-        $anotherCopyAvailable = $db->table('book_copy')->where('book_id', $bookId)
-            ->where('status', 'available')->exists();
-        if (! $anotherCopyAvailable) {
-            $db->table('hold')->where('book_id', $bookId)->where('status', 'ready')
-                ->update(['status' => 'waiting']);
+        $openLoans = $db->selectOne(
+            'SELECT COUNT(*) AS n FROM loan WHERE account_id = ? AND returned_at IS NULL',
+            [$accountId]
+        )->n;
+        if ($openLoans >= 3) {
+            abort(409, 'This student already has 3 books out.');
         }
     }
 
+    // The student's own hold on this book is done. If that was the last copy on the shelf,
+    // the other students' holds go back to waiting.
+    private function updateHoldsAfterIssue(Connection $db, int $bookId, int $accountId): void
+    {
+        $db->update(
+            "UPDATE hold SET status = 'fulfilled'
+             WHERE book_id = ? AND account_id = ? AND status IN ('waiting', 'ready')",
+            [$bookId, $accountId]
+        );
+
+        $onShelf = $db->selectOne(
+            "SELECT COUNT(*) AS n FROM book_copy WHERE book_id = ? AND status = 'available'",
+            [$bookId]
+        )->n;
+        if ($onShelf == 0) {
+            $db->update("UPDATE hold SET status = 'waiting' WHERE book_id = ? AND status = 'ready'", [$bookId]);
+        }
+    }
+
+    /**
+     * PATCH /api/loans/{id}/return: a librarian takes a copy back.
+     */
     public function markReturned(Request $request, int $id): JsonResponse
     {
-        abort_unless($request->user()->role === 'librarian', 403, 'Only librarians can return books.');
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can return books.');
+        }
 
         $db = DB::connection('lib_catalog');
         $loan = $db->transaction(function () use ($db, $id) {
@@ -137,15 +185,19 @@ class LoanController extends Controller
                  JOIN book AS b ON b.book_id = c.book_id WHERE l.loan_id = ? FOR UPDATE',
                 [$id]
             );
-            abort_unless($current, 404, 'Loan not found.');
-            abort_if($current->returned_at !== null, 409, 'This loan has already been returned.');
+            if (! $current) {
+                abort(404, 'Loan not found.');
+            }
+            if ($current->returned_at !== null) {
+                abort(409, 'This loan has already been returned.');
+            }
 
-            $db->table('loan')->where('loan_id', $id)->update(['returned_at' => DB::raw('NOW()')]);
-            $db->table('book_copy')->where('copy_id', $current->copy_id)->update(['status' => 'available']);
-            $db->table('hold')->where('book_id', $current->book_id)->where('status', 'waiting')
-                ->update(['status' => 'ready']);
+            $db->update('UPDATE loan SET returned_at = NOW() WHERE loan_id = ?', [$id]);
+            $db->update("UPDATE book_copy SET status = 'available' WHERE copy_id = ?", [$current->copy_id]);
+            // A copy is back on the shelf: every student waiting for this book is told.
+            $db->update("UPDATE hold SET status = 'ready' WHERE book_id = ? AND status = 'waiting'", [$current->book_id]);
 
-            return $db->table('loan')->where('loan_id', $id)->first();
+            return $db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]);
         }, 3);
 
         return response()->json($loan);
