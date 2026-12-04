@@ -41,12 +41,12 @@ INSERT INTO genre (genre_id, name) VALUES
   (1, 'Fiction'), (2, 'Classics'), (3, 'Science'), (4, 'Computer Science'),
   (5, 'History'), (6, 'Philosophy'), (7, 'Bangla Literature'), (8, 'Fantasy');
 
--- The library's sections, in the order the catalogue shows them. Every book's section
--- is set further down, after all the books.
+-- The library's sections. position is the order the catalogue shows them in: study books
+-- first, manga last. Every book's section is set further down, after all the books.
 INSERT INTO section (section_id, name, position) VALUES
-  (1, 'Manga & Graphic Novels', 1), (2, 'Novels', 2), (3, 'Short Stories & Novellas', 3),
-  (4, 'Poetry', 4), (5, 'Plays', 5), (6, 'Bangla Literature', 6), (7, 'Children''s & Young Adult', 7),
-  (8, 'Biography & Memoir', 8), (9, 'General Non-fiction', 9), (10, 'Textbooks & Reference', 10);
+  (10, 'Textbooks & Reference', 1), (9, 'General Non-fiction', 2), (8, 'Biography & Memoir', 3),
+  (2, 'Novels', 4), (3, 'Short Stories & Novellas', 5), (4, 'Poetry', 6), (5, 'Plays', 7),
+  (6, 'Bangla Literature', 8), (7, 'Children''s & Young Adult', 9), (1, 'Manga & Graphic Novels', 10);
 
 INSERT INTO author (author_id, name) VALUES
   (1, 'Jane Austen'), (2, 'George Orwell'), (3, 'Harper Lee'), (4, 'F. Scott Fitzgerald'),
