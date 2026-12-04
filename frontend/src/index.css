@@ -142,6 +142,9 @@ input::placeholder { color: #637068; }
 .add-book textarea { width: 100%; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; background: #fff; }
 .add-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 12px; }
 .add-copy .result-count { grid-column: 1 / -1; margin: 0; }
+.change-cover { display: grid; gap: 4px; margin-top: 10px; cursor: pointer; font-size: 14px; }
+.change-cover input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.change-cover small { color: var(--muted); }
 /* Smart Discovery */
 .catalogue-controls.with-discovery { grid-template-columns: minmax(180px, 1.6fr) minmax(120px, .8fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; }
 .discovery-panel { background: #eeefe7; border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 20px; }

@@ -165,6 +165,22 @@ export const lookupIsbn = (isbn: string) => api<IsbnLookup>(`/api/isbn/${isbn}`)
 export const addCopy = (bookId: number, barcode: string, shelfMark: string) =>
   api<{ copy_id: number }>(`/api/books/${bookId}/copies`, 'POST', { barcode, shelf_mark: shelfMark })
 
+// Librarians: upload a book's cover picture (a JPEG). Sent as a form with a file, not as JSON.
+export async function uploadCover(bookId: number, file: File) {
+  const form = new FormData()
+  form.append('cover', file)
+  const headers = new Headers({ Accept: 'application/json' })
+  const token = getToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(addressOf(`/api/books/${bookId}/cover`), { method: 'POST', headers, body: form })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) {
+    const validation = Object.values(data?.errors ?? {}).flat().join(' ')
+    throw new Error(validation || data?.message || `Upload failed (${res.status}).`)
+  }
+  return data as { book_id: number; cover: string }
+}
+
 // The cover picture of a book: backend/public/covers/<book_id>.jpg, next to the built pages.
 export const coverAddress = (bookId: number) => new URL(`covers/${bookId}.jpg`, appAddress).href
 
