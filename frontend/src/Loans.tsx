@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage, onReturnToPage } from './api'
+import { BookDetails } from './BookDetails'
 
 type Loan = {
   loan_id: number
+  book_id: number
   title: string
   barcode: string
   name: string
@@ -21,6 +23,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
   const [busy, setBusy] = useState<'issue' | number | null>(null)
+  const [openBookId, setOpenBookId] = useState<number | null>(null)
 
   useEffect(() => {
     let current = true
@@ -119,7 +122,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
         <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'loan' : 'loans'}</p>
         <ul className="records">
           {rows.map(loan => <li className="catalogue-row" key={loan.loan_id}>
-            <div className="record-title"><h2>{loan.title}</h2><p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p></div>
+            <div className="record-title"><h2><button type="button" className="title-link" onClick={() => setOpenBookId(loan.book_id)}>{loan.title}</button></h2><p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p></div>
             <div className="record-meta">Issued {loan.issued_at.slice(0, 10)}</div>
             <div className="availability">
               <span>{loan.returned_at ? `Returned ${loan.returned_at.slice(0, 10)}` : `Due ${loan.due_date}`}</span>
@@ -131,5 +134,8 @@ export function Loans({ librarian }: { librarian: boolean }) {
           </li>)}
         </ul>
       </>}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() => setOpenBookId(null)} onChanged={refresh} />}
   </section>
 }

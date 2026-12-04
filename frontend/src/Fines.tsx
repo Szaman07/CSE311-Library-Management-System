@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, errorMessage, onReturnToPage } from './api'
+import { BookDetails } from './BookDetails'
 
 type Fine = {
   loan_id: number
+  book_id: number
   name: string
   title: string
   barcode: string
@@ -33,6 +35,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
   const [busy, setBusy] = useState<number | null>(null)
+  const [openBookId, setOpenBookId] = useState<number | null>(null)
 
   useEffect(() => {
     let current = true
@@ -111,7 +114,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
         <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'fine' : 'fines'}</p>
         <ul className="records">
           {rows.map(fine => <li className="catalogue-row" key={fine.loan_id}>
-            <div className="record-title"><h2>{fine.title}</h2><p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p></div>
+            <div className="record-title"><h2><button type="button" className="title-link" onClick={() => setOpenBookId(fine.book_id)}>{fine.title}</button></h2><p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p></div>
             <div className="record-meta">Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}</div>
             <div className="availability">
               <span>{fine.fine_amount} Tk · {fineState(fine)}</span>
@@ -123,5 +126,8 @@ export function Fines({ librarian }: { librarian: boolean }) {
           </li>)}
         </ul>
       </>}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() => setOpenBookId(null)} onChanged={refresh} />}
   </section>
 }

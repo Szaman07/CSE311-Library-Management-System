@@ -71,6 +71,9 @@ input::placeholder { color: #637068; }
 .records { list-style: none; padding: 0; margin: 0; }
 .catalogue-row { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) 140px; gap: 20px; align-items: center; border-bottom: 1px solid var(--line); padding: 16px 0; }
 .record-title h2 { font-size: 22px; }
+/* A book title that opens the book's window (loans, holds, fines) */
+.title-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+.title-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .record-title p, .availability small { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .availability { text-align: right; font-variant-numeric: tabular-nums; }
 .availability > span, .availability small { display: block; }

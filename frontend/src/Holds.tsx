@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cancelHold, errorMessage, getHolds, onReturnToPage, placeHold, type Hold } from './api'
+import { BookDetails } from './BookDetails'
 
 // What each hold status means, in words.
 function holdState(hold: Hold) {
@@ -70,6 +71,7 @@ export function Holds({ librarian }: { librarian: boolean }) {
   const [listError, setListError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState<number | null>(null)
+  const [openBookId, setOpenBookId] = useState<number | null>(null)
 
   useEffect(() => {
     let current = true
@@ -131,7 +133,7 @@ export function Holds({ librarian }: { librarian: boolean }) {
       <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'hold' : 'holds'}</p>
       <ul className="records">
         {rows.map(hold => <li className="catalogue-row" key={hold.hold_id}>
-          <div className="record-title"><h2>{hold.title}</h2><p>{librarian && `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}</p></div>
+          <div className="record-title"><h2><button type="button" className="title-link" onClick={() => setOpenBookId(hold.book_id)}>{hold.title}</button></h2><p>{librarian && `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}</p></div>
           <div className="record-meta">{holdState(hold)}</div>
           <div className="availability">
             {!librarian && (hold.status === 'waiting' || hold.status === 'ready') && <button className="button-link" type="button"
@@ -142,5 +144,8 @@ export function Holds({ librarian }: { librarian: boolean }) {
         </li>)}
       </ul>
     </>}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() => setOpenBookId(null)} onChanged={refresh} />}
   </section>
 }
