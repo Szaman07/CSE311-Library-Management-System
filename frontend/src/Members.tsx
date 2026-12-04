@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
-  errorMessage, findMembers, getLostCards, getMember, issueCard, onReturnToPage, setMemberStatus,
-  type Account, type LostCard, type MemberDetails,
+  decideCardRequest, errorMessage, findMembers, getCardRequests, getMember, issueCard, onReturnToPage, setMemberStatus,
+  type Account, type CardRequest, type MemberDetails,
 } from './api'
-import { LibraryCard } from './Cards'
+import { CARD_REASONS, LibraryCard } from './Cards'
 import { PendingRegistrations } from './PendingRegistrations'
 
 // Librarians: find a student, see their card, loans and fines, and issue or reissue cards.
@@ -25,13 +25,14 @@ export function Members() {
     }
   }
 
-  // After a change (new card, suspension), the lost-card list and the open member load again.
+  // After a change (new card, suspension), the card requests and the open member load again.
   function changed() {
     setRevision(value => value + 1)
   }
 
   return <section>
     <div className="page-heading"><h1>Members</h1></div>
+    <CardRequests revision={revision} onDecided={changed} onOpen={setChosenId} />
     <form className="member-search" onSubmit={search}>
       <label className="form-field">Student ID, name or email
         <input type="search" value={words} onChange={event => setWords(event.target.value)} placeholder="e.g. 2211042 or Rahim" />
@@ -52,7 +53,6 @@ export function Members() {
       </ul>
     </>}
     {chosenId !== null && <MemberPanel key={chosenId} accountId={chosenId} revision={revision} onChanged={changed} />}
-    <LostCards revision={revision} onOpen={setChosenId} />
     <PendingRegistrations />
   </section>
 }
@@ -147,36 +147,80 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
   </section>
 }
 
-// Cards reported lost whose owner has no new card yet.
-function LostCards({ revision, onOpen }: { revision: number; onOpen: (accountId: number) => void }) {
-  const [cards, setCards] = useState<LostCard[]>([])
+// Card requests waiting for a librarian. Every librarian sees them until one decides.
+function CardRequests({ revision, onDecided, onOpen }: {
+  revision: number
+  onDecided: () => void
+  onOpen: (accountId: number) => void
+}) {
+  const [requests, setRequests] = useState<CardRequest[]>([])
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
     let current = true
-    getLostCards()
-      .then(rows => { if (current) setCards(rows) })
-      .catch(() => { if (current) setCards([]) })
+    getCardRequests('pending')
+      .then(rows => { if (current) setRequests(rows) })
+      .catch(() => { if (current) setRequests([]) })
     return () => { current = false }
   }, [revision, reload])
 
-  // Load again when you come back to this page (a student may have just reported a card lost).
+  // Load again when you come back to this page (a student may have just sent a request).
   useEffect(() => {
     const stop = onReturnToPage(() => setReload(value => value + 1))
     return stop
   }, [])
 
-  if (cards.length === 0) return null
-  return <section className="profile-view mt-10" aria-labelledby="lost-title">
-    <h2 id="lost-title">Cards reported lost</h2>
-    <ul className="records">
-      {cards.map(card => <li key={card.card_no} className="catalogue-row">
-        <div className="record-title"><strong>{card.name}</strong><p>Card {card.card_no} reported lost</p></div>
-        <div className="record-meta">Needs a new card</div>
-        <div className="availability">
-          <button type="button" className="button-link" onClick={() => onOpen(card.account_id)}>Open</button>
-        </div>
-      </li>)}
+  if (requests.length === 0) return null
+  return <section className="request-panel" aria-labelledby="requests-title">
+    <h2 id="requests-title">Card requests <small>{requests.length} waiting</small></h2>
+    <p className="result-count">Reissuing gives the student a new card number at once; they collect the card at the desk. A rejected student is asked to come to the desk too.</p>
+    <ul className="request-list">
+      {requests.map(request => <RequestRow key={request.request_id} request={request} onDecided={onDecided} onOpen={onOpen} />)}
     </ul>
   </section>
+}
+
+// One request: who asked, why, and the two decisions.
+function RequestRow({ request, onDecided, onOpen }: {
+  request: CardRequest
+  onDecided: () => void
+  onOpen: (accountId: number) => void
+}) {
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function decide(decision: 'reissue' | 'reject') {
+    let question = `Reject ${request.name}'s request?`
+    if (decision === 'reissue') {
+      question = `Reissue a card for ${request.name}?`
+      if (request.current_card) question += ` ${request.current_card} stops working.`
+    }
+    if (!window.confirm(question)) return
+    setBusy(true)
+    setError('')
+    try {
+      await decideCardRequest(request.request_id, decision, note.trim())
+      onDecided()
+    } catch (cause) {
+      setError(errorMessage(cause))
+      setBusy(false)
+    }
+  }
+
+  return <li className="request-row">
+    <div>
+      <strong>{request.name}</strong> <small>{request.student_no}</small>
+      <p className="result-count">{CARD_REASONS[request.reason]} · sent {request.requested_at.slice(0, 10)} · current card {request.current_card ?? 'none'}</p>
+      {request.details && <p className="request-details">“{request.details}”</p>}
+      <button type="button" className="button-link" onClick={() => onOpen(request.account_id)}>Open member</button>
+    </div>
+    <div className="request-decide">
+      <input value={note} onChange={event => setNote(event.target.value)} maxLength={255} disabled={busy}
+        placeholder="Note to the student (optional)" aria-label={`Note to ${request.name}`} />
+      <button type="button" className="button-primary" disabled={busy} onClick={() => decide('reissue')}>Reissue card</button>
+      <button type="button" className="button-secondary" disabled={busy} onClick={() => decide('reject')}>Reject</button>
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </div>
+  </li>
 }

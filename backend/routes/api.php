@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AuthorController;
+use App\Http\Controllers\CardRequestController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\CopyController;
 use App\Http\Controllers\DiscoveryController;
@@ -34,8 +35,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/accounts/{id}', [MemberController::class, 'show']);
     Route::patch('/accounts/{id}', [MemberController::class, 'update']);
     Route::post('/accounts/{id}/cards', [MemberController::class, 'issueCard']);
-    Route::patch('/me/card', [MemberController::class, 'reportLost']);
-    Route::get('/cards', [MemberController::class, 'lostCards']);
+    Route::get('/card-requests', [CardRequestController::class, 'index']);
+    Route::post('/card-requests', [CardRequestController::class, 'store']);
+    Route::patch('/card-requests/{id}', [CardRequestController::class, 'update']);
 
     // Catalogue
     Route::get('/books', [BookController::class, 'index']);

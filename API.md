@@ -87,8 +87,9 @@ Sign-in uses a **token** (Laravel Sanctum). Login answers a token; every later r
 | `GET /api/accounts/7` | librarian | One member, with cards, open loans and unpaid fines |
 | `PATCH /api/accounts/7` | librarian | `{ "status": "active" }`: approve, suspend or deactivate |
 | `POST /api/accounts/7/cards` | librarian | Issues a new card; an existing active card becomes `replaced` |
-| `PATCH /api/me/card` | student | `{ "status": "lost" }`: report the card lost |
-| `GET /api/cards?status=lost` | librarian | Lost cards waiting for a new one |
+| `POST /api/card-requests` | student | The new-card form: `{ "reason": "lost", "details": "…" }` (reason: lost, damaged, stolen, expired, other). The current card keeps working. `409` if a request is already waiting |
+| `GET /api/card-requests?status=pending` | both | Students see their own requests, librarians everyone's (newest first) |
+| `PATCH /api/card-requests/4` | librarian | `{ "decision": "reissue" }` issues a new card at once (the old one becomes `replaced`); `{ "decision": "reject", "note": "…" }` turns it down. Either way the student comes to the desk. `409` if already decided |
 
 Deactivating a member with books still out or unpaid fines returns `409`. Librarian accounts cannot be changed through the API (`409`); they are managed in the database. Card numbers look like `LIB-0010-1`: the member's number, then which card it is. Only `active` students get a card.
 

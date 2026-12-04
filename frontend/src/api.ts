@@ -188,7 +188,22 @@ export type MemberDetails = Account & {
   unpaid_fines: { loan_id: number; days_overdue: number; fine_amount: number; blocks_borrowing: 0 | 1 }[]
 }
 
-export type LostCard = { card_no: string; account_id: number; name: string }
+// A student's request for a new card, from the form under My account.
+export type CardRequest = {
+  request_id: number
+  account_id: number
+  name: string
+  student_no: string
+  reason: 'lost' | 'damaged' | 'stolen' | 'expired' | 'other'
+  details: string | null
+  status: 'pending' | 'reissued' | 'rejected'
+  requested_at: string
+  handled_at: string | null
+  librarian_note: string | null
+  new_card_no: string | null
+  handled_by_name: string | null
+  current_card: string | null
+}
 
 // Librarians: find students by name, email or student ID.
 export function findMembers(words: string) {
@@ -201,9 +216,17 @@ export const setMemberStatus = (accountId: number, status: 'active' | 'suspended
   api<Account>(`/api/accounts/${accountId}`, 'PATCH', { status })
 // A new card; the member's old active card (if any) becomes 'replaced'.
 export const issueCard = (accountId: number) => api<Card>(`/api/accounts/${accountId}/cards`, 'POST')
-export const getLostCards = () => api<LostCard[]>('/api/cards')
-// Students: report my card lost. A librarian then issues a new one.
-export const reportCardLost = () => api<Card>('/api/me/card', 'PATCH', { status: 'lost' })
+// Card requests: students see their own, librarians everyone's. status '' means all of them.
+export function getCardRequests(status: string) {
+  if (status === '') return api<CardRequest[]>('/api/card-requests')
+  return api<CardRequest[]>(`/api/card-requests?status=${status}`)
+}
+
+export const requestNewCard = (reason: string, details: string) =>
+  api<CardRequest>('/api/card-requests', 'POST', { reason, details })
+// Librarians: reissue the card or reject the request; either way the student comes to the desk.
+export const decideCardRequest = (requestId: number, decision: 'reissue' | 'reject', note: string) =>
+  api<CardRequest>(`/api/card-requests/${requestId}`, 'PATCH', { decision, note })
 
 // ---- Holds: a student asks to be told when a copy of a book comes back ----
 
