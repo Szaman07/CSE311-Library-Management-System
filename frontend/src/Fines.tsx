@@ -23,7 +23,8 @@ type Payment = Fine & {
 
 function fineState(fine: Fine) {
   if (Number(fine.is_paid)) return 'Paid'
-  return Number(fine.blocks_borrowing) ? 'Unpaid · blocks borrowing' : 'Unpaid'
+  if (Number(fine.blocks_borrowing)) return 'Unpaid · blocks borrowing'
+  return 'Unpaid'
 }
 
 export function Fines({ librarian }: { librarian: boolean }) {
@@ -118,7 +119,9 @@ export function Fines({ librarian }: { librarian: boolean }) {
             <div className="record-meta">Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}</div>
             <div className="availability">
               <span>{fine.fine_amount} Tk · {fineState(fine)}</span>
-              {librarian && !Number(fine.is_paid) && <button className="button-link" type="button" disabled={busy !== null}
+              {/* A fine is paid once the book is back; until then it keeps growing. */}
+              {!Number(fine.is_paid) && !fine.returned_at && <small>Pay after the book is returned</small>}
+              {librarian && !Number(fine.is_paid) && fine.returned_at && <button className="button-link" type="button" disabled={busy !== null}
                 aria-label={`Record payment for loan ${fine.loan_id}, ${fine.name}`} onClick={() => pay(fine)}>
                 {busy === fine.loan_id ? 'Recording…' : 'Record payment'}
               </button>}
