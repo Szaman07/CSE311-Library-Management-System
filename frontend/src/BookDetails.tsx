@@ -78,6 +78,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
     const authors = book.authors.map(author => author.name).join(', ')
     const onShelf = book.copies.filter(copy => copy.status === 'available').length
     const usable = book.copies.filter(copy => copy.status !== 'withdrawn').length
+    const yours = book.your_loan   // students: the copy they have out, or null
     content = <div className="book-page">
       <div>
         <Cover key={coverVersion} bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large version={coverVersion} />
@@ -98,7 +99,8 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
           {book.holds > 0 && <div><dt>Holds waiting</dt><dd>{book.holds}</dd></div>}
         </dl>
         {book.description && <p className="description">{book.description}</p>}
-        {!librarian && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
+        {!librarian && yours && <p className="form-notice">You have this book: copy {yours.barcode}, due {yours.due_date}.</p>}
+        {!librarian && !yours && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
         {!librarian && onShelf === 0 && <PlaceHold key={book.book_id} bookId={book.book_id} />}
         {librarian && <CopiesTable book={book} />}
         {librarian && <AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} />}

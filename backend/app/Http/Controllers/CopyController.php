@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class CopyController extends Controller
         );
 
         $copyId = $db->getPdo()->lastInsertId();
+        $this->updateHolds($db, $id);   // a new copy is on the shelf
 
         return response()->json(
             $db->selectOne('SELECT * FROM book_copy WHERE copy_id = ?', [$copyId]),
@@ -70,9 +72,27 @@ class CopyController extends Controller
         foreach ($data as $column => $value) {
             $db->update("UPDATE book_copy SET $column = ? WHERE copy_id = ?", [$value, $id]);
         }
+        if (isset($data['status'])) {
+            $this->updateHolds($db, $copy->book_id);   // a copy left the shelf or came back
+        }
 
         return response()->json(
             $db->selectOne('SELECT * FROM book_copy WHERE copy_id = ?', [$id])
         );
+    }
+
+    // Holds follow the shelf: with a copy of the book on the shelf, waiting holds become ready;
+    // with none, ready holds go back to waiting.
+    private function updateHolds(Connection $db, int $bookId): void
+    {
+        $onShelf = $db->selectOne(
+            "SELECT COUNT(*) AS n FROM book_copy WHERE book_id = ? AND status = 'available'",
+            [$bookId]
+        )->n;
+        if ($onShelf > 0) {
+            $db->update("UPDATE hold SET status = 'ready' WHERE book_id = ? AND status = 'waiting'", [$bookId]);
+        } else {
+            $db->update("UPDATE hold SET status = 'waiting' WHERE book_id = ? AND status = 'ready'", [$bookId]);
+        }
     }
 }
