@@ -80,6 +80,15 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
   let fineTotal = 0
   for (const fine of member.unpaid_fines) fineTotal += Number(fine.fine_amount)
 
+  // The two lines of the details list, as plain sentences.
+  let loansText = 'None'
+  if (member.open_loans.length > 0) {
+    loansText = member.open_loans.map(loan => `${loan.title}, copy ${loan.barcode} (due ${loan.due_date})`).join('; ')
+  }
+  let finesText = 'None'
+  if (member.unpaid_fines.length === 1) finesText = `${fineTotal} Tk on 1 loan (record payments on the Fines page)`
+  if (member.unpaid_fines.length > 1) finesText = `${fineTotal} Tk on ${member.unpaid_fines.length} loans (record payments on the Fines page)`
+
   async function newCard() {
     let question = `Issue a library card to ${name}?`
     if (activeCard) question = `Reissue the card? ${activeCard.card_no} stops working and ${name} gets a new number.`
@@ -121,8 +130,8 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
         <div><dt>Email</dt><dd>{member.email}</dd></div>
         {member.phone && <div><dt>Phone</dt><dd>{member.phone}</dd></div>}
         <div><dt>Status</dt><dd>{member.status}</dd></div>
-        <div><dt>Open loans</dt><dd>{member.open_loans.length === 0 ? 'None' : member.open_loans.map(loan => `${loan.title} (due ${loan.due_date})`).join('; ')}</dd></div>
-        <div><dt>Unpaid fines</dt><dd>{member.unpaid_fines.length === 0 ? 'None' : `${fineTotal} Tk on ${member.unpaid_fines.length} ${member.unpaid_fines.length === 1 ? 'loan' : 'loans'} (record payments on the Fines page)`}</dd></div>
+        <div><dt>Open loans</dt><dd>{loansText}</dd></div>
+        <div><dt>Unpaid fines</dt><dd>{finesText}</dd></div>
       </dl>
       {notice && <p className="form-notice" role="status">{notice}</p>}
       <div className="member-actions">

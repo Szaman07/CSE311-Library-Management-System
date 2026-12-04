@@ -117,7 +117,7 @@ export type MemberDetails = Account & {
   created_at: string
   last_login_at: string | null
   cards: Card[]
-  open_loans: { loan_id: number; title: string; due_date: string }[]
+  open_loans: { loan_id: number; title: string; barcode: string; due_date: string }[]
   unpaid_fines: { loan_id: number; days_overdue: number; fine_amount: number; blocks_borrowing: 0 | 1 }[]
 }
 

@@ -17,7 +17,9 @@ class MemberController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        abort_unless($request->user()->role === 'librarian', 403, 'Only librarians can see members.');
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can see members.');
+        }
         $filters = $request->validate([
             'status' => ['sometimes', 'string', 'in:pending,active,suspended,deactivated'],
             'role' => ['sometimes', 'string', 'in:student,librarian'],
@@ -45,7 +47,9 @@ class MemberController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        abort_unless($request->user()->role === 'librarian', 403, 'Only librarians can change members.');
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can change members.');
+        }
         $data = $request->validate([
             'status' => ['required', 'string', 'in:active,suspended,deactivated'],
         ]);
@@ -54,15 +58,27 @@ class MemberController extends Controller
         $account = $members->transaction(function () use ($members, $id, $status) {
             // Checkout locks this same account before lending, so deactivation cannot race an issue.
             $account = Account::query()->lockForUpdate()->find($id);
-            abort_unless($account, 404, 'Member not found.');
-            abort_unless($account->role === 'student', 409, 'Librarian accounts cannot be changed here.');
+            if (! $account) {
+                abort(404, 'Member not found.');
+            }
+            if ($account->role !== 'student') {
+                abort(409, 'Librarian accounts cannot be changed here.');
+            }
             if ($status === 'deactivated') {
-                $hasOpenLoan = $members->table('lib_catalog.loan')->where('account_id', $id)
-                    ->whereNull('returned_at')->exists();
-                abort_if($hasOpenLoan, 409, 'This member still has books out.');
-                $hasUnpaidFine = $members->table('lib_catalog.loan_fine_status')->where('account_id', $id)
-                    ->where('is_paid', 0)->exists();
-                abort_if($hasUnpaidFine, 409, 'This member has unpaid fines.');
+                $openLoans = $members->selectOne(
+                    'SELECT COUNT(*) AS n FROM lib_catalog.loan WHERE account_id = ? AND returned_at IS NULL',
+                    [$id]
+                )->n;
+                if ($openLoans > 0) {
+                    abort(409, 'This member still has books out.');
+                }
+                $unpaidFines = $members->selectOne(
+                    'SELECT COUNT(*) AS n FROM lib_catalog.loan_fine_status WHERE account_id = ? AND is_paid = 0',
+                    [$id]
+                )->n;
+                if ($unpaidFines > 0) {
+                    abort(409, 'This member has unpaid fines.');
+                }
             }
 
             $account->status = $status;
@@ -105,7 +121,7 @@ class MemberController extends Controller
 
         $catalog = DB::connection('lib_catalog');
         $account->open_loans = $catalog->select(
-            'SELECT l.loan_id, b.title, l.due_date
+            'SELECT l.loan_id, b.title, c.barcode, l.due_date
              FROM loan AS l
              JOIN book_copy AS c ON c.copy_id = l.copy_id
              JOIN book AS b ON b.book_id = c.book_id
