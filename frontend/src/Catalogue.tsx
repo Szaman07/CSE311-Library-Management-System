@@ -19,7 +19,7 @@ function BookTile({ book, onOpen }: { book: Book; onOpen: (bookId: number) => vo
   const onShelf = book.available_copies > 0
   return <li>
     <button type="button" className="book-tile" onClick={() => onOpen(book.book_id)}>
-      <Cover bookId={book.book_id} title={book.title} authors={book.authors} genreId={book.genre_id} />
+      <Cover bookId={book.book_id} title={book.title} authors={book.authors} sectionId={book.section_id} />
       <strong>{book.title}</strong>
       <small>{book.authors || 'Author unlisted'}</small>
       <small className={onShelf ? 'in-stock' : 'all-out'}>{onShelf ? 'On shelf' : 'All copies out'}</small>
@@ -32,6 +32,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const [sections, setSections] = useState<Section[]>([])
   const [query, setQuery] = useState('')
   const [sectionId, setSectionId] = useState('')   // '' means every section
+  const [genre, setGenre] = useState('')           // '' means every genre
   const [availableOnly, setAvailableOnly] = useState(false)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -105,10 +106,12 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const typed = query.trim()
   const collection = books ?? []
 
-  // How many books each section holds: genre_id -> count.
+  // How many books each section holds (section_id -> count), and every genre for the filter.
   const counts = new Map<number, number>()
+  const genres = new Set<string>()
   for (const book of collection) {
-    if (book.genre_id !== null) counts.set(book.genre_id, (counts.get(book.genre_id) ?? 0) + 1)
+    if (book.section_id !== null) counts.set(book.section_id, (counts.get(book.section_id) ?? 0) + 1)
+    if (book.genre) genres.add(book.genre)
   }
 
   // Use the server's answer only if it belongs to what is typed now.
@@ -137,13 +140,14 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     })
   }
 
-  // The section and "on shelf" filters work with either kind of search.
+  // The section, genre and "on shelf" filters work with either kind of search.
   const results = found.filter(book => {
     if (availableOnly && book.available_copies <= 0) return false
-    if (sectionId && book.genre_id !== Number(sectionId)) return false
+    if (sectionId && book.section_id !== Number(sectionId)) return false
+    if (genre && book.genre !== genre) return false
     return true
   })
-  const filtered = typed || sectionId || availableOnly
+  const filtered = typed || sectionId || genre || availableOnly
 
   // Words for the count, e.g. "1 title matches your filters".
   const noun = results.length === 1 ? 'title' : 'titles'
@@ -160,11 +164,11 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   // With nothing typed or chosen, the catalogue shows one shelf per section, in the librarians' order.
   // Books without a section go on a last shelf of their own.
   const shelves = sections.map(section => ({
-    id: String(section.genre_id),
+    id: String(section.section_id),
     name: section.name,
-    books: collection.filter(book => book.genre_id === section.genre_id),
+    books: collection.filter(book => book.section_id === section.section_id),
   }))
-  const unsorted = collection.filter(book => book.genre_id === null)
+  const unsorted = collection.filter(book => book.section_id === null)
   if (unsorted.length > 0) shelves.push({ id: '', name: 'Not in a section', books: unsorted })
 
   function reload() {
@@ -174,6 +178,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   function clearFilters() {
     setQuery('')
     setSectionId('')
+    setGenre('')
     setAvailableOnly(false)
   }
 
@@ -203,7 +208,13 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
       <label className="form-field">Section
         <select value={sectionId} onChange={e => setSectionId(e.target.value)}>
           <option value="">All sections</option>
-          {sections.map(section => <option key={section.genre_id} value={section.genre_id}>{section.name}</option>)}
+          {sections.map(section => <option key={section.section_id} value={section.section_id}>{section.name}</option>)}
+        </select>
+      </label>
+      <label className="form-field">Genre
+        <select value={genre} onChange={e => setGenre(e.target.value)}>
+          <option value="">All genres</option>
+          {[...genres].sort().map(name => <option key={name}>{name}</option>)}
         </select>
       </label>
       <label className="check"><input type="checkbox" checked={availableOnly} onChange={e => setAvailableOnly(e.target.checked)} /> On shelf only</label>

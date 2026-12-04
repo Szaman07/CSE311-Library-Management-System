@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { addSection, errorMessage, moveSection, renameSection, type Section } from './api'
 
 // Librarians: put the catalogue's sections in order, rename them and add new ones.
-// A section is a genre; moving a book to another section is done in the book's window.
+// Moving a book to another section is done in the book's window.
 export function ArrangeSections({ sections, counts, onChanged }: {
   sections: Section[]
   counts: Map<number, number>
@@ -36,7 +36,7 @@ export function ArrangeSections({ sections, counts, onChanged }: {
       setRenamingId(null)
       return
     }
-    if (await change(() => renameSection(section.genre_id, name))) setRenamingId(null)
+    if (await change(() => renameSection(section.section_id, name))) setRenamingId(null)
   }
 
   async function add(event: FormEvent<HTMLFormElement>) {
@@ -50,21 +50,21 @@ export function ArrangeSections({ sections, counts, onChanged }: {
     <p className="result-count">The catalogue shows the sections in this order. To move a book to another section, open the book.</p>
     {error && <p className="form-error" role="alert">{error}</p>}
     <ol className="section-list">
-      {sections.map((section, index) => <li key={section.genre_id}>
-        {renamingId === section.genre_id
+      {sections.map((section, index) => <li key={section.section_id}>
+        {renamingId === section.section_id
           ? <form className="section-rename" onSubmit={event => rename(event, section)}>
               <input name="name" defaultValue={section.name} maxLength={60} aria-label={`New name for ${section.name}`} autoFocus />
               <button type="submit" className="button-link" disabled={busy}>Save</button>
               <button type="button" className="button-link" onClick={() => setRenamingId(null)}>Cancel</button>
             </form>
           : <>
-              <span>{section.name} <small>{counts.get(section.genre_id) ?? 0} books</small></span>
+              <span>{section.name} <small>{counts.get(section.section_id) ?? 0} books</small></span>
               <span className="section-buttons">
                 <button type="button" disabled={busy || index === 0} aria-label={`Move ${section.name} up`}
-                  onClick={() => change(() => moveSection(section.genre_id, 'up'))}>↑</button>
+                  onClick={() => change(() => moveSection(section.section_id, 'up'))}>↑</button>
                 <button type="button" disabled={busy || index === sections.length - 1} aria-label={`Move ${section.name} down`}
-                  onClick={() => change(() => moveSection(section.genre_id, 'down'))}>↓</button>
-                <button type="button" className="button-link" disabled={busy} onClick={() => setRenamingId(section.genre_id)}>Rename</button>
+                  onClick={() => change(() => moveSection(section.section_id, 'down'))}>↓</button>
+                <button type="button" className="button-link" disabled={busy} onClick={() => setRenamingId(section.section_id)}>Rename</button>
               </span>
             </>}
       </li>)}

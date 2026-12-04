@@ -3,16 +3,16 @@ import { coverAddress, errorMessage, getBook, moveBook, type BookDetails as Deta
 import { SimilarBooks } from './Discovery'
 import { PlaceHold } from './Holds'
 
-// Colours for drawn covers, one per section (picked by genre_id).
+// Colours for drawn covers, one per section (picked by section_id).
 const COVER_COLOURS = ['#143c32', '#6b3e26', '#2e4a7d', '#6a2c4f', '#3d5a2a', '#7a5a12', '#4b3b6b', '#205e5b']
 
 // A book's cover: the picture in backend/public/covers if there is one, otherwise a drawn cover
 // with the title and authors on the section's colour.
-export function Cover({ bookId, title, authors, genreId, large = false }: {
+export function Cover({ bookId, title, authors, sectionId, large = false }: {
   bookId: number
   title: string
   authors: string | null
-  genreId: number | null
+  sectionId: number | null
   large?: boolean
 }) {
   const [noPicture, setNoPicture] = useState(false)
@@ -20,7 +20,7 @@ export function Cover({ bookId, title, authors, genreId, large = false }: {
   if (large) className = 'cover cover-large'
 
   if (noPicture) {
-    const colour = COVER_COLOURS[(genreId ?? 0) % COVER_COLOURS.length]
+    const colour = COVER_COLOURS[(sectionId ?? 0) % COVER_COLOURS.length]
     return <div className={className + ' cover-drawn'} style={{ background: colour }} aria-hidden="true">
       <span>{title}</span>
       {authors && <small>{authors}</small>}
@@ -74,13 +74,14 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
     const onShelf = book.copies.filter(copy => copy.status === 'available').length
     const usable = book.copies.filter(copy => copy.status !== 'withdrawn').length
     content = <div className="book-page">
-      <Cover bookId={book.book_id} title={book.title} authors={authors} genreId={book.genre_id} large />
+      <Cover bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large />
       <div>
-        <p className="eyebrow">{book.genre ?? 'Not in a section'}</p>
+        <p className="eyebrow">{book.section ?? 'Not in a section'}</p>
         <h2 id="book-title">{book.title}</h2>
         {book.title_banglish && <p className="byline">{book.title_banglish}</p>}
         <p className="byline">{authors || 'Author unlisted'}</p>
         <dl className="book-facts">
+          {book.genre && <div><dt>Genre</dt><dd>{book.genre}</dd></div>}
           {book.published_year && <div><dt>Published</dt><dd>{book.published_year}</dd></div>}
           {book.publisher && <div><dt>Publisher</dt><dd>{book.publisher}</dd></div>}
           <div><dt>ISBN</dt><dd>{book.isbn}</dd></div>
@@ -121,9 +122,9 @@ function CopiesTable({ book }: { book: Details }) {
   </table>
 }
 
-// Librarians: move the book to another section (changes its genre).
+// Librarians: move the book to another section. Its genre stays as it is.
 function MoveToSection({ book, sections, onMoved }: { book: Details; sections: Section[]; onMoved: () => void }) {
-  const [genreId, setGenreId] = useState(String(book.genre_id ?? ''))
+  const [sectionId, setSectionId] = useState(String(book.section_id ?? ''))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -131,7 +132,7 @@ function MoveToSection({ book, sections, onMoved }: { book: Details; sections: S
     setBusy(true)
     setMessage('')
     try {
-      await moveBook(book.book_id, Number(genreId))
+      await moveBook(book.book_id, Number(sectionId))
       setMessage('Moved.')
       onMoved()
     } catch (cause) {
@@ -143,13 +144,13 @@ function MoveToSection({ book, sections, onMoved }: { book: Details; sections: S
 
   return <div className="move-book">
     <label className="form-field">Section
-      <select value={genreId} onChange={event => setGenreId(event.target.value)} disabled={busy}>
-        {book.genre_id === null && <option value="">Not in a section</option>}
-        {sections.map(section => <option key={section.genre_id} value={section.genre_id}>{section.name}</option>)}
+      <select value={sectionId} onChange={event => setSectionId(event.target.value)} disabled={busy}>
+        {book.section_id === null && <option value="">Not in a section</option>}
+        {sections.map(section => <option key={section.section_id} value={section.section_id}>{section.name}</option>)}
       </select>
     </label>
     <button type="button" className="button-primary" onClick={save}
-      disabled={busy || genreId === '' || Number(genreId) === book.genre_id}>
+      disabled={busy || sectionId === '' || Number(sectionId) === book.section_id}>
       {busy ? 'Moving…' : 'Move to this section'}
     </button>
     {message && <p className="result-count" role="status">{message}</p>}

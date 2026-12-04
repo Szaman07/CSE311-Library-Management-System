@@ -21,6 +21,8 @@ export type Book = {
   published_year: number | null
   genre_id: number | null
   genre: string | null
+  section_id: number | null
+  section: string | null
   authors: string | null
   total_copies: number
   available_copies: number
@@ -109,9 +111,9 @@ export async function logOut() {
 export const getProfile = () => api<Profile>('/api/me')
 export const getBooks = () => api<Book[]>('/api/books')
 
-// ---- Catalogue: sections (genres) and one book's details ----
+// ---- Catalogue: the library's sections and one book's details ----
 
-export type Section = { genre_id: number; name: string; position: number }
+export type Section = { section_id: number; name: string; position: number }
 
 export type BookDetails = {
   book_id: number
@@ -123,18 +125,20 @@ export type BookDetails = {
   description: string | null
   genre_id: number | null
   genre: string | null
+  section_id: number | null
+  section: string | null
   authors: { author_id: number; name: string }[]
   copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
   expected_back: string | null
   holds: number
 }
 
-export const getSections = () => api<Section[]>('/api/genres')
+export const getSections = () => api<Section[]>('/api/sections')
 export const getBook = (bookId: number) => api<BookDetails>(`/api/books/${bookId}`)
-export const moveBook = (bookId: number, genreId: number) => api<BookDetails>(`/api/books/${bookId}`, 'PATCH', { genre_id: genreId })
-export const addSection = (name: string) => api<Section>('/api/genres', 'POST', { name })
-export const renameSection = (genreId: number, name: string) => api<Section>(`/api/genres/${genreId}`, 'PATCH', { name })
-export const moveSection = (genreId: number, move: 'up' | 'down') => api<Section>(`/api/genres/${genreId}`, 'PATCH', { move })
+export const moveBook = (bookId: number, sectionId: number) => api<BookDetails>(`/api/books/${bookId}`, 'PATCH', { section_id: sectionId })
+export const addSection = (name: string) => api<Section>('/api/sections', 'POST', { name })
+export const renameSection = (sectionId: number, name: string) => api<Section>(`/api/sections/${sectionId}`, 'PATCH', { name })
+export const moveSection = (sectionId: number, move: 'up' | 'down') => api<Section>(`/api/sections/${sectionId}`, 'PATCH', { move })
 
 // The cover picture of a book: backend/public/covers/<book_id>.jpg, next to the built pages.
 export const coverAddress = (bookId: number) => new URL(`covers/${bookId}.jpg`, appAddress).href
