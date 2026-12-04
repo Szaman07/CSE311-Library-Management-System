@@ -1246,10 +1246,11 @@ api PATCH /api/accounts/10 '{"status": "active"}'       # 200, Shafin active
 api POST /api/accounts/10/cards                         # 201 LIB-0010-1; again: -2
 api PATCH /api/accounts/2 '{"status": "deactivated"}'   # 409, 2 book(s) out
 login sadia
-api PATCH /api/me/card '{"status": "lost"}'             # 200; again: 404
+api POST /api/card-requests '{"reason": "lost"}'        # 201 pending; again: 409
 api GET "/api/accounts?status=pending"                  # 403 (student)
 login librarian
-api GET "/api/cards?status=lost"                        # 200, Sadia's card
+api GET "/api/card-requests?status=pending"             # 200, Imran's and Sadia's
+api PATCH /api/card-requests/2 '{"decision": "reissue"}' # 200, new card LIB-0005-2
 api PATCH /api/accounts/1 '{"status": "suspended"}'     # 409, librarian
 api PATCH /api/accounts/7 '{"status": "deactivated"}'   # 409, 1 unpaid fine
 api POST /api/accounts/1/cards                          # 409, only students</pre>
