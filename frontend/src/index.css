@@ -152,7 +152,7 @@ input::placeholder { color: #637068; }
 .place-hold { margin: 16px 0; }
 .place-hold .result-count { margin: 0 0 10px; }
 /* Smart Discovery */
-.catalogue-controls.with-discovery { grid-template-columns: minmax(180px, 1.8fr) minmax(130px, .8fr) minmax(150px, 1fr) auto; }
+.catalogue-controls.with-discovery { grid-template-columns: minmax(180px, 1.6fr) minmax(120px, .8fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; }
 .discovery-panel { background: #eeefe7; border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 20px; }
 .discovery-panel h2, .similar-panel h3 { font: 20px/1.2 var(--serif); color: var(--ink); margin: 0; }
 .discovery-panel .result-count { margin: 4px 0 0; }
