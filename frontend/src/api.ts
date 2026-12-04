@@ -140,6 +140,31 @@ export const addSection = (name: string) => api<Section>('/api/sections', 'POST'
 export const renameSection = (sectionId: number, name: string) => api<Section>(`/api/sections/${sectionId}`, 'PATCH', { name })
 export const moveSection = (sectionId: number, move: 'up' | 'down') => api<Section>(`/api/sections/${sectionId}`, 'PATCH', { move })
 
+// ---- Librarians: adding books and copies ----
+
+export type Author = { author_id: number; name: string }
+export type Genre = { genre_id: number; name: string }
+export type NewBook = {
+  isbn: string
+  title: string
+  section_id: number
+  genre_id: number | null
+  published_year: number | null
+  publisher: string | null
+  description: string | null
+  author_ids: number[]
+}
+export type IsbnLookup = { title: string | null; authors: string[]; publisher: string | null; published_year: number | null }
+
+export const getAuthors = () => api<Author[]>('/api/authors')
+export const addAuthor = (name: string) => api<Author>('/api/authors', 'POST', { name })
+export const getGenres = () => api<Genre[]>('/api/genres')
+export const addBook = (book: NewBook) => api<BookDetails>('/api/books', 'POST', book)
+// Open Library's details for an ISBN (needs internet).
+export const lookupIsbn = (isbn: string) => api<IsbnLookup>(`/api/isbn/${isbn}`)
+export const addCopy = (bookId: number, barcode: string, shelfMark: string) =>
+  api<{ copy_id: number }>(`/api/books/${bookId}/copies`, 'POST', { barcode, shelf_mark: shelfMark })
+
 // The cover picture of a book: backend/public/covers/<book_id>.jpg, next to the built pages.
 export const coverAddress = (bookId: number) => new URL(`covers/${bookId}.jpg`, appAddress).href
 
