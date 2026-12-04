@@ -134,6 +134,14 @@ input::placeholder { color: #637068; }
 .section-buttons button:not(.button-link) { width: 36px; height: 36px; border: 1px solid #a4b1a7; border-radius: 4px; background: #fff; }
 .section-rename { display: flex; gap: 12px; align-items: center; flex: 1; }
 .section-add { display: grid; grid-template-columns: minmax(0, 320px) auto; gap: 12px; align-items: end; }
+/* Librarians: adding a book and its copies */
+.heading-actions { display: flex; gap: 20px; }
+.add-book { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 14px; }
+.add-book-wide, .add-book-isbn { grid-column: 1 / -1; }
+.add-book-isbn { display: grid; grid-template-columns: minmax(0, 320px) auto; gap: 12px; align-items: end; }
+.add-book textarea { width: 100%; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; background: #fff; }
+.add-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 12px; }
+.add-copy .result-count { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   .masthead-inner { min-height: 72px; }
@@ -149,7 +157,7 @@ input::placeholder { color: #637068; }
   .issue-form { grid-template-columns: 1fr; }
   .book-page { grid-template-columns: 1fr; }
   .cover-large { width: 160px; }
-  .section-add, .move-book { grid-template-columns: 1fr; }
+  .section-add, .move-book, .add-book, .add-book-isbn, .add-copy { grid-template-columns: 1fr; }
   .shelf-row { grid-auto-columns: 112px; }
   .book-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }

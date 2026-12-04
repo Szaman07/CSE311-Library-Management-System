@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getBooks, getSections, onReturnToPage, type Book, type Section } from './api'
+import { AddBook } from './AddBook'
 import { BookDetails, Cover } from './BookDetails'
 import { ArrangeSections } from './Sections'
 
@@ -31,6 +32,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const [retry, setRetry] = useState(0)
   const [openBookId, setOpenBookId] = useState<number | null>(null)
   const [arranging, setArranging] = useState(false)
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -96,6 +98,13 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     setRetry(value => value + 1)
   }
 
+  // A librarian saved a new book: show it, and open its window so copies can be added.
+  function bookAdded(bookId: number) {
+    setAdding(false)
+    reload()
+    setOpenBookId(bookId)
+  }
+
   function clearFilters() {
     setQuery('')
     setSectionId('')
@@ -112,10 +121,14 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     <div className="page-heading">
       <h1>Library catalogue</h1>
       {books && <span>{books.length} titles in {sections.length} sections</span>}
-      {librarian && <button type="button" className="button-link" onClick={() => setArranging(!arranging)}>
-        {arranging ? 'Close the section list' : 'Arrange sections'}
-      </button>}
+      {librarian && <span className="heading-actions">
+        <button type="button" className="button-link" onClick={() => setAdding(!adding)}>{adding ? 'Close the form' : 'Add a book'}</button>
+        <button type="button" className="button-link" onClick={() => setArranging(!arranging)}>
+          {arranging ? 'Close the section list' : 'Arrange sections'}
+        </button>
+      </span>}
     </div>
+    {adding && <AddBook sections={sections} onCancel={() => setAdding(false)} onAdded={bookAdded} />}
     {arranging && <ArrangeSections sections={sections} counts={counts} onChanged={reload} />}
     <div className="catalogue-controls">
       <label className="form-field">Title or author<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search the catalogue" /></label>
