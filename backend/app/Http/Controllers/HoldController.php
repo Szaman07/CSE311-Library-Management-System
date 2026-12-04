@@ -58,6 +58,16 @@ class HoldController extends Controller
 
         $db = DB::connection('lib_catalog');
 
+        // A student who has this book out does not need a hold on it.
+        $mine = $db->selectOne(
+            'SELECT c.barcode FROM loan AS l JOIN book_copy AS c ON c.copy_id = l.copy_id
+             WHERE l.account_id = ? AND c.book_id = ? AND l.returned_at IS NULL',
+            [$me->account_id, $data['book_id']]
+        );
+        if ($mine) {
+            abort(409, 'You already have this book (copy '.$mine->barcode.').');
+        }
+
         $onShelf = $db->selectOne(
             "SELECT COUNT(*) AS n FROM book_copy WHERE book_id = ? AND status = 'available'",
             [$data['book_id']]

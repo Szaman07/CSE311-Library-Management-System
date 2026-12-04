@@ -60,6 +60,7 @@ class FineController extends Controller
      * POST /api/fines: a librarian records that a fine was paid.
      * Sends: { "loan_id": 4 }
      *
+     * The book must be back first: until then the fine is still growing.
      * Paying a fine for a loan 31 or more days overdue also reissues the
      * student's library card, in the same transaction as the payment.
      */
@@ -98,6 +99,9 @@ class FineController extends Controller
             }
             if ($fine->is_paid) {
                 abort(409, 'This fine has already been paid.');
+            }
+            if ($fine->returned_at === null) {
+                abort(409, 'Return the book first: its fine grows until it comes back.');
             }
 
             // Record the payment.
