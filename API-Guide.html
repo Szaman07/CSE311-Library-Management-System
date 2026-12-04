@@ -8356,7 +8356,7 @@ The browser can only reach `backend/public`; the `.htaccess` file in this folder
 
 **Book covers** are pictures in `backend/public/covers/&lt;book_id&gt;.jpg`; librarians can upload a new one from a book's window. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
 
-**Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
+**Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning needs Ollama: install it and run `ollama pull bge-m3` once. Without it everything else works, including smart search (misspellings, Banglish), similar books and recommendations, which use the meanings already stored in `lib_discovery`; the catalogue says meaning search is offline, and books added meanwhile get their meaning the next time Ollama runs.
 
 ## Guide
 
