@@ -23,6 +23,8 @@ The browser can only reach `backend/public`; the `.htaccess` file in this folder
 
 ## Guide
 
+**Design and testing documents** are in `team-docs/`: the ERD in Chen notation (12 entity sets, 14 relationship sets), its plain-words guide, the viva sheet and the testing guide.
+
 Open `API-Guide.html`. It explains every feature and prints every file we wrote in full, with a **Copy entire file** button: paste each one into the same path of a copy of this folder and the project is reassembled. The ZIP supplies the rest (Laravel's own files, `backend/vendor` and the built pages).
 
 ## Change the pages
