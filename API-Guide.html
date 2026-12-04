@@ -139,6 +139,7 @@ pre.long { break-inside: auto; }
 <tr><td>Sign up and sign in with the NSU student ID: 2, then 1–6, then 1–3, four digits and 642. The first 7 digits are enough.</td><td>Students</td><td>Sign-in page; Register as a student</td><td>AuthController.php, Account.php (<code>fullStudentId</code>), AccountViews.tsx</td></tr>
 <tr><td>The catalogue opens as shelves, one per section, with covers. The ten sections go by kind of book: Manga &amp; Graphic Novels, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children’s &amp; Young Adult, Biography &amp; Memoir, General Non-fiction, Textbooks &amp; Reference. Every book keeps its genre as a label and a filter. Typing a search or choosing a section or genre shows a grid of results.</td><td>Everyone</td><td>Catalogue</td><td>Catalogue.tsx, <code>section</code> table, <code>book.section_id</code></td></tr>
 <tr><td>Clicking a book opens its window: cover, details, description, copies on the shelf, expected return date.</td><td>Everyone</td><td>Catalogue → any book</td><td>BookDetails.tsx, <code>GET /api/books/{id}</code></td></tr>
+<tr><td>A book’s title in My loans / Circulation, My holds / Holds and Fines opens the same window.</td><td>Everyone</td><td>Loans, holds, fines</td><td>Loans.tsx, Holds.tsx, Fines.tsx</td></tr>
 <tr><td>Place a hold online when every copy is out; see and cancel it under My holds; a notice says when the book is back.</td><td>Students</td><td>Book window; My holds</td><td>Holds.tsx, HoldController.php</td></tr>
 <tr><td>See the library card; report it lost.</td><td>Students</td><td>My account</td><td>Cards.tsx, MemberController.php</td></tr>
 <tr><td>Put the sections in order, rename and add them; move a book to another section.</td><td>Librarians</td><td>Catalogue → Arrange sections; book window</td><td>Sections.tsx, SectionController.php (<code>/api/sections</code>)</td></tr>
@@ -147,7 +148,7 @@ pre.long { break-inside: auto; }
 <tr><td>Smart Discovery indexes new and changed books by itself, so the Rebuild button and <code>POST /api/discovery/refresh</code> are gone.</td><td>Everyone</td><td>Edit a book, then search for it</td><td>SearchIndex.php, 05_lib_discovery.sql (<code>source_hash</code>)</td></tr>
 </tbody></table>
 <p>Five books were added on 4 December: Designing Data-Intensive Applications, Cracking the Coding Interview, Modern Operating Systems, Project Oberon and The Communist Manifesto (367 in all).</p>
-<p>Covers are pictures in <code>backend/public/covers/&lt;book_id&gt;.jpg</code>: 324 of the 367 sample books, from Open Library. They come with the ZIP but are not in the public GitHub repository. A book without a picture gets a drawn cover in its section’s colour.</p>
+<p>Covers are pictures in <code>backend/public/covers/&lt;book_id&gt;.jpg</code>: 351 of the 367 sample books, from Open Library. They come with the ZIP but are not in the public GitHub repository. A book without a picture gets a drawn cover in its section’s colour.</p>
 
 <h2 id="s1"><span class="n">1</span>The basic idea</h2>
 
@@ -2321,7 +2322,7 @@ class FineController extends Controller
     {
         $me = $request-&gt;user();
 
-        $sql = "SELECT f.loan_id, f.account_id, a.name, a.student_no, b.title, c.barcode,
+        $sql = "SELECT f.loan_id, f.account_id, a.name, a.student_no, b.book_id, b.title, c.barcode,
                        f.due_date, f.returned_at, f.days_overdue,
                        f.fine_amount, f.is_paid, f.blocks_borrowing
                 FROM loan_fine_status AS f
@@ -3418,7 +3419,7 @@ export function Cover({ bookId, title, authors, sectionId, large = false }: {
 
   if (noPicture) {
     const colour = COVER_COLOURS[(sectionId ?? 0) % COVER_COLOURS.length]
-    return &lt;div className={className + ' cover-drawn'} style={{ background: colour }} aria-hidden="true"&gt;
+    return &lt;div className={className + ' cover-drawn'} style={{ backgroundColor: colour }} aria-hidden="true"&gt;
       &lt;span&gt;{title}&lt;/span&gt;
       {authors &amp;&amp; &lt;small&gt;{authors}&lt;/small&gt;}
     &lt;/div&gt;
@@ -3490,7 +3491,8 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
         {!librarian &amp;&amp; onShelf &gt; 0 &amp;&amp; &lt;p className="form-notice"&gt;On the shelf now: take it to the library desk to borrow it.&lt;/p&gt;}
         {!librarian &amp;&amp; onShelf === 0 &amp;&amp; &lt;PlaceHold key={book.book_id} bookId={book.book_id} /&gt;}
         {librarian &amp;&amp; &lt;CopiesTable book={book} /&gt;}
-        {librarian &amp;&amp; &lt;MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} /&gt;}
+        {/* Pages without the section list (sections = []) open the window without this part. */}
+        {librarian &amp;&amp; sections.length &gt; 0 &amp;&amp; &lt;MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} /&gt;}
         {discovery &amp;&amp; &lt;SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} /&gt;}
       &lt;/div&gt;
     &lt;/div&gt;
@@ -3638,9 +3640,11 @@ export function ArrangeSections({ sections, counts, onChanged }: {
 <div class="file">frontend/src/Loans.tsx</div>
 <pre class="code long" data-source="frontend/src/Loans.tsx">import { useEffect, useState, type FormEvent } from 'react'
 import { api, errorMessage, onReturnToPage } from './api'
+import { BookDetails } from './BookDetails'
 
 type Loan = {
   loan_id: number
+  book_id: number
   title: string
   barcode: string
   name: string
@@ -3659,6 +3663,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
   const [busy, setBusy] = useState&lt;'issue' | number | null&gt;(null)
+  const [openBookId, setOpenBookId] = useState&lt;number | null&gt;(null)
 
   useEffect(() =&gt; {
     let current = true
@@ -3757,7 +3762,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
         &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'loan' : 'loans'}&lt;/p&gt;
         &lt;ul className="records"&gt;
           {rows.map(loan =&gt; &lt;li className="catalogue-row" key={loan.loan_id}&gt;
-            &lt;div className="record-title"&gt;&lt;h2&gt;{loan.title}&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${loan.name} · `}Copy {loan.barcode}&lt;/p&gt;&lt;/div&gt;
+            &lt;div className="record-title"&gt;&lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(loan.book_id)}&gt;{loan.title}&lt;/button&gt;&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${loan.name} · `}Copy {loan.barcode}&lt;/p&gt;&lt;/div&gt;
             &lt;div className="record-meta"&gt;Issued {loan.issued_at.slice(0, 10)}&lt;/div&gt;
             &lt;div className="availability"&gt;
               &lt;span&gt;{loan.returned_at ? `Returned ${loan.returned_at.slice(0, 10)}` : `Due ${loan.due_date}`}&lt;/span&gt;
@@ -3769,12 +3774,16 @@ export function Loans({ librarian }: { librarian: boolean }) {
           &lt;/li&gt;)}
         &lt;/ul&gt;
       &lt;/&gt;}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null &amp;&amp; &lt;BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() =&gt; setOpenBookId(null)} onChanged={refresh} /&gt;}
   &lt;/section&gt;
 }
 </pre>
 <div class="file">frontend/src/Holds.tsx</div>
 <pre class="code long" data-source="frontend/src/Holds.tsx">import { useEffect, useState } from 'react'
 import { cancelHold, errorMessage, getHolds, onReturnToPage, placeHold, type Hold } from './api'
+import { BookDetails } from './BookDetails'
 
 // What each hold status means, in words.
 function holdState(hold: Hold) {
@@ -3845,6 +3854,7 @@ export function Holds({ librarian }: { librarian: boolean }) {
   const [listError, setListError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState&lt;number | null&gt;(null)
+  const [openBookId, setOpenBookId] = useState&lt;number | null&gt;(null)
 
   useEffect(() =&gt; {
     let current = true
@@ -3906,7 +3916,7 @@ export function Holds({ librarian }: { librarian: boolean }) {
       &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'hold' : 'holds'}&lt;/p&gt;
       &lt;ul className="records"&gt;
         {rows.map(hold =&gt; &lt;li className="catalogue-row" key={hold.hold_id}&gt;
-          &lt;div className="record-title"&gt;&lt;h2&gt;{hold.title}&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}&lt;/p&gt;&lt;/div&gt;
+          &lt;div className="record-title"&gt;&lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(hold.book_id)}&gt;{hold.title}&lt;/button&gt;&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}&lt;/p&gt;&lt;/div&gt;
           &lt;div className="record-meta"&gt;{holdState(hold)}&lt;/div&gt;
           &lt;div className="availability"&gt;
             {!librarian &amp;&amp; (hold.status === 'waiting' || hold.status === 'ready') &amp;&amp; &lt;button className="button-link" type="button"
@@ -3917,15 +3927,20 @@ export function Holds({ librarian }: { librarian: boolean }) {
         &lt;/li&gt;)}
       &lt;/ul&gt;
     &lt;/&gt;}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null &amp;&amp; &lt;BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() =&gt; setOpenBookId(null)} onChanged={refresh} /&gt;}
   &lt;/section&gt;
 }
 </pre>
 <div class="file">frontend/src/Fines.tsx</div>
 <pre class="code long" data-source="frontend/src/Fines.tsx">import { useEffect, useState } from 'react'
 import { api, errorMessage, onReturnToPage } from './api'
+import { BookDetails } from './BookDetails'
 
 type Fine = {
   loan_id: number
+  book_id: number
   name: string
   title: string
   barcode: string
@@ -3956,6 +3971,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
   const [busy, setBusy] = useState&lt;number | null&gt;(null)
+  const [openBookId, setOpenBookId] = useState&lt;number | null&gt;(null)
 
   useEffect(() =&gt; {
     let current = true
@@ -4034,7 +4050,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
         &lt;p className="result-count" role="status"&gt;{rows.length} {rows.length === 1 ? 'fine' : 'fines'}&lt;/p&gt;
         &lt;ul className="records"&gt;
           {rows.map(fine =&gt; &lt;li className="catalogue-row" key={fine.loan_id}&gt;
-            &lt;div className="record-title"&gt;&lt;h2&gt;{fine.title}&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}&lt;/p&gt;&lt;/div&gt;
+            &lt;div className="record-title"&gt;&lt;h2&gt;&lt;button type="button" className="title-link" onClick={() =&gt; setOpenBookId(fine.book_id)}&gt;{fine.title}&lt;/button&gt;&lt;/h2&gt;&lt;p&gt;{librarian &amp;&amp; `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}&lt;/p&gt;&lt;/div&gt;
             &lt;div className="record-meta"&gt;Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}&lt;/div&gt;
             &lt;div className="availability"&gt;
               &lt;span&gt;{fine.fine_amount} Tk · {fineState(fine)}&lt;/span&gt;
@@ -4046,6 +4062,9 @@ export function Fines({ librarian }: { librarian: boolean }) {
           &lt;/li&gt;)}
         &lt;/ul&gt;
       &lt;/&gt;}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null &amp;&amp; &lt;BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() =&gt; setOpenBookId(null)} onChanged={refresh} /&gt;}
   &lt;/section&gt;
 }
 </pre>
@@ -4363,6 +4382,9 @@ input::placeholder { color: #637068; }
 .records { list-style: none; padding: 0; margin: 0; }
 .catalogue-row { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) 140px; gap: 20px; align-items: center; border-bottom: 1px solid var(--line); padding: 16px 0; }
 .record-title h2 { font-size: 22px; }
+/* A book title that opens the book's window (loans, holds, fines) */
+.title-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+.title-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .record-title p, .availability small { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .availability { text-align: right; font-variant-numeric: tabular-nums; }
 .availability &gt; span, .availability small { display: block; }
@@ -4410,8 +4432,12 @@ input::placeholder { color: #637068; }
 .book-tile .all-out { color: #8a4b35; }
 .book-tile:hover strong { text-decoration: underline; }
 .cover { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; background: #e4e2d8; border: 1px solid #d3d0c4; box-shadow: 0 1px 3px rgb(0 0 0 / .15); }
-.cover-drawn { display: flex; flex-direction: column; justify-content: space-between; padding: 12px 10px; color: #f8f5e9; font: 14px/1.2 var(--serif); overflow: hidden; border-left: 6px solid rgb(0 0 0 / .25); overflow-wrap: anywhere; }
-.cover-drawn small { font: 11px/1.3 "Segoe UI", system-ui, sans-serif; opacity: .85; }
+/* A drawn cover for a book without a picture: the title between two rules, the author below */
+.cover-drawn { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 16px 12px 12px; color: #fbf6e9; overflow: hidden; border-left: 6px solid rgb(0 0 0 / .3); overflow-wrap: anywhere; background-image: linear-gradient(160deg, rgb(255 255 255 / .12), rgb(0 0 0 / .2)); }
+.cover-drawn span { font: 16px/1.2 var(--serif); padding: 10px 0; border-block: 1px solid rgb(251 246 233 / .65); }
+.book-tile .cover-drawn small, .cover-drawn small { color: #f3e7cc; font: 600 10px/1.35 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.cover-large.cover-drawn span { font-size: 24px; }
+.cover-large.cover-drawn small { font-size: 12px; }
 .cover-large { width: 220px; }
 .dialog-backdrop { position: fixed; inset: 0; background: rgb(20 30 25 / .55); display: grid; place-items: start center; padding: 6vh 16px; overflow-y: auto; z-index: 10; }
 .book-dialog { position: relative; background: #faf9f5; width: min(840px, 100%); padding: clamp(20px, 4vw, 40px); border-top: 4px solid #b68950; }
