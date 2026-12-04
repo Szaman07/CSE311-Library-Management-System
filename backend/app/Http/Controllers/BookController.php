@@ -13,8 +13,8 @@ use Illuminate\Validation\Rule;
 class BookController extends Controller
 {
     /**
-     * GET /api/books: every book with its authors, genre (its section) and copy counts.
-     * Filters: ?q=tagore (title, Banglish title, ISBN or author), ?genre=7
+     * GET /api/books: every book with its authors, genre, section and copy counts.
+     * Filters: ?q=tagore (title, Banglish title, ISBN or author), ?genre=7, ?section=2
      */
     public function index(Request $request): JsonResponse
     {
@@ -25,6 +25,8 @@ class BookController extends Controller
                   b.published_year,
                   b.genre_id,
                   g.name AS genre,
+                  b.section_id,
+                  s.name AS section,
                   (SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ')
                      FROM book_author AS ba
                      JOIN author AS a ON a.author_id = ba.author_id
@@ -39,6 +41,7 @@ class BookController extends Controller
                     WHERE c.book_id = b.book_id AND c.status = 'available')  AS shelf_barcodes
                 FROM book AS b
                 LEFT JOIN genre AS g ON g.genre_id = b.genre_id
+                LEFT JOIN section AS s ON s.section_id = b.section_id
                 WHERE 1 = 1";
         $params = [];
 
@@ -56,6 +59,10 @@ class BookController extends Controller
         if ($request->filled('genre')) {
             $sql .= ' AND b.genre_id = ?';
             $params[] = $request->query('genre');
+        }
+        if ($request->filled('section')) {
+            $sql .= ' AND b.section_id = ?';
+            $params[] = $request->query('section');
         }
 
         $sql .= ' ORDER BY b.title';
@@ -87,6 +94,7 @@ class BookController extends Controller
             'publisher' => ['nullable', 'string', 'max:150'],
             'published_year' => ['nullable', 'integer'],
             'genre_id' => ['nullable', 'integer', 'exists:lib_catalog.genre,genre_id'],
+            'section_id' => ['nullable', 'integer', 'exists:lib_catalog.section,section_id'],
             'description' => ['nullable', 'string'],
             'author_ids' => ['array'],
             'author_ids.*' => ['integer', 'distinct', 'exists:lib_catalog.author,author_id'],
@@ -97,8 +105,8 @@ class BookController extends Controller
         $bookId = $db->transaction(function () use ($db, $data) {
             $db->insert(
                 'INSERT INTO book (isbn, title, title_banglish, publisher, published_year,
-                                   genre_id, description)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)',
+                                   genre_id, section_id, description)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 [
                     $data['isbn'],
                     $data['title'],
@@ -106,6 +114,7 @@ class BookController extends Controller
                     $data['publisher'] ?? null,
                     $data['published_year'] ?? null,
                     $data['genre_id'] ?? null,
+                    $data['section_id'] ?? null,
                     $data['description'] ?? null,
                 ]
             );
@@ -145,6 +154,9 @@ class BookController extends Controller
             'published_year' => ['sometimes', 'nullable', 'integer'],
             'genre_id' => [
                 'sometimes', 'nullable', 'integer', 'exists:lib_catalog.genre,genre_id',
+            ],
+            'section_id' => [
+                'sometimes', 'nullable', 'integer', 'exists:lib_catalog.section,section_id',
             ],
             'description' => ['sometimes', 'nullable', 'string'],
             'author_ids' => ['sometimes', 'array'],
@@ -261,8 +273,10 @@ class BookController extends Controller
         $db = DB::connection('lib_catalog');
 
         $book = $db->selectOne(
-            'SELECT b.*, g.name AS genre
-             FROM book AS b LEFT JOIN genre AS g ON g.genre_id = b.genre_id
+            'SELECT b.*, g.name AS genre, s.name AS section
+             FROM book AS b
+             LEFT JOIN genre AS g ON g.genre_id = b.genre_id
+             LEFT JOIN section AS s ON s.section_id = b.section_id
              WHERE b.book_id = ?',
             [$id]
         );

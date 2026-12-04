@@ -12,7 +12,7 @@ function CoverRow({ books, onOpen }: { books: FoundBook[]; onOpen: (bookId: numb
   return <ul className="shelf-row">
     {books.map(book => <li key={book.book_id}>
       <button type="button" className="book-tile" onClick={() => onOpen(book.book_id)}>
-        <Cover bookId={book.book_id} title={book.title ?? ''} authors={null} genreId={null} />
+        <Cover bookId={book.book_id} title={book.title ?? ''} authors={null} sectionId={null} />
         <strong>{book.title}</strong>
       </button>
     </li>)}
@@ -52,7 +52,7 @@ export function Recommendations({ onOpen }: { onOpen: (bookId: number) => void }
 }
 
 // In a book's window: books about similar things.
-// Librarians also see which sections fit the book best, to check its section.
+// Librarians also see which genres fit the book best, to check its genre.
 export function SimilarBooks({ bookId, librarian, onOpen }: {
   bookId: number
   librarian: boolean
@@ -70,7 +70,7 @@ export function SimilarBooks({ bookId, librarian, onOpen }: {
     if (librarian) {
       getGenreSuggestions(bookId)
         .then(rows => { if (current) setGenres(rows) })
-        .catch(() => { /* the section check is extra: skip it if it fails */ })
+        .catch(() => { /* the genre check is extra: skip it if it fails */ })
     }
     return () => { current = false }
   }, [bookId, librarian])
@@ -78,7 +78,7 @@ export function SimilarBooks({ bookId, librarian, onOpen }: {
   const genreNames = genres.map(genre => genre.name).join(', ')
 
   return <div className="similar-panel">
-    {genreNames && <p className="result-count">Sections that fit this book best: {genreNames}</p>}
+    {genreNames && <p className="result-count">Genres that fit this book best: {genreNames}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {!error && books === null && <p role="status">Finding similar books…</p>}
     {books && books.length > 0 && <>

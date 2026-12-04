@@ -107,6 +107,8 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 | `GET /api/authors`, `GET /api/genres` | both | Lists for filters and forms |
 | `POST /api/authors`, `PATCH /api/authors/3` | librarian | Adds or renames an author |
 | `POST /api/genres`, `PATCH /api/genres/2` | librarian | Adds or renames a genre |
+| `GET /api/sections` | both | The library's sections (Novels, Poetry, Manga & Graphic Novels …) in catalogue order: `[{section_id, name, position}]` |
+| `POST /api/sections`, `PATCH /api/sections/2` | librarian | Adds a section (it goes last), renames it (`{"name": …}`) or moves it (`{"move": "up"}` or `"down"`) |
 
 `GET /api/books` (already built)
 ```json
