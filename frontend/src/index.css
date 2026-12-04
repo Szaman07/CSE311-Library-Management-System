@@ -178,6 +178,9 @@ textarea { width: 100%; color: #242f28; background: #fff; border: 1px solid #a4b
 .add-book textarea { width: 100%; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; background: #fff; }
 .add-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 12px; }
 .add-copy .result-count { grid-column: 1 / -1; margin: 0; }
+.change-cover { display: grid; gap: 4px; margin-top: 10px; cursor: pointer; font-size: 14px; }
+.change-cover input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.change-cover small { color: var(--muted); }
 /* Holds */
 .place-hold { margin: 16px 0; }
 .place-hold .result-count { margin: 0 0 10px; }

@@ -48,6 +48,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/isbn/{isbn}', [BookController::class, 'lookupIsbn']);
     Route::post('/books/{id}/copies', [CopyController::class, 'store']);
     Route::patch('/copies/{id}', [CopyController::class, 'update']);
+    Route::post('/books/{id}/cover', [BookController::class, 'uploadCover']);
     Route::get('/authors', [AuthorController::class, 'index']);
     Route::post('/authors', [AuthorController::class, 'store']);
     Route::patch('/authors/{id}', [AuthorController::class, 'update']);

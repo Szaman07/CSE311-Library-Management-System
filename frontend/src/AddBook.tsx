@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
-  addAuthor, addBook, errorMessage, getAuthors, getGenres, lookupIsbn,
+  addAuthor, addBook, errorMessage, getAuthors, getGenres, lookupIsbn, uploadCover,
   type Author, type Genre, type NewBook, type Section,
 } from './api'
 
@@ -20,6 +20,7 @@ export function AddBook({ sections, onAdded, onCancel }: {
   const [year, setYear] = useState('')
   const [publisher, setPublisher] = useState('')
   const [description, setDescription] = useState('')
+  const [cover, setCover] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -84,6 +85,7 @@ export function AddBook({ sections, onAdded, onCancel }: {
       if (publisher.trim() !== '') book.publisher = publisher.trim()
       if (description.trim() !== '') book.description = description.trim()
       const saved = await addBook(book)
+      if (cover) await uploadCover(saved.book_id, cover)
       onAdded(saved.book_id)
     } catch (cause) {
       setError(errorMessage(cause))
@@ -126,6 +128,9 @@ export function AddBook({ sections, onAdded, onCancel }: {
       </label>
       <label className="form-field">Publisher
         <input value={publisher} onChange={event => setPublisher(event.target.value)} maxLength={150} disabled={busy} />
+      </label>
+      <label className="form-field add-book-wide">Cover picture (optional, a JPEG)
+        <input type="file" accept="image/jpeg" onChange={event => setCover(event.target.files?.[0] ?? null)} disabled={busy} />
       </label>
       <label className="form-field add-book-wide">What is it about? (optional)
         <textarea value={description} onChange={event => setDescription(event.target.value)} rows={3} disabled={busy} />

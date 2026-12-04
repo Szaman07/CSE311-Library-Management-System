@@ -189,6 +189,32 @@ class BookController extends Controller
     }
 
     /**
+     * POST /api/books/{id}/cover: a librarian uploads the book's cover picture (a JPEG, at most 4 MB).
+     * It is saved as backend/public/covers/<book_id>.jpg, where the pages look for covers.
+     */
+    public function uploadCover(Request $request, int $id): JsonResponse
+    {
+        if ($request->user()->role !== 'librarian') {
+            abort(403, 'Only librarians can change covers.');
+        }
+        $this->findBook($id);   // answers 404 if the book does not exist
+
+        $request->validate([
+            'cover' => ['required', 'file', 'mimes:jpg,jpeg', 'max:4096'],
+        ], [
+            'cover.mimes' => 'The cover must be a JPEG picture (.jpg).',
+        ]);
+
+        $folder = public_path('covers');
+        if (! is_dir($folder)) {
+            mkdir($folder);
+        }
+        $request->file('cover')->move($folder, $id.'.jpg');
+
+        return response()->json(['book_id' => $id, 'cover' => url('covers/'.$id.'.jpg')]);
+    }
+
+    /**
      * DELETE /api/books/{id}: only for a book that was never lent.
      */
     public function destroy(Request $request, int $id): Response
