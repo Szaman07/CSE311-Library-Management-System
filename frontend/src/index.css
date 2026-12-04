@@ -104,6 +104,21 @@ input::placeholder { color: #637068; }
 .plain-table caption { text-align: left; font: 20px var(--serif); color: var(--ink); margin-bottom: 6px; }
 .plain-table th, .plain-table td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
 .plain-table th { color: var(--muted); font-weight: 600; }
+/* Card requests: the student's form and the librarians' list */
+textarea { width: 100%; color: #242f28; background: #fff; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; }
+.card-request-form { display: grid; gap: 14px; max-width: 520px; margin-top: 18px; padding: 18px 20px; background: #eeefe7; border: 1px solid var(--line); }
+.card-request-form h3 { font: 20px var(--serif); color: var(--ink); margin: 0; }
+.card-request-form .member-actions { margin: 0; align-items: center; }
+.request-panel { background: #f6eedf; border: 1px solid #e2cfa9; border-left: 4px solid #b68950; padding: clamp(16px, 3vw, 24px); margin-bottom: 28px; }
+.request-panel h2 { margin: 0; }
+.request-panel h2 small { font: 600 14px "Segoe UI", system-ui, sans-serif; color: #8a5a2b; margin-left: 8px; }
+.request-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.request-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; padding: 14px 0; border-top: 1px solid #e2cfa9; }
+.request-row small { color: var(--muted); }
+.request-row .result-count { margin: 4px 0; }
+.request-details { font-style: italic; margin: 6px 0; }
+.request-decide { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: start; }
+.request-decide .form-error { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   .masthead-inner { min-height: 72px; }
@@ -118,4 +133,5 @@ input::placeholder { color: #637068; }
   .availability { grid-column: 2; grid-row: 1 / span 2; }
   .issue-form { grid-template-columns: 1fr; }
   .member-panel, .member-search { grid-template-columns: 1fr; }
+  .request-row, .request-decide { grid-template-columns: 1fr; }
 }

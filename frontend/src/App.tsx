@@ -105,7 +105,7 @@ export default function App() {
   } else if (page === 'account') {
     content = <>
       <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
-      {!librarian && <MyCard profile={profile} onChanged={retryProfile} />}
+      {!librarian && <MyCard profile={profile} />}
     </>
   } else if (page === 'members' && librarian) {
     content = <Members />

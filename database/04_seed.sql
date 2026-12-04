@@ -33,6 +33,10 @@ INSERT INTO library_card (card_no, account_id, issued_on, expires_on) VALUES
   ('LIB-0008', 8, CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY),
   ('LIB-0009', 9, CURDATE() - INTERVAL 120 DAY, CURDATE() + INTERVAL 245 DAY);
 
+-- A card request waiting for a librarian: Imran's card got wet.
+INSERT INTO card_request (account_id, reason, details, requested_at) VALUES
+  (8, 'damaged', 'The card got wet and the barcode no longer scans.', NOW() - INTERVAL 1 DAY);
+
 -- ---------------------------------------------------------------- lib_catalog
 
 USE lib_catalog;
