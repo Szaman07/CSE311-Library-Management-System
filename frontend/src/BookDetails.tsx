@@ -87,7 +87,8 @@ export function BookDetails({ bookId, librarian, sections, onClose, onChanged }:
         {book.description && <p className="description">{book.description}</p>}
         {!librarian && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
         {librarian && <CopiesTable book={book} />}
-        {librarian && <MoveToSection book={book} sections={sections} onMoved={moved} />}
+        {/* Pages without the section list (sections = []) open the window without this part. */}
+        {librarian && sections.length > 0 && <MoveToSection book={book} sections={sections} onMoved={moved} />}
       </div>
     </div>
   }
