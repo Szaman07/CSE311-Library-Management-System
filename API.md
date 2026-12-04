@@ -98,7 +98,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 | Endpoint | Who | Does |
 |---|---|---|
 | `GET /api/books?q=&genre=` | both | Search and browse (keyword search for now) |
-| `GET /api/books/5` | both | One book: details, authors, copies, expected return date if every copy is out, number of holds |
+| `GET /api/books/5` | both | One book: details, authors, copies, expected return date if every copy is out, number of holds; a student also gets `your_loan` (the copy they have out, or `null`) |
 | `GET /api/isbn/9780547928227` | librarian | Looks the ISBN up on Open Library to fill the form; saves nothing. `404` if Open Library does not know it |
 | `POST /api/books` | librarian | Adds a book |
 | `PATCH /api/books/5` | librarian | Edits a book |
@@ -137,7 +137,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 
 | Endpoint | Who | Does |
 |---|---|---|
-| `POST /api/loans` | librarian | Issues a book |
+| `POST /api/loans` | librarian | Issues a book. `409` if the copy is not on the shelf, the student has 3 books out, a 31+ day fine is unpaid, or the student already has a copy of this book |
 | `PATCH /api/loans/12/return` | librarian | Returns a book |
 | `PATCH /api/loans/12/renewal` | student | Asks to renew (own loan only) |
 | `PATCH /api/loans/12/renewal/verdict` | librarian | `{ "decision": "approved" }` or `"declined"` |
@@ -161,7 +161,7 @@ Runs as **one transaction**: locks the student's account row, then checks that t
 
 | Endpoint | Who | Does |
 |---|---|---|
-| `POST /api/holds` | student | `{ "book_id": 9 }`: asks to be told when a copy comes back (only when no copy is available) |
+| `POST /api/holds` | student | `{ "book_id": 9 }`: asks to be told when a copy comes back (only when no copy is available and the student does not have the book out) |
 | `PATCH /api/holds/4` | student | `{ "status": "cancelled" }`: no longer wants to be told (own hold only) |
 | `GET /api/holds?book_id=9` | both | Students get their own holds; librarians get all. Filter `status=waiting|ready` |
 
@@ -181,7 +181,7 @@ Placing a hold returns `409` if a copy is on the shelf (borrow it instead) or if
 | Endpoint | Who | Does |
 |---|---|---|
 | `GET /api/fines?status=unpaid` | both | Reads the `loan_fine_status` view. Students see their own; librarians see all. `status=unpaid|paid|blocking` |
-| `POST /api/fines` | librarian | Records a payment: `{ "loan_id": 4 }` |
+| `POST /api/fines` | librarian | Records a payment: `{ "loan_id": 4 }`, once the book is back (`409` while it is still out, because the fine is still growing) |
 
 The page never sends an amount. The server reads the amount from `loan_fine_status` (100, 200 or 300 Tk) and saves it, with the librarian as `received_by`. Paying a loan that is already paid returns `409`; a loan with no fine returns `404`.
 
