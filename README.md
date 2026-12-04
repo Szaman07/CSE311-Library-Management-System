@@ -1,6 +1,6 @@
 # Library Management System · fallback, XAMPP edition
 
-CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 44 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
+CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 45 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
 
 ## Run it (only XAMPP needed)
 
@@ -13,9 +13,9 @@ Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then
 
 The browser can only reach `backend/public`; the `.htaccess` file in this folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` (and the four lines at the top of `RESET-LIBRARY-DATA.cmd`) and reload.
 
-**What you can do:** browse the catalogue by section (Textbooks & Reference, General Non-fiction, Biography & Memoir, Novels, Short Stories & Novellas, Poetry, Plays, Bangla Literature, Children's & Young Adult, Manga & Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
+**What you can do:** browse the catalogue by section (Textbooks & Reference, General Non-fiction, Biography & Memoir, Novels, Short Stories & Novellas, Poetry, Plays, Bangla Literature, Children's & Young Adult, Manga & Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books (with a cover picture) and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
 
-**Book covers** are pictures in `backend/public/covers/<book_id>.jpg`, from Open Library. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
+**Book covers** are pictures in `backend/public/covers/<book_id>.jpg`; librarians can upload a new one from a book's window. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
 
 **Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
 

@@ -103,6 +103,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 | `POST /api/books` | librarian | Adds a book |
 | `PATCH /api/books/5` | librarian | Edits a book |
 | `DELETE /api/books/5` | librarian | Answers `204` with no body. Only if no copy was ever lent; otherwise `409` |
+| `POST /api/books/5/cover` | librarian | Uploads the cover picture: a form with a `cover` file (JPEG, at most 4 MB), saved as `backend/public/covers/5.jpg` |
 | `POST /api/books/5/copies` | librarian | Adds a copy: `{ "barcode": "C0050", "shelf_mark": "FA-01" }` |
 | `PATCH /api/copies/30` | librarian | Changes the shelf mark, or `{ "status": "withdrawn" }`; a copy on loan cannot be withdrawn (`409`) |
 | `GET /api/authors`, `GET /api/genres` | both | Lists for filters and forms |
