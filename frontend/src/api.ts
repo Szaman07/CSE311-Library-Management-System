@@ -129,6 +129,7 @@ export type BookDetails = {
   section: string | null
   authors: { author_id: number; name: string }[]
   copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
+  your_loan: { barcode: string; due_date: string } | null   // students: the copy they have out
   expected_back: string | null
   holds: number
 }
