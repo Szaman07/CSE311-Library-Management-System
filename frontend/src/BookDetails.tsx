@@ -1,17 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { addCopy, coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
+import { addCopy, coverAddress, errorMessage, getBook, moveBook, uploadCover, type BookDetails as Details, type Section } from './api'
 
 // Colours for drawn covers, one per section (picked by section_id).
 const COVER_COLOURS = ['#143c32', '#6b3e26', '#2e4a7d', '#6a2c4f', '#3d5a2a', '#7a5a12', '#4b3b6b', '#205e5b']
 
 // A book's cover: the picture in backend/public/covers if there is one, otherwise a drawn cover
 // with the title and authors on the section's colour.
-export function Cover({ bookId, title, authors, sectionId, large = false }: {
+// version changes after a librarian uploads a new picture, so the browser fetches it again.
+export function Cover({ bookId, title, authors, sectionId, large = false, version = 0 }: {
   bookId: number
   title: string
   authors: string | null
   sectionId: number | null
   large?: boolean
+  version?: number
 }) {
   const [noPicture, setNoPicture] = useState(false)
   let className = 'cover'
@@ -24,7 +26,9 @@ export function Cover({ bookId, title, authors, sectionId, large = false }: {
       {authors && <small>{authors}</small>}
     </div>
   }
-  return <img className={className} src={coverAddress(bookId)} alt="" loading="lazy" onError={() => setNoPicture(true)} />
+  let src = coverAddress(bookId)
+  if (version > 0) src += '?v=' + version
+  return <img className={className} src={src} alt="" loading="lazy" onError={() => setNoPicture(true)} />
 }
 
 // The window that opens when you click a book: cover, details and copies.
@@ -38,6 +42,7 @@ export function BookDetails({ bookId, librarian, sections, onClose, onChanged }:
   const [book, setBook] = useState<Details | null>(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
+  const [coverVersion, setCoverVersion] = useState(0)
 
   useEffect(() => {
     let current = true
@@ -69,7 +74,10 @@ export function BookDetails({ bookId, librarian, sections, onClose, onChanged }:
     const onShelf = book.copies.filter(copy => copy.status === 'available').length
     const usable = book.copies.filter(copy => copy.status !== 'withdrawn').length
     content = <div className="book-page">
-      <Cover bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large />
+      <div>
+        <Cover key={coverVersion} bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large version={coverVersion} />
+        {librarian && <ChangeCover bookId={book.book_id} onChanged={() => { setCoverVersion(Date.now()); onChanged() }} />}
+      </div>
       <div>
         <p className="eyebrow">{book.section ?? 'Not in a section'}</p>
         <h2 id="book-title">{book.title}</h2>
@@ -150,6 +158,33 @@ function AddCopy({ bookId, onAdded }: { bookId: number; onAdded: () => void }) {
     <button type="submit" className="button-primary" disabled={busy || barcode.trim() === ''}>{busy ? 'Adding…' : 'Add copy'}</button>
     {message && <p className="result-count" role="status">{message}</p>}
   </form>
+}
+
+// Librarians: upload a new cover picture for this book.
+function ChangeCover({ bookId, onChanged }: { bookId: number; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  async function upload(file: File | undefined) {
+    if (!file) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await uploadCover(bookId, file)
+      setMessage('Cover changed.')
+      onChanged()
+    } catch (cause) {
+      setMessage(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <label className="change-cover">
+    <span className="button-link">{busy ? 'Uploading…' : 'Change cover'}</span>
+    <input type="file" accept="image/jpeg" disabled={busy} onChange={event => upload(event.target.files?.[0])} />
+    {message && <small role="status">{message}</small>}
+  </label>
 }
 
 // Librarians: move the book to another section. Its genre stays as it is.
