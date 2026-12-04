@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { addCopy, coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
 import { SimilarBooks } from './Discovery'
 
 // Colours for drawn covers, one per section (picked by section_id).
@@ -91,6 +91,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
         {book.description && <p className="description">{book.description}</p>}
         {!librarian && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
         {librarian && <CopiesTable book={book} />}
+        {librarian && <AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} />}
         {/* Pages without the section list (sections = []) open the window without this part. */}
         {librarian && sections.length > 0 && <MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} />}
         {discovery && <SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} />}
@@ -119,6 +120,41 @@ function CopiesTable({ book }: { book: Details }) {
       </tr>)}
     </tbody>
   </table>
+}
+
+// Librarians: add a copy of this book: the barcode on its label and the shelf it stands on.
+function AddCopy({ bookId, onAdded }: { bookId: number; onAdded: () => void }) {
+  const [barcode, setBarcode] = useState('')
+  const [shelfMark, setShelfMark] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setMessage('')
+    try {
+      await addCopy(bookId, barcode.trim(), shelfMark.trim())
+      setMessage(`Copy ${barcode.trim()} added.`)
+      setBarcode('')
+      onAdded()
+    } catch (cause) {
+      setMessage(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <form className="add-copy" onSubmit={save}>
+    <label className="form-field">New copy: barcode
+      <input value={barcode} onChange={event => setBarcode(event.target.value)} required maxLength={30} placeholder="e.g. C0600" disabled={busy} />
+    </label>
+    <label className="form-field">Shelf mark
+      <input value={shelfMark} onChange={event => setShelfMark(event.target.value)} maxLength={30} placeholder="e.g. PH-08" disabled={busy} />
+    </label>
+    <button type="submit" className="button-primary" disabled={busy || barcode.trim() === ''}>{busy ? 'Adding…' : 'Add copy'}</button>
+    {message && <p className="result-count" role="status">{message}</p>}
+  </form>
 }
 
 // Librarians: move the book to another section. Its genre stays as it is.
