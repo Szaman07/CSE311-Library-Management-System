@@ -107,7 +107,7 @@ pre.long { break-inside: auto; }
 <div class="subtitle">How the API works, how to build and test an endpoint, and how to build each feature</div>
 <hr class="titlerule">
 
-<p>Build and explain the Library Management System from the same files that run in <b>Library-fallback-xampp.zip</b>. The release contains a Laravel API with 44 routes, sample data in three MariaDB databases, Smart Discovery search (section 8.6) and a working React interface, all served by XAMPP’s Apache from <code>htdocs</code>. Start with the browser, trace a real request in section 6, then use section 8 for the controller files and repeatable checks. Every file we wrote is printed in full: use the HTML guide’s <b>Copy entire file</b> button when editing or reassembling the project. The PDF is the reading copy.</p>
+<p>Build and explain the Library Management System from the same files that run in <b>Library-fallback-xampp.zip</b>. The release contains a Laravel API with 45 routes, sample data in three MariaDB databases, Smart Discovery search (section 8.6) and a working React interface, all served by XAMPP’s Apache from <code>htdocs</code>. Start with the browser, trace a real request in section 6, then use section 8 for the controller files and repeatable checks. Every file we wrote is printed in full: use the HTML guide’s <b>Copy entire file</b> button when editing or reassembling the project. The PDF is the reading copy.</p>
 <nav aria-label="Guide contents"><a href="#s0">Launch</a> · <a href="#s0.5">What is new</a> · <a href="#s4">Test data</a> · <a href="#s5">Postman or curl</a> · <a href="#s6">Worked example</a> · <a href="#s7">Team roles</a> · <a href="#s8">Backend code</a> · <a href="#s9">Frontend</a> · <a href="#source-files">Source appendix</a></nav>
 
 <h2 id="s0"><span class="n">0</span>Start the library in XAMPP</h2>
@@ -142,7 +142,7 @@ pre.long { break-inside: auto; }
 <tr><td>A book’s title in My loans / Circulation, My holds / Holds and Fines opens the same window.</td><td>Everyone</td><td>Loans, holds, fines</td><td>Loans.tsx, Holds.tsx, Fines.tsx</td></tr>
 <tr><td>Place a hold online when every copy is out; see and cancel it under My holds; a notice says when the book is back.</td><td>Students</td><td>Book window; My holds</td><td>Holds.tsx, HoldController.php</td></tr>
 <tr><td>See the library card, and ask for a new one with a form (lost, damaged, stolen, expired or other, with a note). The card keeps working; the request waits for every librarian until one reissues the card or rejects it, and either way the student goes to the desk.</td><td>Students</td><td>My account</td><td>Cards.tsx, CardRequestController.php, <code>card_request</code> table</td></tr>
-<tr><td>Add a book straight into a section (Fill in from ISBN uses Open Library), then add its copies (barcode and shelf mark) in the book’s window.</td><td>Librarians</td><td>Catalogue → Add a book; book window</td><td>AddBook.tsx, BookDetails.tsx</td></tr>
+<tr><td>Add a book straight into a section, with its cover picture (Fill in from ISBN uses Open Library), then add its copies (barcode and shelf mark) in the book’s window. Change cover replaces the picture.</td><td>Librarians</td><td>Catalogue → Add a book; book window</td><td>AddBook.tsx, BookDetails.tsx, <code>POST /api/books/{id}/cover</code></td></tr>
 <tr><td>Put the sections in order, rename and add them; move a book to another section.</td><td>Librarians</td><td>Catalogue → Arrange sections; book window</td><td>Sections.tsx, SectionController.php (<code>/api/sections</code>)</td></tr>
 <tr><td>Members page: card requests waiting (reissue or reject, with a note), find a student, see card, loans and fines, issue or reissue a card, approve, suspend, reactivate.</td><td>Librarians</td><td>Members</td><td>Members.tsx, MemberController.php (<code>?q=</code>)</td></tr>
 <tr><td>Fines of one student.</td><td>Librarians</td><td>Fines → Student ID or name</td><td>Fines.tsx, FineController.php (<code>?student=</code>)</td></tr>
@@ -679,6 +679,22 @@ export const addBook = (book: NewBook) =&gt; api&lt;BookDetails&gt;('/api/books'
 export const lookupIsbn = (isbn: string) =&gt; api&lt;IsbnLookup&gt;(`/api/isbn/${isbn}`)
 export const addCopy = (bookId: number, barcode: string, shelfMark: string) =&gt;
   api&lt;{ copy_id: number }&gt;(`/api/books/${bookId}/copies`, 'POST', { barcode, shelf_mark: shelfMark })
+
+// Librarians: upload a book's cover picture (a JPEG). Sent as a form with a file, not as JSON.
+export async function uploadCover(bookId: number, file: File) {
+  const form = new FormData()
+  form.append('cover', file)
+  const headers = new Headers({ Accept: 'application/json' })
+  const token = getToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(addressOf(`/api/books/${bookId}/cover`), { method: 'POST', headers, body: form })
+  const data = await res.json().catch(() =&gt; null)
+  if (!res.ok) {
+    const validation = Object.values(data?.errors ?? {}).flat().join(' ')
+    throw new Error(validation || data?.message || `Upload failed (${res.status}).`)
+  }
+  return data as { book_id: number; cover: string }
+}
 
 // The cover picture of a book: backend/public/covers/&lt;book_id&gt;.jpg, next to the built pages.
 export const coverAddress = (bookId: number) =&gt; new URL(`covers/${bookId}.jpg`, appAddress).href
@@ -1470,6 +1486,32 @@ class BookController extends Controller
         });
 
         return response()-&gt;json($this-&gt;findBook($id));
+    }
+
+    /**
+     * POST /api/books/{id}/cover: a librarian uploads the book's cover picture (a JPEG, at most 4 MB).
+     * It is saved as backend/public/covers/&lt;book_id&gt;.jpg, where the pages look for covers.
+     */
+    public function uploadCover(Request $request, int $id): JsonResponse
+    {
+        if ($request-&gt;user()-&gt;role !== 'librarian') {
+            abort(403, 'Only librarians can change covers.');
+        }
+        $this-&gt;findBook($id);   // answers 404 if the book does not exist
+
+        $request-&gt;validate([
+            'cover' =&gt; ['required', 'file', 'mimes:jpg,jpeg', 'max:4096'],
+        ], [
+            'cover.mimes' =&gt; 'The cover must be a JPEG picture (.jpg).',
+        ]);
+
+        $folder = public_path('covers');
+        if (! is_dir($folder)) {
+            mkdir($folder);
+        }
+        $request-&gt;file('cover')-&gt;move($folder, $id.'.jpg');
+
+        return response()-&gt;json(['book_id' =&gt; $id, 'cover' =&gt; url('covers/'.$id.'.jpg')]);
     }
 
     /**
@@ -2521,7 +2563,7 @@ api POST /api/fines '{"loan_id": 4}'                    # 403 (student)</pre>
 <p>Without Ollama, the sample index still loads from <code>06_discovery_index.sql</code>. Smart search keeps its keyword and spelling matches, and Similar books and Recommended for you still work. Only search by meaning and the rebuild need the model. On 20 test queries (descriptive, exact title, misspelled and Banglish) against all 370 books, keyword search found 4 of the books. Smart search found all 20, and 19 came first: for <code>a school for young wizards</code>, A Wizard of Earthsea comes before Harry Potter. Search by meaning also found all 20, 18 of them first.</p>
 
 <h3 id="s8.7"><span class="n">8.7</span>The complete routes file</h3>
-<p>This file includes all 44 implemented routes. Laravel adds the <code>/api</code> prefix. Two routes are public, and the signed-in group contains the remaining 42. Copy it as one file.</p>
+<p>This file includes all 45 implemented routes. Laravel adds the <code>/api</code> prefix. Two routes are public, and the signed-in group contains the remaining 43. Copy it as one file.</p>
 <div class="file">backend/routes/api.php</div>
 <pre class="code long" data-source="backend/routes/api.php">&lt;?php
 
@@ -2573,6 +2615,7 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
     Route::get('/isbn/{isbn}', [BookController::class, 'lookupIsbn']);
     Route::post('/books/{id}/copies', [CopyController::class, 'store']);
     Route::patch('/copies/{id}', [CopyController::class, 'update']);
+    Route::post('/books/{id}/cover', [BookController::class, 'uploadCover']);
     Route::get('/authors', [AuthorController::class, 'index']);
     Route::post('/authors', [AuthorController::class, 'store']);
     Route::patch('/authors/{id}', [AuthorController::class, 'update']);
@@ -2621,7 +2664,7 @@ Route::middleware('auth:sanctum')-&gt;group(function () {
 <tr><td>Holds.tsx</td><td>My holds (students: cancel a hold) and Holds (librarians), the Place a hold button for the book window, and the notice at the top of every page when a book is back.</td></tr>
 <tr><td>Members.tsx</td><td>Librarians: card requests waiting (reissue or reject, with a note to the student); find a student by ID, name or email; see their card, card history, loans and fines; issue or reissue a card; approve, suspend or reactivate. Pending registrations are listed here too.</td></tr>
 <tr><td>Cards.tsx</td><td>The library card drawn like the plastic one, and My library card under My account with the form to ask for a new card and the answer to the latest request.</td></tr>
-<tr><td>AddBook.tsx</td><td>Librarians: Add a book on the catalogue page (ISBN with Fill in from ISBN, title, authors, section, genre, year, publisher, description).</td></tr></tbody></table>
+<tr><td>AddBook.tsx</td><td>Librarians: Add a book on the catalogue page (ISBN with Fill in from ISBN, title, authors, section, genre, year, publisher, cover picture, description).</td></tr></tbody></table>
 <p>Use section 8’s requests for the additional operations, including issuing cards, editing books, creating holds and processing renewals. Those actions have working API endpoints. Dedicated React forms for them remain future work. Fine payment already has its page.</p>
 <h3 id="s9.1"><span class="n">9.1</span>Edit and rebuild the frontend</h3>
 <p>With Node.js 22.12 or newer and package registry access, run Laravel’s development server in one terminal and Vite in another, both opened in the project folder:</p>
@@ -2655,7 +2698,7 @@ export default defineConfig({
 })
 </pre>
 <h2 id="s10"><span class="n">10</span>Quick answers</h2>
-<p class="qa"><b>How is this edition different from the full edition?</b> This edition has 44 routes and the newer pages of section 0.5; the full edition still has 41 routes (with the rebuild route) and the older pages. The full edition brings its own MariaDB 11.8 and keeps meanings in a VECTOR column that SQL compares with <code>VEC_DISTANCE_COSINE</code>. This one keeps them as JSON text on XAMPP’s MariaDB 10.4 and compares them in PHP. Both rank the books the same way.</p>
+<p class="qa"><b>How is this edition different from the full edition?</b> This edition has 45 routes and the newer pages of section 0.5; the full edition still has 41 routes (with the rebuild route) and the older pages. The full edition brings its own MariaDB 11.8 and keeps meanings in a VECTOR column that SQL compares with <code>VEC_DISTANCE_COSINE</code>. This one keeps them as JSON text on XAMPP’s MariaDB 10.4 and compares them in PHP. Both rank the books the same way.</p>
 <p class="qa"><b>What should Sadman study first?</b> Trace login in section 8.1, then the protected routes in section 8.7. Follow the fine example in section 6. Finally explain how Smart Discovery ranks books in section 8.6.</p>
 <p class="qa"><b>When does a transaction matter?</b> Issuing a book changes both an open loan and the copy’s availability. Grouping those writes lets MariaDB commit them together or roll them back if the operation fails.</p>
 <p class="qa"><b>What does paying a fine do to the card?</b> For a loan 31 or more days overdue, the payment and the card swap run in one transaction: the old card is kept as <code>replaced</code> and a new active card is issued. Smaller fines leave the card alone.</p>
@@ -3374,7 +3417,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
 </pre>
 <div class="file">frontend/src/BookDetails.tsx</div>
 <pre class="code long" data-source="frontend/src/BookDetails.tsx">import { useEffect, useState, type FormEvent } from 'react'
-import { addCopy, coverAddress, errorMessage, getBook, moveBook, type BookDetails as Details, type Section } from './api'
+import { addCopy, coverAddress, errorMessage, getBook, moveBook, uploadCover, type BookDetails as Details, type Section } from './api'
 import { SimilarBooks } from './Discovery'
 import { PlaceHold } from './Holds'
 
@@ -3383,12 +3426,14 @@ const COVER_COLOURS = ['#143c32', '#6b3e26', '#2e4a7d', '#6a2c4f', '#3d5a2a', '#
 
 // A book's cover: the picture in backend/public/covers if there is one, otherwise a drawn cover
 // with the title and authors on the section's colour.
-export function Cover({ bookId, title, authors, sectionId, large = false }: {
+// version changes after a librarian uploads a new picture, so the browser fetches it again.
+export function Cover({ bookId, title, authors, sectionId, large = false, version = 0 }: {
   bookId: number
   title: string
   authors: string | null
   sectionId: number | null
   large?: boolean
+  version?: number
 }) {
   const [noPicture, setNoPicture] = useState(false)
   let className = 'cover'
@@ -3401,7 +3446,9 @@ export function Cover({ bookId, title, authors, sectionId, large = false }: {
       {authors &amp;&amp; &lt;small&gt;{authors}&lt;/small&gt;}
     &lt;/div&gt;
   }
-  return &lt;img className={className} src={coverAddress(bookId)} alt="" loading="lazy" onError={() =&gt; setNoPicture(true)} /&gt;
+  let src = coverAddress(bookId)
+  if (version &gt; 0) src += '?v=' + version
+  return &lt;img className={className} src={src} alt="" loading="lazy" onError={() =&gt; setNoPicture(true)} /&gt;
 }
 
 // The window that opens when you click a book: cover, details and copies.
@@ -3418,6 +3465,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
   const [book, setBook] = useState&lt;Details | null&gt;(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
+  const [coverVersion, setCoverVersion] = useState(0)
 
   useEffect(() =&gt; {
     let current = true
@@ -3449,7 +3497,10 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
     const onShelf = book.copies.filter(copy =&gt; copy.status === 'available').length
     const usable = book.copies.filter(copy =&gt; copy.status !== 'withdrawn').length
     content = &lt;div className="book-page"&gt;
-      &lt;Cover bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large /&gt;
+      &lt;div&gt;
+        &lt;Cover key={coverVersion} bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large version={coverVersion} /&gt;
+        {librarian &amp;&amp; &lt;ChangeCover bookId={book.book_id} onChanged={() =&gt; { setCoverVersion(Date.now()); onChanged() }} /&gt;}
+      &lt;/div&gt;
       &lt;div&gt;
         &lt;p className="eyebrow"&gt;{book.section ?? 'Not in a section'}&lt;/p&gt;
         &lt;h2 id="book-title"&gt;{book.title}&lt;/h2&gt;
@@ -3532,6 +3583,33 @@ function AddCopy({ bookId, onAdded }: { bookId: number; onAdded: () =&gt; void }
     &lt;button type="submit" className="button-primary" disabled={busy || barcode.trim() === ''}&gt;{busy ? 'Adding…' : 'Add copy'}&lt;/button&gt;
     {message &amp;&amp; &lt;p className="result-count" role="status"&gt;{message}&lt;/p&gt;}
   &lt;/form&gt;
+}
+
+// Librarians: upload a new cover picture for this book.
+function ChangeCover({ bookId, onChanged }: { bookId: number; onChanged: () =&gt; void }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  async function upload(file: File | undefined) {
+    if (!file) return
+    setBusy(true)
+    setMessage('')
+    try {
+      await uploadCover(bookId, file)
+      setMessage('Cover changed.')
+      onChanged()
+    } catch (cause) {
+      setMessage(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return &lt;label className="change-cover"&gt;
+    &lt;span className="button-link"&gt;{busy ? 'Uploading…' : 'Change cover'}&lt;/span&gt;
+    &lt;input type="file" accept="image/jpeg" disabled={busy} onChange={event =&gt; upload(event.target.files?.[0])} /&gt;
+    {message &amp;&amp; &lt;small role="status"&gt;{message}&lt;/small&gt;}
+  &lt;/label&gt;
 }
 
 // Librarians: move the book to another section. Its genre stays as it is.
@@ -4433,7 +4511,7 @@ export function MyCard({ profile }: { profile: Profile }) {
 <div class="file">frontend/src/AddBook.tsx</div>
 <pre class="code long" data-source="frontend/src/AddBook.tsx">import { useEffect, useState, type FormEvent } from 'react'
 import {
-  addAuthor, addBook, errorMessage, getAuthors, getGenres, lookupIsbn,
+  addAuthor, addBook, errorMessage, getAuthors, getGenres, lookupIsbn, uploadCover,
   type Author, type Genre, type NewBook, type Section,
 } from './api'
 
@@ -4453,6 +4531,7 @@ export function AddBook({ sections, onAdded, onCancel }: {
   const [year, setYear] = useState('')
   const [publisher, setPublisher] = useState('')
   const [description, setDescription] = useState('')
+  const [cover, setCover] = useState&lt;File | null&gt;(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -4517,6 +4596,7 @@ export function AddBook({ sections, onAdded, onCancel }: {
       if (publisher.trim() !== '') book.publisher = publisher.trim()
       if (description.trim() !== '') book.description = description.trim()
       const saved = await addBook(book)
+      if (cover) await uploadCover(saved.book_id, cover)
       onAdded(saved.book_id)
     } catch (cause) {
       setError(errorMessage(cause))
@@ -4559,6 +4639,9 @@ export function AddBook({ sections, onAdded, onCancel }: {
       &lt;/label&gt;
       &lt;label className="form-field"&gt;Publisher
         &lt;input value={publisher} onChange={event =&gt; setPublisher(event.target.value)} maxLength={150} disabled={busy} /&gt;
+      &lt;/label&gt;
+      &lt;label className="form-field add-book-wide"&gt;Cover picture (optional, a JPEG)
+        &lt;input type="file" accept="image/jpeg" onChange={event =&gt; setCover(event.target.files?.[0] ?? null)} disabled={busy} /&gt;
       &lt;/label&gt;
       &lt;label className="form-field add-book-wide"&gt;What is it about? (optional)
         &lt;textarea value={description} onChange={event =&gt; setDescription(event.target.value)} rows={3} disabled={busy} /&gt;
@@ -4754,6 +4837,9 @@ textarea { width: 100%; color: #242f28; background: #fff; border: 1px solid #a4b
 .add-book textarea { width: 100%; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; background: #fff; }
 .add-copy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 12px; }
 .add-copy .result-count { grid-column: 1 / -1; margin: 0; }
+.change-cover { display: grid; gap: 4px; margin-top: 10px; cursor: pointer; font-size: 14px; }
+.change-cover input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.change-cover small { color: var(--muted); }
 /* Holds */
 .place-hold { margin: 16px 0; }
 .place-hold .result-count { margin: 0 0 10px; }
@@ -8099,7 +8185,7 @@ class LibraryCards
 <div class="file">README.md</div>
 <pre class="code long" data-source="README.md"># Library Management System · fallback, XAMPP edition
 
-CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 44 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
+CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 45 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
 
 ## Run it (only XAMPP needed)
 
@@ -8112,9 +8198,9 @@ Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then
 
 The browser can only reach `backend/public`; the `.htaccess` file in this folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` (and the four lines at the top of `RESET-LIBRARY-DATA.cmd`) and reload.
 
-**What you can do:** browse the catalogue by section (Textbooks &amp; Reference, General Non-fiction, Biography &amp; Memoir, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children's &amp; Young Adult, Manga &amp; Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
+**What you can do:** browse the catalogue by section (Textbooks &amp; Reference, General Non-fiction, Biography &amp; Memoir, Novels, Short Stories &amp; Novellas, Poetry, Plays, Bangla Literature, Children's &amp; Young Adult, Manga &amp; Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books (with a cover picture) and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
 
-**Book covers** are pictures in `backend/public/covers/&lt;book_id&gt;.jpg`, from Open Library. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
+**Book covers** are pictures in `backend/public/covers/&lt;book_id&gt;.jpg`; librarians can upload a new one from a book's window. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
 
 **Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning and the rebuild need Ollama: install it and run `ollama pull bge-m3` once. Without it, every other feature works and the catalogue says meaning search is offline.
 
@@ -8243,6 +8329,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 | `POST /api/books` | librarian | Adds a book |
 | `PATCH /api/books/5` | librarian | Edits a book |
 | `DELETE /api/books/5` | librarian | Answers `204` with no body. Only if no copy was ever lent; otherwise `409` |
+| `POST /api/books/5/cover` | librarian | Uploads the cover picture: a form with a `cover` file (JPEG, at most 4 MB), saved as `backend/public/covers/5.jpg` |
 | `POST /api/books/5/copies` | librarian | Adds a copy: `{ "barcode": "C0050", "shelf_mark": "FA-01" }` |
 | `PATCH /api/copies/30` | librarian | Changes the shelf mark, or `{ "status": "withdrawn" }`; a copy on loan cannot be withdrawn (`409`) |
 | `GET /api/authors`, `GET /api/genres` | both | Lists for filters and forms |
