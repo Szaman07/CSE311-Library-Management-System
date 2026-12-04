@@ -133,7 +133,10 @@ export function Holds({ librarian }: { librarian: boolean }) {
       <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'hold' : 'holds'}</p>
       <ul className="records">
         {rows.map(hold => <li className="catalogue-row" key={hold.hold_id}>
-          <div className="record-title"><h2><button type="button" className="title-link" onClick={() => setOpenBookId(hold.book_id)}>{hold.title}</button></h2><p>{librarian && `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}</p></div>
+          <div className="record-title">
+            <h2><button type="button" className="title-link" onClick={() => setOpenBookId(hold.book_id)}>{hold.title}</button></h2>
+            <p>{librarian && `${hold.name} · ${hold.student_no} · `}Placed {hold.placed_at.slice(0, 10)}</p>
+          </div>
           <div className="record-meta">{holdState(hold)}</div>
           <div className="availability">
             {!librarian && (hold.status === 'waiting' || hold.status === 'ready') && <button className="button-link" type="button"

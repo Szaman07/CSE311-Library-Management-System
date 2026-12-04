@@ -122,7 +122,10 @@ export function Loans({ librarian }: { librarian: boolean }) {
         <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'loan' : 'loans'}</p>
         <ul className="records">
           {rows.map(loan => <li className="catalogue-row" key={loan.loan_id}>
-            <div className="record-title"><h2><button type="button" className="title-link" onClick={() => setOpenBookId(loan.book_id)}>{loan.title}</button></h2><p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p></div>
+            <div className="record-title">
+              <h2><button type="button" className="title-link" onClick={() => setOpenBookId(loan.book_id)}>{loan.title}</button></h2>
+              <p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p>
+            </div>
             <div className="record-meta">Issued {loan.issued_at.slice(0, 10)}</div>
             <div className="availability">
               <span>{loan.returned_at ? `Returned ${loan.returned_at.slice(0, 10)}` : `Due ${loan.due_date}`}</span>

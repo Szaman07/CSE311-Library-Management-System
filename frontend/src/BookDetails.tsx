@@ -101,7 +101,7 @@ export function BookDetails({ bookId, librarian, sections, discovery, onOpen, on
         {book.description && <p className="description">{book.description}</p>}
         {!librarian && yours && <p className="form-notice">You have this book: copy {yours.barcode}, due {yours.due_date}.</p>}
         {!librarian && !yours && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
-        {!librarian && onShelf === 0 && <PlaceHold key={book.book_id} bookId={book.book_id} />}
+        {!librarian && !yours && onShelf === 0 && <PlaceHold key={book.book_id} bookId={book.book_id} />}
         {librarian && <CopiesTable book={book} />}
         {librarian && <AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} />}
         {/* Pages without the section list (sections = []) open the window without this part. */}

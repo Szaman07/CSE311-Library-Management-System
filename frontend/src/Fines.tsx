@@ -115,7 +115,10 @@ export function Fines({ librarian }: { librarian: boolean }) {
         <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'fine' : 'fines'}</p>
         <ul className="records">
           {rows.map(fine => <li className="catalogue-row" key={fine.loan_id}>
-            <div className="record-title"><h2><button type="button" className="title-link" onClick={() => setOpenBookId(fine.book_id)}>{fine.title}</button></h2><p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p></div>
+            <div className="record-title">
+              <h2><button type="button" className="title-link" onClick={() => setOpenBookId(fine.book_id)}>{fine.title}</button></h2>
+              <p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p>
+            </div>
             <div className="record-meta">Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}</div>
             <div className="availability">
               <span>{fine.fine_amount} Tk · {fineState(fine)}</span>
