@@ -18,7 +18,7 @@ class FineController extends Controller
     {
         $me = $request->user();
 
-        $sql = "SELECT f.loan_id, f.account_id, a.name, a.student_no, b.title, c.barcode,
+        $sql = "SELECT f.loan_id, f.account_id, a.name, a.student_no, b.book_id, b.title, c.barcode,
                        f.due_date, f.returned_at, f.days_overdue,
                        f.fine_amount, f.is_paid, f.blocks_borrowing
                 FROM loan_fine_status AS f
