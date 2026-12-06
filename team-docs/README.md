@@ -1,26 +1,26 @@
-# Team documents
+# Team Documents
 
-CSE311L, Section 6, Group 4 (Sadman Zaman · Ayat Ibne Shakhawot · Faiyaz Intesar · Munia Islam Srabon): design, viva, and testing documents for the University Library Management System (`v1.0.0`).
+CSE311L, Section 6, Group 4 (Sadman Zaman, Ayat Ibne Shakhawot, Faiyaz Intesar, Munia Islam Srabon): design, viva, and testing documentation for the University Library Management System (`v1.0.0`).
 
-| File | What it is |
+| File | Description |
 | --- | --- |
-| [Beginner starter guide](Beginner-Starter-Guide.md) · [visual HTML](viva/Beginner-Starter-Guide.html) · [printable PDF](viva/Beginner-Starter-Guide.pdf) | Zero-experience guide to running the fresh release ZIP in XAMPP in under 5 minutes, with diagrams, folder-structure check, 2-minute test tour, and troubleshooting fixes. |
-| [Team division, branch workflow & viva guide](Team-Division-Workflow-and-Viva-Guide.md) | 4-person work division mapped to GitHub branches, Git workflow, plain-English file-by-file code explanation for teammates, timed 4-speaker demo script, and project viva Q&A bank. |
-| [Feature walkthrough](viva/Feature-walkthrough.html) · [print edition](viva/Feature-walkthrough.pdf) · [PHP source](viva/PHP-source.zip) | Follow a user action through React, Laravel and MariaDB. Includes diagrams, worked line readings and the entry points for all 45 routes in the viva edition. |
-| [Rebuild from GitHub](viva/Rebuild-from-source.md) | Start in a new folder, install the locked dependencies, build React for XAMPP, then check one borrowed copy in both the student and librarian screens. |
-| [Quick API guide (compact)](viva/Quick-API-Guide.html) · [printable PDF](viva/Quick-API-Guide.pdf) | **Start here for the API:** short, beginner-friendly reference for all 45 routes, roles, JSON examples, Postman/curl quick start, and error fixes — zero giant code dumps. |
-| [Full API guide and source archive](viva/API-Guide.html) · [print edition](viva/API-Guide.pdf) | Complete 174-page archival edition embedding every source file for offline copy-paste or rebuilding from scratch. |
-| `LMS-ERD.svg`, `LMS-ERD.pdf`, `LMS-ERD.png` | The ERD in Chen notation: 3 databases, 12 entity sets, 14 relationship sets. The SVG opens in any browser and stays sharp when zoomed; the PDF prints on A4 landscape. |
-| `LMS-ERD-Guide.pdf` | Every box and line of the ERD in plain words, with the column that stores each link. |
-| `LMS-ERD-Viva-Sheet.pdf` | What to point at and what to say about the ERD, part by part, with likely questions. |
-| `Testing-Guide.pdf` | How to run the release ZIP in XAMPP from `htdocs` and test every feature as a student and as a librarian, plus the results of the automated checks. |
+| [Beginner Starter Guide](Beginner-Starter-Guide.md) · [HTML](viva/Beginner-Starter-Guide.html) · [PDF](viva/Beginner-Starter-Guide.pdf) | Setup guide for running `Library-XAMPP-viva.zip` in XAMPP, with folder checks, live MariaDB monitoring, and troubleshooting. |
+| [Team Division, Branch Workflow and Viva Guide](Team-Division-Workflow-and-Viva-Guide.md) | Four-person work division mapped to GitHub branches, Git workflow, per-member file summaries, demo script, and viva Q&A. |
+| [Feature Walkthrough](viva/Feature-walkthrough.html) · [PDF](viva/Feature-walkthrough.pdf) · [PHP source](viva/PHP-source.zip) | Traces user actions from React through Laravel to MariaDB, with flow diagrams, line readings, and entry points for all 48 routes. |
+| [Rebuild from Source](viva/Rebuild-from-source.md) | Instructions for cloning any branch, installing Composer and npm packages, building React for XAMPP, and verifying all three layers. |
+| [Quick API Guide](viva/Quick-API-Guide.html) · [PDF](viva/Quick-API-Guide.pdf) | Compact reference for all 48 routes, caller roles, JSON examples, Postman setup, and HTTP status codes. |
+| [Complete API Guide and Source Archive](viva/API-Guide.html) · [PDF](viva/API-Guide.pdf) | 199-page archival edition embedding the full source kit for offline rebuilding. |
+| `LMS-ERD.svg`, `LMS-ERD.pdf`, `LMS-ERD.png` | Chen-notation ERD: 3 databases, 13 entity sets, 15 relationship sets, and notation legend. Prints cleanly on one A4 landscape page. |
+| `LMS-ERD-Guide.pdf` | Plain-English explanation of every entity set, attribute, relationship diamond, and foreign key column on the ERD. |
+| `LMS-ERD-Viva-Sheet.pdf` | Concise viva speaking guide organized by team member and GitHub branch. |
+| `Testing-Guide.pdf` | Manual browser walkthrough for both roles, live phpMyAdmin/PowerShell queries, and automated test results. |
 
-The ERD matches `database/01_lib_members.sql` to `05_lib_discovery.sql`:
+The ERD matches `database/01_lib_members.sql` through `05_lib_discovery.sql`:
 
-| Database | Entity sets |
+| Database | Entity Sets |
 | --- | --- |
-| `lib_members` | `account`, `library_card`, `card_request`, `fine` |
+| `lib_members` | `account`, `library_card`, `card_request`, `notification`, `fine` |
 | `lib_catalog` | `book`, `book_copy`, `loan`, `hold`, `author`, `genre`, `section` |
-| `lib_discovery` | `book_index` (with the multivalued `trigram`) |
+| `lib_discovery` | `book_index` (with multivalued attribute `trigram`) |
 
-Relationship sets: `owns`, `requests`, `handles`, `receives`, `settles`, `borrows`, `places`, `lends`, `has`, `waits_for`, `writes` (the only M : N, stored in `book_author`), `belongs_to`, `shelved_in` and `indexes`. Foreign keys are drawn as diamonds, not ovals; `days_overdue` and `fine_amount` on `loan` are derived (dashed).
+Relationship sets: `owns`, `requests`, `handles`, `notifies`, `receives`, `settles`, `borrows`, `places`, `lends`, `has`, `waits_for`, `writes` (the only M:N relationship, stored in `book_author`), `belongs_to`, `shelved_in`, and `indexes`. Foreign keys are shown as relationship diamonds rather than ovals; `days_overdue` and `fine_amount` on `loan` are derived attributes computed by the `loan_fine_status` view.
