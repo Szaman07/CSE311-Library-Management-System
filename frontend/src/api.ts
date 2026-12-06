@@ -50,6 +50,19 @@ export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'The request failed. Please try again.'
 }
 
+// Laravel sends field errors as { errors: { isbn: ["Already taken."], ... } }.
+// Collect them into one plain sentence for the page.
+function readValidationErrors(data: { errors?: Record<string, string[]> } | null) {
+  if (!data || !data.errors) return ''
+  const messages: string[] = []
+  for (const fieldMessages of Object.values(data.errors)) {
+    for (const text of fieldMessages) {
+      if (text) messages.push(text)
+    }
+  }
+  return messages.join(' ')
+}
+
 export async function api<T = unknown>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const isPublic = path === '/api/auth/login' || path === '/api/auth/register'
   const token = isPublic ? null : getToken()
@@ -75,7 +88,7 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
 
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    const validation = Object.values(data?.errors ?? {}).flat().filter(Boolean).join(' ')
+    const validation = readValidationErrors(data)
     throw new Error(validation || data?.message || `Request failed (${res.status}).`)
   }
   if (data === null) throw new Error('The library service returned an unreadable response.')
@@ -163,7 +176,7 @@ export async function uploadCover(bookId: number, file: File) {
   const res = await fetch(addressOf(`/api/books/${bookId}/cover`), { method: 'POST', headers, body: form })
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    const validation = Object.values(data?.errors ?? {}).flat().join(' ')
+    const validation = readValidationErrors(data)
     throw new Error(validation || data?.message || `Upload failed (${res.status}).`)
   }
   return data as { book_id: number; cover: string }

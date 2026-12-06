@@ -9,9 +9,12 @@ import { Holds, ReadyHoldsNotice } from './Holds'
 import { Loans } from './Loans'
 import { Members } from './Members'
 
+const VALID_PAGES = ['catalogue', 'loans', 'holds', 'fines', 'members', 'account']
+
 function activePage() {
   const hash = window.location.hash.slice(1)
-  return hash === 'account' || hash === 'loans' || hash === 'holds' || hash === 'fines' || hash === 'members' ? hash : 'catalogue'
+  if (VALID_PAGES.includes(hash)) return hash
+  return 'catalogue'
 }
 
 function ReaderGuide() {
@@ -65,9 +68,6 @@ export default function App() {
       .catch((cause: Error) => { if (current && getToken() === token) setError(cause.message) })
     return () => { current = false }
   }, [token, revision])
-
-  // Load my account again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
 
   async function signOut() {
     setSigningOut(true)
