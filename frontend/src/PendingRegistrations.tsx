@@ -32,7 +32,7 @@ export function PendingRegistrations({ onApproved }: { onApproved?: () => void }
       await api(`/api/accounts/${account.account_id}`, 'PATCH', { status: 'active' })
       setNotice(`${account.name} can now sign in.`)
       refresh()
-      onApproved?.()
+      if (onApproved) onApproved()
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {

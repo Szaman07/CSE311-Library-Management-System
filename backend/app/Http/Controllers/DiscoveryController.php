@@ -10,10 +10,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-// Smart Discovery: search by meaning, spelling-tolerant search, read-alikes,
+// Smart Discovery: search by meaning, spelling-tolerant search, similar books,
 // recommendations and genre suggestions. Everything reads lib_discovery, which
-// SearchIndex keeps up to date (status and search index new and changed books first). Distances between meanings are worked
-// out in PHP (app/Services/Vectors.php), because MariaDB 10.4 has no VECTOR type.
+// SearchIndex keeps up to date whenever status or search runs. Cosine distances
+// are calculated in PHP (app/Services/Vectors.php) because MariaDB 10.4 has no VECTOR type.
 class DiscoveryController extends Controller
 {
     // Standard Reciprocal Rank Fusion constant: smooths rank differences across lists.

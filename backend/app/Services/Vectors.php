@@ -15,13 +15,21 @@ class Vectors
      */
     public static function ofBooks(?array $bookIds = null): array
     {
-        $query = DB::connection('lib_discovery')->table('book_index')->whereNotNull('meaning');
-        if ($bookIds !== null) {
-            $query->whereIn('book_id', $bookIds);
+        $db = DB::connection('lib_discovery');
+        if ($bookIds === null) {
+            $rows = $db->select('SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL');
+        } elseif ($bookIds === []) {
+            return [];
+        } else {
+            $marks = implode(', ', array_fill(0, count($bookIds), '?'));
+            $rows = $db->select(
+                "SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL AND book_id IN ($marks)",
+                array_values($bookIds)
+            );
         }
 
         $meanings = [];
-        foreach ($query->get(['book_id', 'meaning']) as $row) {
+        foreach ($rows as $row) {
             $meanings[$row->book_id] = json_decode($row->meaning);
         }
 

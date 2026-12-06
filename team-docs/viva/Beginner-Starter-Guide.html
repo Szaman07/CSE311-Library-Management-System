@@ -142,7 +142,7 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
 
     <rect x="670" y="18" width="144" height="106" rx="10" fill="#173f35" stroke="#173f35" stroke-width="1.6"/>
     <circle cx="694" cy="40" r="13" fill="#dabc8e"/><text x="694" y="45" text-anchor="middle" fill="#172d28" font-size="12" font-weight="700">5</text>
-    <text x="714" y="44" fill="#ffffff" font-size="12.5" font-weight="700">Sign In &amp; Go!</text>
+    <text x="714" y="44" fill="#ffffff" font-size="12.5" font-weight="700">Sign In</text>
     <text x="682" y="68" fill="#d8e9e2" font-size="11">Student: 2211042</text>
     <text x="682" y="84" fill="#d8e9e2" font-size="11">Pass: password</text>
     <rect x="682" y="96" width="76" height="18" rx="9" fill="#2c6352"/><text x="720" y="109" text-anchor="middle" fill="#f8f5e9" font-size="10" font-weight="600">Ready to use</text>
@@ -183,7 +183,7 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
       <text x="44" y="148">├── backend\   database\   frontend\</text>
       <text x="44" y="168">└── team-docs\  postman\</text>
     </g>
-    <text x="26" y="187" fill="#1d6146" font-size="11.5" font-weight="600">Opening http://localhost/library/ launches the app!</text>
+    <text x="26" y="187" fill="#1d6146" font-size="11.5" font-weight="600">Opening http://localhost/library/ launches the app.</text>
 
     <rect x="420" y="8" width="392" height="188" rx="10" fill="#fdf4f2" stroke="#b34a3c" stroke-width="1.8"/>
     <rect x="420" y="8" width="392" height="34" rx="10" fill="#b34a3c"/>
@@ -242,7 +242,7 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
     <path d="M222 137H192" stroke="#276553" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
 
     <rect x="8" y="110" width="180" height="54" rx="8" fill="#173f35" stroke="#173f35"/>
-    <text x="98" y="133" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">Opens React App!</text>
+    <text x="98" y="133" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">Opens React App</text>
     <text x="98" y="151" text-anchor="middle" fill="#d8e9e2" font-size="11">Sign-in screen ready</text>
 
     <!-- Yes path -->
@@ -341,8 +341,8 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
     <li><b>Catalogue &amp; Covers (Student):</b> Confirm you see <b>370 titles in 10 sections</b> (<i>Textbooks &amp; Reference</i> at top, <i>Manga &amp; Graphic Novels</i> at bottom) with book cover photos.</li>
     <li><b>Typo-tolerant Smart Search (Student):</b> Type <code>dostovsky</code> in the search bar → <i>Crime and Punishment</i> appears #1 despite the typo.</li>
     <li><b>Loans &amp; Renewal (Student):</b> Open <b>My loans</b>, click <i>Harry Potter</i> to see copy <code>C0016</code>, close it, then click <b>Request renewal</b> on <i>Nineteen Eighty-Four</i>.</li>
-    <li><b>Approve at the Desk (Librarian):</b> Open <b>Circulation</b>, switch the filter to <b>Renewal requests</b>, and click <b>Approve renewal</b> on Rahim’s loan (due date jumps +14 days).</li>
-    <li><b>Live Auto-Refresh:</b> Click back to the Student window — without pressing F5, the page refreshes automatically and shows <b>Renewal approved</b>!</li>
+    <li><b>Approve at the Desk (Librarian):</b> Open <b>Circulation</b>; you can search by title/author to pick an available copy and by student name to fill their ID. Switch the filter to <b>Renewal requests</b> and click <b>Approve renewal</b> on Rahim’s loan (+14 days).</li>
+    <li><b>Live Auto-Refresh &amp; Notifications:</b> Switch back to the Student window — without pressing F5, the loan shows <b>Renewal approved</b>, and <b>My account</b> lists the new notification with an unread badge.</li>
   </ol>
   <div class="callout">
     <strong>Optional — Turn on AI "Search by Meaning":</strong> Install Ollama from <code>ollama.com</code>, run the command below once in PowerShell, keep Ollama running in the taskbar, and reload the catalogue. Even without Ollama, typo search, similar books, and recommendations still work!
@@ -363,9 +363,9 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
       <tr><td><b>Register / Approve student</b></td><td><code>lib_members.account</code></td><td>Starts <code>pending</code> (ID expanded to <code>...642</code>) → turns <code>active</code>.</td></tr>
       <tr><td><b>Request / Reissue card</b></td><td><code>lib_members.card_request</code> &amp; <code>library_card</code></td><td>Request turns <code>reissued</code>; old card <code>replaced</code>, new card <code>active</code>.</td></tr>
       <tr><td><b>Add book &amp; copy</b></td><td><code>lib_catalog.book</code>, <code>book_author</code>, <code>book_copy</code></td><td>Title + M:N author links + barcode appear; <code>lib_discovery.book_index</code> auto-catches up.</td></tr>
-      <tr><td><b>Issue / Renew / Return</b></td><td><code>lib_catalog.loan</code> &amp; <code>book_copy</code></td><td><code>due_date</code> / <code>renewal_status</code> / <code>returned_at</code> update; copy flips <code>available</code> ↔ <code>on_loan</code>.</td></tr>
-      <tr><td><b>Place / Cancel hold</b></td><td><code>lib_catalog.hold</code></td><td><code>waiting</code> → turns <code>ready</code> on return → <code>fulfilled</code> or <code>cancelled</code>.</td></tr>
-      <tr><td><b>Clear fine &amp; return</b></td><td><code>lib_catalog.loan</code>, <code>book_copy</code> + <code>lib_members.fine</code>, <code>library_card</code></td><td>One click restocks copy (<code>available</code>), notifies holds, records payment, flips <code>is_paid=1</code>, and reissues card on 31+ day fines!</td></tr>
+      <tr><td><b>Issue / Renew / Return</b></td><td><code>lib_catalog.loan</code>, <code>book_copy</code> + <code>lib_members.notification</code></td><td><code>due_date</code> / <code>renewal_status</code> / <code>returned_at</code> update; copy flips <code>available</code> ↔ <code>on_loan</code>; notification recorded.</td></tr>
+      <tr><td><b>Place / Cancel hold</b></td><td><code>lib_catalog.hold</code> + <code>lib_members.notification</code></td><td><code>waiting</code> → turns <code>ready</code> on return → <code>fulfilled</code> or <code>cancelled</code>; status changes notify the student.</td></tr>
+      <tr><td><b>Clear fine &amp; return</b></td><td><code>lib_catalog.loan</code>, <code>book_copy</code> + <code>lib_members.fine</code>, <code>library_card</code>, <code>notification</code></td><td>One click restocks the copy (<code>available</code>), notifies holds, records payment, flips <code>is_paid=1</code>, logs notifications, and reissues the card on 31+ day fines.</td></tr>
     </tbody>
   </table>
   <h3>Option B — Auto-Refreshing Live Terminal Watcher (Updates Every 2 Seconds!)</h3>

@@ -117,12 +117,13 @@ function IssueBookPanel({ busy, onIssue, onValidationError }: {
         .then(members => {
           if (!current) return
           // Show active students first so eligible borrowers are easiest to pick.
-          const ordered = [...members].sort((a, b) => {
-            const aActive = a.status === 'active' ? 0 : 1
-            const bActive = b.status === 'active' ? 0 : 1
-            return aActive - bActive
-          })
-          setStudentHits(ordered.slice(0, 8))
+          const active: Account[] = []
+          const inactive: Account[] = []
+          for (const member of members) {
+            if (member.status === 'active') active.push(member)
+            else inactive.push(member)
+          }
+          setStudentHits([...active, ...inactive].slice(0, 8))
         })
         .catch(() => { if (current) setStudentHits([]) })
     }, 180)
