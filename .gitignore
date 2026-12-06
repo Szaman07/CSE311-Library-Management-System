@@ -1,6 +1,9 @@
 # Private planning documents
 docs/
 
+# Draft project report (kept local until finalized)
+team-docs/report/
+
 # Personal notes for Claude
 CLAUDE.md
 .vibe-wise/
