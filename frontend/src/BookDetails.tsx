@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { addCopy, coverAddress, errorMessage, getBook, moveBook, uploadCover, type BookDetails as Details, type Section } from './api'
 import { SimilarBooks } from './Discovery'
 
@@ -188,13 +188,15 @@ function ChangeCover({ bookId, initialError = '', onChanged }: { bookId: number;
     }
   }
 
+  function handleFilePicked(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    upload(file)
+  }
+
   return <label className="change-cover">
     <span className="button-link">{busy ? 'Uploading…' : 'Change cover'}</span>
-    <input type="file" accept="image/jpeg" disabled={busy} onChange={event => {
-      const file = event.target.files?.[0]
-      event.target.value = ''
-      upload(file)
-    }} />
+    <input type="file" accept="image/jpeg" disabled={busy} onChange={handleFilePicked} />
     {message && <small role="status">{message}</small>}
   </label>
 }

@@ -15,6 +15,15 @@ const SHELF_SIZE = 10
 // What Smart Discovery answered for one search. bookIds is null if the search failed.
 type SearchAnswer = { words: string; mode: SearchMode; bookIds: number[] | null; note: string }
 
+// Plain local text match (used when Smart Discovery is off or hasn't answered yet).
+function matchesText(book: Book, typed: string) {
+  const needle = typed.toLowerCase()
+  if (book.title.toLowerCase().includes(needle)) return true
+  if (book.title_banglish && book.title_banglish.toLowerCase().includes(needle)) return true
+  if (book.authors && book.authors.toLowerCase().includes(needle)) return true
+  return false
+}
+
 // One book on a shelf or in the results: its cover, title, authors and whether a copy is in.
 // Clicking it opens the book's window.
 function BookTile({ book, onOpen }: { book: Book; onOpen: (bookId: number) => void }) {
@@ -107,7 +116,10 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const counts = new Map<number, number>()
   const genres = new Set<string>()
   for (const book of collection) {
-    if (book.section_id !== null) counts.set(book.section_id, (counts.get(book.section_id) ?? 0) + 1)
+    if (book.section_id !== null) {
+      const soFar = counts.get(book.section_id) ?? 0
+      counts.set(book.section_id, soFar + 1)
+    }
     if (book.genre) genres.add(book.genre)
   }
 
@@ -131,10 +143,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
     }
   } else {
     // Plain search: the title, Banglish title or authors contain the words.
-    found = collection.filter(book => {
-      const names = [book.title, book.title_banglish, book.authors]
-      return names.some(name => name?.toLowerCase().includes(typed.toLowerCase()))
-    })
+    found = collection.filter(book => matchesText(book, typed))
   }
 
   // The section, genre and "on shelf" filters work with either kind of search.

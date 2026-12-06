@@ -84,10 +84,14 @@ class SearchIndex
      */
     public static function catchUp(): int
     {
-        // What the index holds now: book_id -> its row.
-        $indexed = DB::connection('lib_discovery')->table('book_index')
-            ->selectRaw('book_id, source_hash, meaning IS NOT NULL AS has_meaning')
-            ->get()->keyBy('book_id');
+        // What the index holds now: map book_id -> its row.
+        $rows = DB::connection('lib_discovery')->select(
+            'SELECT book_id, source_hash, (meaning IS NOT NULL) AS has_meaning FROM book_index'
+        );
+        $indexed = [];
+        foreach ($rows as $row) {
+            $indexed[$row->book_id] = $row;
+        }
 
         $done = 0;
         $ollamaAnswers = true;

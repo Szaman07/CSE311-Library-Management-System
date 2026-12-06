@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
 // out in PHP (app/Services/Vectors.php), because MariaDB 10.4 has no VECTOR type.
 class DiscoveryController extends Controller
 {
+    // Standard Reciprocal Rank Fusion constant: smooths rank differences across lists.
+    private const RANK_SMOOTHING = 60;
     /**
      * GET /api/discovery/status: is the index there, and is the model running?
      * The catalogue page asks this first and hides Smart Discovery if it fails.
@@ -72,12 +74,16 @@ class DiscoveryController extends Controller
             $lists[] = $this->closeInMeaning($meaning);
         }
 
-        // Merge the lists: a book earns 1 / (60 + its place) from every list it is in,
+        // Merge the lists: a book earns 1 / (60 + rank) from every list it is in,
         // so a book near the top of two lists beats a book at the top of one.
         $scores = [];
         foreach ($lists as $list) {
             foreach ($list as $place => $bookId) {
-                $scores[$bookId] = ($scores[$bookId] ?? 0) + 1 / (60 + $place + 1);
+                $rank = $place + 1;   // turn 0-based index into 1st, 2nd, 3rd...
+                if (! isset($scores[$bookId])) {
+                    $scores[$bookId] = 0.0;
+                }
+                $scores[$bookId] += 1 / (self::RANK_SMOOTHING + $rank);
             }
         }
 
@@ -87,7 +93,10 @@ class DiscoveryController extends Controller
             [$q, $q, $q]
         );
         foreach ($exact as $book) {
-            $scores[$book->book_id] = ($scores[$book->book_id] ?? 0) + 1;
+            if (! isset($scores[$book->book_id])) {
+                $scores[$book->book_id] = 0.0;
+            }
+            $scores[$book->book_id] += 1.0;
         }
 
         arsort($scores);   // highest score first
@@ -217,9 +226,15 @@ class DiscoveryController extends Controller
             $suggestions[] = ['genre_id' => $genre->genre_id, 'name' => $genre->name, 'distance' => $distance];
         }
 
-        // Nearest first (<=> compares the two distances), then keep 3.
+        // Sort closest genre first (smallest cosine distance), then keep the top 3.
         usort($suggestions, function ($a, $b) {
-            return $a['distance'] <=> $b['distance'];
+            if ($a['distance'] < $b['distance']) {
+                return -1;
+            }
+            if ($a['distance'] > $b['distance']) {
+                return 1;
+            }
+            return 0;
         });
 
         return response()->json(array_slice($suggestions, 0, 3));
