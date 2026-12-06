@@ -23,7 +23,7 @@ This repository is organized into **7 clean branches** with zero feature overlap
 | --- | --- | --- | --- | --- |
 | [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) | **Final Integrated Release** | **All 4 Members** *(reviewed by Sadman Zaman)* | Complete merged system (**all 45 routes**), cross-feature UI glue, viva guides & `v1.0.0` release | Merges `shared-base` + all 5 `feature/*` branches |
 | [`shared-base`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/shared-base) | **Shared Foundation & Auth Core** | **Sadman Zaman** *(Lead)* | Sign-in, 7/10-digit NSU ID registration, Sanctum tokens, XAMPP auto-installer (`start.php`), `.htaccess` security, all 6 SQL files, shared React shell & docs (**5 auth routes**) | `index.php`, `.htaccess`, `RESET-LIBRARY-DATA.cmd`, `backend/public/start.php`, `backend/bootstrap/app.php`, `AuthController.php`, `Controller.php`, `Account.php`, `database/01`–`06`, `AccountViews.tsx`, `usePageRefresh.ts`, `team-docs/` |
-| [`feature/members-cards`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/members-cards) | **Feature Module — Members & Cards** | **Ayat Ibne Shakhawot** | Pending registration approval, member lookup, account status control, visual NSU library card, replacement requests & direct card reissue (**7 routes**) | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php`, `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
+| [`feature/members-cards`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/members-cards) | **Feature Module — Members & Cards** | **Ayat Ibne Shakhawot** | All-members directory with status filters, pending registration approval, suspend/reactivate & close accounts (graduated/left), visual NSU library card, replacement requests & direct card reissue (**7 routes**) | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php`, `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
 | [`feature/catalogue`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/catalogue) | **Feature Module — Catalogue & Inventory** | **Faiyaz Intesar** | 370-book shelf catalogue, 10 ordered sections vs. 22 subject genres, M:N `book_author` links, Open Library ISBN autofill, physical copy barcodes & JPEG cover uploads (**18 routes**) | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php`, `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
 | [`feature/loans`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/loans) | **Feature Module — Circulation & Renewals** | **Munia Islam Srabon** *(Part 1 of 2)* | Row-locked 6-rule checkout, atomic return-and-pay copy restocking, student renewal requests & librarian approve/decline workflow (**5 routes**) | `LoanController.php`, `Services/LoanReturns.php`, `Loans.tsx` |
 | [`feature/holds-fines`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/holds-fines) | **Feature Module — Holds & Overdue Fines** | **Munia Islam Srabon** *(Part 2 of 2)* | Notification-only online holds, live `ReadyHoldsNotice` banner, `loan_fine_status` SQL view (`100`/`200`/`300 Tk`), one-click **Return & pay** with automatic 31+ day card reissue (**5 routes**) | `HoldController.php`, `FineController.php`, `Services/LoanReturns.php`, `Holds.tsx`, `Fines.tsx` |
@@ -74,7 +74,7 @@ flowchart LR
   </tr>
   <tr>
     <td><img src="team-docs/screenshots/11-fines-reissue.png" alt="Atomic Return and Pay Fines with Card Reissue" width="100%"><br/><sub><b>One-Click Return &amp; Pay</b> — Restocks copy, pays 300 Tk fine &amp; reissues card</sub></td>
-    <td><img src="team-docs/screenshots/12-members-cards.png" alt="Librarian Members Desk and Card History" width="100%"><br/><sub><b>Members &amp; Cards Desk</b> — Pending requests, member search &amp; card audit trail</sub></td>
+    <td><img src="team-docs/screenshots/12-members-cards.png" alt="Librarian Members Desk and Card History" width="100%"><br/><sub><b>Members &amp; Cards Desk</b> — All members list, status filter, Close account &amp; card history</sub></td>
   </tr>
 </table>
 
@@ -160,11 +160,11 @@ Tested end-to-end from a fresh extraction of `Library-XAMPP-viva.zip` on Apache 
 | --- | --- |
 | First-Visit Auto-Setup & `.htaccess` `403` Security Checks | **PASS** |
 | Core API Flow Checks (cards, catalogue, holds, renewals, atomic return-and-pay fines) | **83 / 83 PASS** |
-| Feature API Checks (NSU ID auth, 10 sections, member search, covers, auto-index, hold/copy sync) | **65 / 65 PASS** |
+| Feature API Checks (NSU ID auth, 10 sections, all-members & close account, covers, auto-index, hold/copy sync) | **71 / 71 PASS** |
 | Randomized DB Consistency Fuzzing (17 relational invariants, incl. zero unpaid returned overdue loans) | **600 / 600 steps · 0 broken** |
 | Concurrent Windows Apache Load Test (16 worker threads) | **320 / 320 HTTP 200** |
 | Smart Discovery 20-Query Evaluation (Ollama ON / OFF fallback) | **Recall@10 = 1.00** *(Smart)* / **0.65** *(offline)* |
-| Playwright Headless Edge E2E Browser Suite (both roles, all tabs, 20/20 covers) | **35 / 35 PASS · 0 console/HTTP errors** |
+| Playwright Headless Edge E2E Browser Suite (both roles, all tabs, 20/20 covers) | **37 / 37 PASS · 0 console/HTTP errors** |
 
 ---
 

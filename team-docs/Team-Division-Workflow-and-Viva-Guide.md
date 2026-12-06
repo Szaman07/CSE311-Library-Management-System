@@ -191,7 +191,7 @@ Every single button in the app follows the exact same 4-step path:
   - `Services/LibraryCards.php`: shared DB transaction helper — marks any current `active` card `'replaced'`, counts prior cards (`COUNT(*) + 1`), builds `LIB-0002-2`, and inserts the new `active` card valid for 1 year.
 - **Frontend pages:**
   - `Cards.tsx`: draws the green NSU plastic library card (`LibraryCard`) and the student's **Ask for a new card** form + live decision banner (`MyCard`).
-  - `Members.tsx`: librarian's **Card requests** queue at the top (Reissue / Reject with optional note), member search bar, `MemberPanel` (details, open loans, unpaid fines, Approve/Suspend/Reissue buttons, Card history table), plus `PendingRegistrations.tsx` below.
+  - `Members.tsx`: librarian's **Card requests** queue at the top (Reissue / Reject with optional note), **Member status** filter (`All members`, `Active`, `Pending approval`, `Suspended`, `Closed`) + search bar, automatic full list of all students, `MemberPanel` (details, open loans, unpaid fines, Approve/Suspend/Reactivate/**Close account**/Reissue buttons, Card history table), plus `PendingRegistrations.tsx` below. Closing an account requires zero open loans and zero unpaid fines (`409` otherwise), revokes Sanctum tokens, cancels open holds, and rejects pending card requests.
 
 ---
 
