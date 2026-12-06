@@ -95,7 +95,8 @@ input::placeholder { color: #637068; }
 .library-card dd { font-size: 15px; font-variant-numeric: tabular-nums; }
 .library-card-code { height: 26px; background: repeating-linear-gradient(90deg, #f8f5e9 0 2px, transparent 2px 4px, #f8f5e9 4px 5px, transparent 5px 9px); opacity: .85; }
 .library-card-none { background: #eeefe7; color: var(--muted); border: 1px dashed #a4b1a7; box-shadow: none; justify-content: center; align-items: center; }
-.member-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; max-width: 620px; }
+.member-search { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
+.member-search .form-field { min-width: 220px; flex: 0 1 280px; }
 .member-panel { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
 .member-panel h2 { margin: 12px 0; }
 .member-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }

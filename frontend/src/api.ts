@@ -125,14 +125,16 @@ export type CardRequest = {
   current_card: string | null
 }
 
-// Librarians: find students by name, email or student ID.
-export function findMembers(words: string) {
-  const query = new URLSearchParams({ q: words, role: 'student' })
+// Librarians: list all students, or filter by status and search text (name, email or student ID).
+export function findMembers(words = '', status = '') {
+  const query = new URLSearchParams({ role: 'student' })
+  if (words.trim() !== '') query.set('q', words.trim())
+  if (status !== '') query.set('status', status)
   return api<Account[]>(`/api/accounts?${query}`)
 }
 
 export const getMember = (accountId: number) => api<MemberDetails>(`/api/accounts/${accountId}`)
-export const setMemberStatus = (accountId: number, status: 'active' | 'suspended') =>
+export const setMemberStatus = (accountId: number, status: 'active' | 'suspended' | 'deactivated') =>
   api<Account>(`/api/accounts/${accountId}`, 'PATCH', { status })
 // A new card; the member's old active card (if any) becomes 'replaced'.
 export const issueCard = (accountId: number) => api<Card>(`/api/accounts/${accountId}/cards`, 'POST')

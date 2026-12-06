@@ -50,8 +50,9 @@ class MemberController extends Controller
             'status' => ['required', 'string', 'in:active,suspended,deactivated'],
         ]);
         $status = $data['status'];
+        $librarianId = (int) $request->user()->account_id;
         $members = DB::connection('lib_members');
-        $account = $members->transaction(function () use ($members, $id, $status) {
+        $account = $members->transaction(function () use ($members, $id, $status, $librarianId) {
             // Checkout locks this same account before lending, so deactivation cannot race an issue.
             $account = Account::query()->lockForUpdate()->find($id);
             if (! $account) {
@@ -81,6 +82,20 @@ class MemberController extends Controller
             $account->save();
             if ($status !== 'active') {
                 $account->tokens()->delete();
+            }
+            // Closing an account (graduated or left) also clears any open holds and pending card requests.
+            if ($status === 'deactivated') {
+                $members->update(
+                    "UPDATE lib_catalog.hold SET status = 'cancelled'
+                     WHERE account_id = ? AND status IN ('waiting', 'ready')",
+                    [$id]
+                );
+                $members->update(
+                    "UPDATE card_request
+                     SET status = 'rejected', handled_by = ?, handled_at = NOW(), librarian_note = 'Account closed.'
+                     WHERE account_id = ? AND status = 'pending'",
+                    [$librarianId, $id]
+                );
             }
 
             return $account->only(['account_id', 'name', 'email', 'role', 'status', 'student_no']);
