@@ -155,6 +155,61 @@ flowchart TB
 
 ---
 
+## Watch the Database Update in Real Time (As You Click!)
+
+Want to **see MariaDB changing live** while you click buttons in the Library app? You have two easy options — pick whichever you prefer:
+
+### Option A — Visual Way (No Terminal): phpMyAdmin Side-by-Side
+
+1. Put the **Library app** (`http://localhost/library/`) on the **left half** of your screen.
+2. Open **phpMyAdmin** (`http://localhost/phpmyadmin/`) on the **right half** of your screen.
+3. Click any button in the Library app, then click the table in phpMyAdmin (or press **Refresh** inside Browse/SQL) to watch the exact row appear or update!
+
+#### Action → Exact Database Table Cheat Map
+
+| What You Click in the Browser | Exact Table to Watch in phpMyAdmin | What Changes Instantly |
+| --- | --- | --- |
+| **Sign in / Sign out** | `lib_members` → `personal_access_tokens` | A new token row appears on Sign in and disappears on Sign out. |
+| **Register as a student** | `lib_members` → `account` | New row with `status = 'pending'` and 7-digit ID expanded to `...642`. |
+| **Approve / Suspend a member** | `lib_members` → `account` (+ `personal_access_tokens`) | `status` changes; suspending deletes that student's tokens immediately. |
+| **Ask for a new card / Reissue** | `lib_members` → `card_request` & `library_card` | Request goes `pending` → `reissued`; old card becomes `replaced`, new card `active`. |
+| **Add a book & copy** | `lib_catalog` → `book`, `book_author`, `book_copy` | New title, M:N author links, and barcode row appear; `lib_discovery.book_index` auto-updates on next search. |
+| **Issue / Renew / Return a book** | `lib_catalog` → `loan` & `book_copy` | `loan` inserts or updates `renewal_status` / `due_date` / `returned_at`; `book_copy.status` flips `available` ↔ `on_loan`. |
+| **Place / Cancel a hold** | `lib_catalog` → `hold` | Row inserts as `waiting`, turns `ready` on book return, `fulfilled` on checkout, or `cancelled`. |
+| **Record a fine payment (300 Tk)** | `lib_members` → `fine` & `library_card` + `lib_catalog` → `loan_fine_status` *(view)* | Payment row added to `fine`; view flips `is_paid = 1`, `blocks_borrowing = 0`; 31+ day payment auto-reissues card! |
+
+### Option B — Live Auto-Refreshing Terminal Dashboard (Updates Every 2 Seconds!)
+
+Open **PowerShell** next to your browser and paste this command. It refreshes a live scoreboard across all 3 databases every **2 seconds** automatically while you play around in the app (press **`Ctrl + C`** to stop):
+
+```powershell
+while ($true) {
+  Clear-Host
+  Write-Host "LIVE MARIADB WATCHER ($(Get-Date -Format 'HH:mm:ss')) — Ctrl+C to stop" -ForegroundColor Green
+  & C:\xampp\mysql\bin\mysql.exe -h 127.0.0.1 -P 3306 -u root -t -e "
+    SELECT
+      (SELECT COUNT(*) FROM lib_members.account) AS accounts,
+      (SELECT COUNT(*) FROM lib_members.personal_access_tokens) AS tokens,
+      (SELECT COUNT(*) FROM lib_members.card_request WHERE status='pending') AS card_reqs,
+      (SELECT COUNT(*) FROM lib_members.fine) AS paid_fines,
+      (SELECT COUNT(*) FROM lib_catalog.book) AS books,
+      (SELECT COUNT(*) FROM lib_catalog.loan WHERE returned_at IS NULL) AS open_loans,
+      (SELECT COUNT(*) FROM lib_catalog.hold WHERE status IN ('waiting','ready')) AS holds,
+      (SELECT COUNT(*) FROM lib_discovery.book_index) AS indexed;
+    SELECT l.loan_id, a.name, c.barcode, l.due_date, l.renewal_status
+    FROM lib_catalog.loan l
+    JOIN lib_members.account a ON a.account_id = l.account_id
+    JOIN lib_catalog.book_copy c ON c.copy_id = l.copy_id
+    WHERE l.returned_at IS NULL
+    ORDER BY l.loan_id DESC LIMIT 6;"
+  Start-Sleep -Seconds 2
+}
+```
+
+*(Tip: If you are using a separate throwaway MySQL port such as `3399`, simply change `-P 3306` to `-P 3399`.)*
+
+---
+
 ## Optional: Turn On AI "Search by Meaning" (Ollama)
 
 Everything works **without** Ollama (including typo-tolerant Smart search, Similar books, and Recommendations). If you also want **Search by Meaning** (like searching `"boy adrift with a tiger"` to find *Life of Pi*):
