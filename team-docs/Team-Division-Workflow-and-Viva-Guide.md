@@ -282,6 +282,39 @@ SELECT
   (SELECT COUNT(*) FROM lib_discovery.book_index)   AS indexed_books;
 ```
 
+### 5.4 Watch the Database Live While Practicing (Real-Time Testing)
+
+While rehearsing or playing around with the app, keep **either** phpMyAdmin (`http://localhost/phpmyadmin/`) on the right half of your screen **or** run this 2-second auto-refreshing PowerShell dashboard so you can watch every click immediately change MariaDB (press `Ctrl + C` to stop; change `-P 3306` to `-P 3399` if using the throwaway test DB):
+
+```powershell
+while ($true) {
+  Clear-Host
+  Write-Host "LIVE MARIADB ($(Get-Date -Format 'HH:mm:ss')) — Ctrl+C to stop" -ForegroundColor Green
+  & C:\xampp\mysql\bin\mysql.exe -h 127.0.0.1 -P 3306 -u root -t -e "
+    SELECT
+      (SELECT COUNT(*) FROM lib_members.account) AS accounts,
+      (SELECT COUNT(*) FROM lib_members.personal_access_tokens) AS tokens,
+      (SELECT COUNT(*) FROM lib_members.card_request WHERE status='pending') AS card_reqs,
+      (SELECT COUNT(*) FROM lib_members.fine) AS paid_fines,
+      (SELECT COUNT(*) FROM lib_catalog.book) AS books,
+      (SELECT COUNT(*) FROM lib_catalog.loan WHERE returned_at IS NULL) AS open_loans,
+      (SELECT COUNT(*) FROM lib_catalog.hold WHERE status IN ('waiting','ready')) AS holds,
+      (SELECT COUNT(*) FROM lib_discovery.book_index) AS indexed;
+    SELECT l.loan_id, a.name, c.barcode, l.due_date, l.renewal_status
+    FROM lib_catalog.loan l
+    JOIN lib_members.account a ON a.account_id = l.account_id
+    JOIN lib_catalog.book_copy c ON c.copy_id = l.copy_id
+    WHERE l.returned_at IS NULL ORDER BY l.loan_id DESC LIMIT 6;"
+  Start-Sleep -Seconds 2
+}
+```
+
+**Quick per-member table watch list in phpMyAdmin:**
+- **Sadman (Member 1):** `lib_members.personal_access_tokens` (login/logout), `lib_discovery.book_index` & `book_index_trigram` (auto-indexing on add/edit book).
+- **Ayat (Member 2):** `lib_members.account` (register/approve/suspend), `card_request` & `library_card` (request → reissue `replaced`/`active`).
+- **Faiyaz (Member 3):** `lib_catalog.section`, `book`, `book_author`, `book_copy` (add book/copy, move section, reorder shelves).
+- **Munia (Member 4):** `lib_catalog.loan`, `book_copy`, `hold`, `loan_fine_status` (view), and `lib_members.fine` + `library_card` (300 Tk fine → auto-reissue).
+
 ---
 
 ## 6. Project Viva Q&A Bank
