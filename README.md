@@ -21,7 +21,7 @@ This repository is organized into **7 clean branches** with zero feature overlap
 
 | Branch | Role in Repository | Owner (Group 4) | Scope & Routes | Owned Files |
 | --- | --- | --- | --- | --- |
-| [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) | **Final Integrated Release** | **All 4 Members** *(reviewed by Sadman Zaman)* | Complete merged system (**all 45 routes**), cross-feature UI glue, final report, viva guides & `v1.0.0` release | Merges `shared-base` + all 5 `feature/*` branches |
+| [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) | **Final Integrated Release** | **All 4 Members** *(reviewed by Sadman Zaman)* | Complete merged system (**all 45 routes**), cross-feature UI glue, viva guides & `v1.0.0` release | Merges `shared-base` + all 5 `feature/*` branches |
 | [`shared-base`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/shared-base) | **Shared Foundation & Auth Core** | **Sadman Zaman** *(Lead)* | Sign-in, 7/10-digit NSU ID registration, Sanctum tokens, XAMPP auto-installer (`start.php`), `.htaccess` security, all 6 SQL files, shared React shell & docs (**5 auth routes**) | `index.php`, `.htaccess`, `RESET-LIBRARY-DATA.cmd`, `backend/public/start.php`, `backend/bootstrap/app.php`, `AuthController.php`, `Controller.php`, `Account.php`, `database/01`–`06`, `AccountViews.tsx`, `usePageRefresh.ts`, `team-docs/` |
 | [`feature/members-cards`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/members-cards) | **Feature Module — Members & Cards** | **Ayat Ibne Shakhawot** | Pending registration approval, member lookup, account status control, visual NSU library card, replacement requests & direct card reissue (**7 routes**) | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php`, `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
 | [`feature/catalogue`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/catalogue) | **Feature Module — Catalogue & Inventory** | **Faiyaz Intesar** | 370-book shelf catalogue, 10 ordered sections vs. 22 subject genres, M:N `book_author` links, Open Library ISBN autofill, physical copy barcodes & JPEG cover uploads (**18 routes**) | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php`, `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
@@ -69,12 +69,12 @@ flowchart LR
 
 <table>
   <tr>
-    <td><img src="team-docs/report/screenshots/02-catalogue-shelves.png" alt="Catalogue Shelves and Recommendations" width="100%"><br/><sub><b>Catalogue &amp; Recommendations</b> — 370 titles across 10 ordered sections</sub></td>
-    <td><img src="team-docs/report/screenshots/03-smart-search.png" alt="Typo-Tolerant Smart Discovery Search" width="100%"><br/><sub><b>Smart Discovery</b> — <code>"dostovsky"</code> ranks <i>Crime and Punishment</i> #1</sub></td>
+    <td><img src="team-docs/screenshots/02-catalogue-shelves.png" alt="Catalogue Shelves and Recommendations" width="100%"><br/><sub><b>Catalogue &amp; Recommendations</b> — 370 titles across 10 ordered sections</sub></td>
+    <td><img src="team-docs/screenshots/03-smart-search.png" alt="Typo-Tolerant Smart Discovery Search" width="100%"><br/><sub><b>Smart Discovery</b> — <code>"dostovsky"</code> ranks <i>Crime and Punishment</i> #1</sub></td>
   </tr>
   <tr>
-    <td><img src="team-docs/report/screenshots/11-fines-reissue.png" alt="Atomic Return and Pay Fines with Card Reissue" width="100%"><br/><sub><b>One-Click Return &amp; Pay</b> — Restocks copy, pays 300 Tk fine &amp; reissues card</sub></td>
-    <td><img src="team-docs/report/screenshots/12-members-cards.png" alt="Librarian Members Desk and Card History" width="100%"><br/><sub><b>Members &amp; Cards Desk</b> — Pending requests, member search &amp; card audit trail</sub></td>
+    <td><img src="team-docs/screenshots/11-fines-reissue.png" alt="Atomic Return and Pay Fines with Card Reissue" width="100%"><br/><sub><b>One-Click Return &amp; Pay</b> — Restocks copy, pays 300 Tk fine &amp; reissues card</sub></td>
+    <td><img src="team-docs/screenshots/12-members-cards.png" alt="Librarian Members Desk and Card History" width="100%"><br/><sub><b>Members &amp; Cards Desk</b> — Pending requests, member search &amp; card audit trail</sub></td>
   </tr>
 </table>
 
@@ -139,11 +139,10 @@ Then start Apache & MySQL in XAMPP and open **`http://localhost/library/`**. *(G
 
 ---
 
-## 5. Documentation, Report & Viva Pack
+## 5. Documentation & Viva Pack
 
 | Document | Format | Purpose |
 | --- | --- | --- |
-| **Final Project Report** | [PDF](team-docs/report/CSE311L-Project-Report.pdf) · [HTML](team-docs/report/CSE311L-Project-Report.html) | Print-ready 21-page A4 CSE311L submission report (cover, Group 4 contributions, objectives, tools, Chen ERD, live SQL evidence & 13 annotated screenshots) |
 | **Beginner Starter Guide** | [Markdown](team-docs/Beginner-Starter-Guide.md) · [PDF](team-docs/viva/Beginner-Starter-Guide.pdf) · [HTML](team-docs/viva/Beginner-Starter-Guide.html) | Step-by-step zero-experience XAMPP setup guide with diagrams, real-time MariaDB testing (phpMyAdmin + 2-second PowerShell watcher), and troubleshooting |
 | **Quick API Guide (7 Pages)** | [PDF](team-docs/viva/Quick-API-Guide.pdf) · [HTML](team-docs/viva/Quick-API-Guide.html) · [API.md](API.md) | Compact reference for all 45 routes, roles, JSON payloads, Postman collection ([`Library-API.postman_collection.json`](postman/Library-API.postman_collection.json)), and error codes |
 | **4-Person Team & Viva Guide** | [Markdown](team-docs/Team-Division-Workflow-and-Viva-Guide.md) | Branch ownership, Git PR workflow, plain-English file breakdown per teammate, timed 10-minute demo script, and Viva Q&A bank |
