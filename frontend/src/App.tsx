@@ -8,6 +8,7 @@ import { Fines } from './Fines'
 import { Holds, ReadyHoldsNotice } from './Holds'
 import { Loans } from './Loans'
 import { Members } from './Members'
+import { StudentNotifications } from './Notifications'
 
 const VALID_PAGES = ['catalogue', 'loans', 'holds', 'fines', 'members', 'account']
 
@@ -67,7 +68,7 @@ export default function App() {
       .then(data => { if (current) setProfile(data) })
       .catch((cause: Error) => { if (current && getToken() === token) setError(cause.message) })
     return () => { current = false }
-  }, [token, revision])
+  }, [token, page, revision])
 
   async function signOut() {
     setSigningOut(true)
@@ -104,10 +105,14 @@ export default function App() {
       {error ? <button onClick={retryProfile}>Retry loading account</button> : <p>Opening your account…</p>}
     </section>
   } else if (page === 'account') {
-    content = <>
-      <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
-      {!librarian && <MyCard profile={profile} />}
-    </>
+    content = (
+      <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })}>
+        {!librarian && <>
+          <StudentNotifications onChanged={reload} />
+          <MyCard profile={profile} />
+        </>}
+      </ProfileView>
+    )
   } else if (page === 'members' && librarian) {
     content = <Members />
   } else if (page === 'loans') {
@@ -138,7 +143,14 @@ export default function App() {
           <a href="#holds" aria-current={page === 'holds' ? 'page' : undefined}>{librarian ? 'Holds' : 'My holds'}</a>
           <a href="#fines" aria-current={page === 'fines' ? 'page' : undefined}>{librarian ? 'Fines' : 'My fines'}</a>
           {librarian && <a href="#members" aria-current={page === 'members' ? 'page' : undefined}>Members</a>}
-          <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
+          <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>
+            My account
+            {!librarian && Number(profile.unread_notifications) > 0 && (
+              <span className="nav-badge" aria-label={`${profile.unread_notifications} unread notifications`}>
+                {profile.unread_notifications}
+              </span>
+            )}
+          </a>
         </div>
       </nav>}
       <main className="wrap main-content">

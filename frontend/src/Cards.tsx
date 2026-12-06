@@ -85,7 +85,7 @@ export function MyCard({ profile }: { profile: Profile }) {
     }
   }
 
-  return <section className="profile-view" aria-labelledby="card-title">
+  return <section className="account-section" aria-labelledby="card-title">
     <h2 id="card-title">My library card</h2>
     <LibraryCard name={profile.name} studentNo={profile.student_no} card={profile.card} />
     {latest && <RequestStatus request={latest} />}

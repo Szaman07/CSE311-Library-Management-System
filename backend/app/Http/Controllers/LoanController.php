@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Services\LoanReturns;
+use App\Services\Notifications;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -103,7 +104,7 @@ class LoanController extends Controller
 
             // Lock the copy and its book, so two desks agree on which copies are still on the shelf.
             $copy = $db->selectOne(
-                'SELECT c.copy_id, b.book_id, c.status FROM book_copy AS c
+                'SELECT c.copy_id, b.book_id, b.title, c.barcode, c.status FROM book_copy AS c
                  JOIN book AS b ON b.book_id = c.book_id WHERE c.barcode = ? FOR UPDATE',
                 [$data['copy_barcode']]
             );
@@ -131,9 +132,16 @@ class LoanController extends Controller
             );
             $loanId = $db->getPdo()->lastInsertId();
             $db->update("UPDATE book_copy SET status = 'on_loan' WHERE copy_id = ?", [$copy->copy_id]);
-            $this->updateHoldsAfterIssue($db, $copy->book_id, $student->account_id);
+            $holdFulfilled = $this->updateHoldsAfterIssue($db, (int) $copy->book_id, $copy->title, (int) $student->account_id);
 
-            return $db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$loanId]);
+            $loan = $db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$loanId]);
+            $notice = 'Issued “'.$copy->title.'” (copy '.$copy->barcode.'). Due '.$loan->due_date.'.';
+            if ($holdFulfilled) {
+                $notice .= ' Your hold is now fulfilled.';
+            }
+            Notifications::send($db, (int) $student->account_id, 'loan', $notice);
+
+            return $loan;
         }, 3);
 
         return response()->json($loan, 201);
@@ -160,10 +168,10 @@ class LoanController extends Controller
     }
 
     // The student's own hold on this book is done. If that was the last copy on the shelf,
-    // the other students' holds go back to waiting.
-    private function updateHoldsAfterIssue(Connection $db, int $bookId, int $accountId): void
+    // the other students' holds go back to waiting and each of them is notified.
+    private function updateHoldsAfterIssue(Connection $db, int $bookId, string $bookTitle, int $accountId): bool
     {
-        $db->update(
+        $fulfilled = $db->update(
             "UPDATE hold SET status = 'fulfilled'
              WHERE book_id = ? AND account_id = ? AND status IN ('waiting', 'ready')",
             [$bookId, $accountId]
@@ -174,8 +182,16 @@ class LoanController extends Controller
             [$bookId]
         )->n;
         if ($onShelf == 0) {
+            Notifications::notifyHolders(
+                $db,
+                $bookId,
+                'ready',
+                'Hold back to waiting: the last available copy of “'.$bookTitle.'” was borrowed. You will be notified when another copy returns.'
+            );
             $db->update("UPDATE hold SET status = 'waiting' WHERE book_id = ? AND status = 'ready'", [$bookId]);
         }
+
+        return $fulfilled > 0;
     }
 
     /**
@@ -238,28 +254,48 @@ class LoanController extends Controller
         ]);
 
         $db = DB::connection('lib_catalog');
-        if (! $db->selectOne('SELECT loan_id FROM loan WHERE loan_id = ?', [$id])) {
-            abort(404, 'Loan not found.');
-        }
-
-        if ($data['decision'] === 'approved') {
-            $changed = $db->update(
-                "UPDATE loan SET renewal_status = 'approved', renewal_count = 1,
-                                 due_date = due_date + INTERVAL 14 DAY
-                 WHERE loan_id = ? AND returned_at IS NULL AND renewal_status = 'requested'",
+        $updated = $db->transaction(function () use ($db, $id, $data) {
+            $info = $db->selectOne(
+                'SELECT l.loan_id, l.account_id, b.title, c.barcode
+                 FROM loan AS l
+                 JOIN book_copy AS c ON c.copy_id = l.copy_id
+                 JOIN book AS b ON b.book_id = c.book_id
+                 WHERE l.loan_id = ? FOR UPDATE',
                 [$id]
             );
-        } else {
-            $changed = $db->update(
-                "UPDATE loan SET renewal_status = 'declined'
-                 WHERE loan_id = ? AND returned_at IS NULL AND renewal_status = 'requested'",
-                [$id]
-            );
-        }
-        if ($changed === 0) {
-            abort(409, 'No renewal request is waiting for this loan.');
-        }
+            if (! $info) {
+                abort(404, 'Loan not found.');
+            }
 
-        return response()->json($db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]));
+            if ($data['decision'] === 'approved') {
+                $changed = $db->update(
+                    "UPDATE loan SET renewal_status = 'approved', renewal_count = 1,
+                                     due_date = due_date + INTERVAL 14 DAY
+                     WHERE loan_id = ? AND returned_at IS NULL AND renewal_status = 'requested'",
+                    [$id]
+                );
+            } else {
+                $changed = $db->update(
+                    "UPDATE loan SET renewal_status = 'declined'
+                     WHERE loan_id = ? AND returned_at IS NULL AND renewal_status = 'requested'",
+                    [$id]
+                );
+            }
+            if ($changed === 0) {
+                abort(409, 'No renewal request is waiting for this loan.');
+            }
+
+            $loan = $db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]);
+            if ($data['decision'] === 'approved') {
+                $notice = 'Renewal approved for “'.$info->title.'” (copy '.$info->barcode.'). New due date: '.$loan->due_date.'.';
+            } else {
+                $notice = 'Renewal declined for “'.$info->title.'” (copy '.$info->barcode.'). Due date remains '.$loan->due_date.'.';
+            }
+            Notifications::send($db, (int) $info->account_id, 'loan', $notice);
+
+            return $loan;
+        }, 3);
+
+        return response()->json($updated);
     }
 }

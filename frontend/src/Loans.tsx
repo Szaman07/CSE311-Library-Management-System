@@ -1,7 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { usePageRefresh } from './usePageRefresh'
-import { api, errorMessage } from './api'
+import { api, errorMessage, type Account } from './api'
 import { BookDetails } from './BookDetails'
+
+type SuggestedBook = {
+  book_id: number
+  title: string
+  authors: string | null
+  total_copies: number
+  available_copies: number
+}
+
+type BookCopies = {
+  book_id: number
+  title: string
+  authors: { author_id: number; name: string }[]
+  copies: { copy_id: number; barcode: string; shelf_mark: string | null; status: string }[]
+}
 
 type Loan = {
   loan_id: number
@@ -35,6 +50,337 @@ function returnButtonLabel(loan: Loan, busy: string) {
     return `Return & clear (${loan.fine_amount} Tk)`
   }
   return 'Return copy'
+}
+
+function copyStatusLabel(status: string) {
+  if (status === 'available') return 'Available'
+  if (status === 'on_loan') return 'On loan'
+  return 'Withdrawn'
+}
+
+function memberStatusLabel(status: Account['status']) {
+  if (status === 'pending') return 'Pending approval'
+  if (status === 'suspended') return 'Suspended'
+  if (status === 'deactivated') return 'Closed'
+  return 'Active'
+}
+
+// Desk form to issue a book: type a title/author (or scan a barcode) to pick an available copy,
+// and type a student's name (or ID) to fill their student ID automatically.
+function IssueBookPanel({ busy, onIssue, onValidationError }: {
+  busy: string
+  onIssue: (barcode: string, studentNo: string, studentName: string, reset: () => void) => void
+  onValidationError: (message: string) => void
+}) {
+  const [bookInput, setBookInput] = useState('')
+  const [bookHits, setBookHits] = useState<SuggestedBook[]>([])
+  const [bookMenuOpen, setBookMenuOpen] = useState(false)
+  const [pickedBook, setPickedBook] = useState<BookCopies | null>(null)
+  const [loadingCopies, setLoadingCopies] = useState(false)
+  const [copiesError, setCopiesError] = useState('')
+  const [selectedBarcode, setSelectedBarcode] = useState('')
+
+  const [studentInput, setStudentInput] = useState('')
+  const [studentHits, setStudentHits] = useState<Account[]>([])
+  const [studentMenuOpen, setStudentMenuOpen] = useState(false)
+  const [pickedStudent, setPickedStudent] = useState<Account | null>(null)
+
+  // Suggest matching books when the librarian types a title or author name.
+  useEffect(() => {
+    const query = bookInput.trim()
+    if (!query || pickedBook !== null) {
+      setBookHits([])
+      return
+    }
+    let current = true
+    const timer = window.setTimeout(() => {
+      api<SuggestedBook[]>(`/api/books?q=${encodeURIComponent(query)}`)
+        .then(books => { if (current) setBookHits(books.slice(0, 8)) })
+        .catch(() => { if (current) setBookHits([]) })
+    }, 180)
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [bookInput, pickedBook])
+
+  // Suggest matching students when the librarian types a name or student ID.
+  useEffect(() => {
+    const query = studentInput.trim()
+    if (!query || pickedStudent !== null) {
+      setStudentHits([])
+      return
+    }
+    let current = true
+    const timer = window.setTimeout(() => {
+      api<Account[]>(`/api/accounts?role=student&q=${encodeURIComponent(query)}`)
+        .then(members => {
+          if (!current) return
+          // Show active students first so eligible borrowers are easiest to pick.
+          const ordered = [...members].sort((a, b) => {
+            const aActive = a.status === 'active' ? 0 : 1
+            const bActive = b.status === 'active' ? 0 : 1
+            return aActive - bActive
+          })
+          setStudentHits(ordered.slice(0, 8))
+        })
+        .catch(() => { if (current) setStudentHits([]) })
+    }, 180)
+    return () => {
+      current = false
+      window.clearTimeout(timer)
+    }
+  }, [studentInput, pickedStudent])
+
+  function chooseBook(book: SuggestedBook) {
+    setBookMenuOpen(false)
+    setBookHits([])
+    setSelectedBarcode('')
+    setBookInput(book.title)
+    setCopiesError('')
+    setLoadingCopies(true)
+    api<BookCopies>(`/api/books/${book.book_id}`)
+      .then(details => {
+        setPickedBook(details)
+        setLoadingCopies(false)
+      })
+      .catch(cause => {
+        setCopiesError(errorMessage(cause))
+        setLoadingCopies(false)
+      })
+  }
+
+  function chooseCopy(barcode: string) {
+    setSelectedBarcode(barcode)
+    setBookInput(barcode)
+    onValidationError('')
+  }
+
+  function clearBook() {
+    setPickedBook(null)
+    setSelectedBarcode('')
+    setBookInput('')
+    setBookHits([])
+    setCopiesError('')
+  }
+
+  function chooseStudent(student: Account) {
+    if (student.status !== 'active' || !student.student_no) return
+    setPickedStudent(student)
+    setStudentInput(student.student_no)
+    setStudentMenuOpen(false)
+    setStudentHits([])
+    onValidationError('')
+  }
+
+  function resetForm() {
+    setBookInput('')
+    setBookHits([])
+    setBookMenuOpen(false)
+    setPickedBook(null)
+    setLoadingCopies(false)
+    setCopiesError('')
+    setSelectedBarcode('')
+    setStudentInput('')
+    setStudentHits([])
+    setStudentMenuOpen(false)
+    setPickedStudent(null)
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pickedBook && !selectedBarcode) {
+      onValidationError('Select an available copy of this book below before issuing.')
+      return
+    }
+    const barcode = (selectedBarcode || bookInput).trim()
+    const student = studentInput.trim()
+    if (!barcode) {
+      onValidationError('Search for a book and select a copy, or enter a copy barcode.')
+      return
+    }
+    if (!pickedStudent && !/^[0-9]+$/.test(student)) {
+      onValidationError('Select a student from the suggestions, or enter their student ID.')
+      return
+    }
+    onIssue(barcode, student, pickedStudent ? pickedStudent.name : '', resetForm)
+  }
+
+  let availableCopies = 0
+  if (pickedBook) {
+    for (const copy of pickedBook.copies) {
+      if (copy.status === 'available') availableCopies++
+    }
+  }
+
+  return (
+    <section className="issue-panel" aria-labelledby="issue-title">
+      <h2 id="issue-title">Issue a book</h2>
+      <form className="issue-form" onSubmit={submit}>
+        <div className="suggest-field">
+          <label className="form-field">Book, author, or copy barcode
+            <input
+              name="copy_barcode"
+              value={bookInput}
+              autoComplete="off"
+              maxLength={120}
+              required
+              disabled={Boolean(busy)}
+              placeholder="Search title or author, or type barcode…"
+              onFocus={() => { if (!pickedBook && bookInput.trim()) setBookMenuOpen(true) }}
+              onBlur={() => setBookMenuOpen(false)}
+              onKeyDown={event => { if (event.key === 'Escape') setBookMenuOpen(false) }}
+              onChange={event => {
+                setBookInput(event.target.value)
+                setPickedBook(null)
+                setSelectedBarcode('')
+                setCopiesError('')
+                setBookMenuOpen(true)
+              }}
+            />
+          </label>
+          {pickedBook && selectedBarcode && (
+            <small className="picked-hint">Selected: {pickedBook.title} · Copy {selectedBarcode}</small>
+          )}
+          {bookMenuOpen && !pickedBook && bookHits.length > 0 && (
+            <ul className="suggest-menu" role="listbox" aria-label="Suggested books">
+              {bookHits.map(book => (
+                <li key={book.book_id} role="option" aria-selected={false}>
+                  <button
+                    type="button"
+                    className="suggest-option"
+                    onMouseDown={event => { event.preventDefault(); chooseBook(book) }}
+                  >
+                    <span className="suggest-main">
+                      <strong>{book.title}</strong>
+                      <small>{book.authors ?? 'Author not listed'}</small>
+                    </span>
+                    <span className={Number(book.available_copies) > 0 ? 'suggest-stock in-stock' : 'suggest-stock'}>
+                      {book.available_copies} of {book.total_copies} on shelf
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="suggest-field">
+          <label className="form-field">Student (name or ID)
+            <input
+              name="student_no"
+              value={studentInput}
+              autoComplete="off"
+              maxLength={100}
+              required
+              disabled={Boolean(busy)}
+              placeholder="Type student name or ID, e.g. Rahim or 2211042"
+              onFocus={() => { if (!pickedStudent && studentInput.trim()) setStudentMenuOpen(true) }}
+              onBlur={() => setStudentMenuOpen(false)}
+              onKeyDown={event => { if (event.key === 'Escape') setStudentMenuOpen(false) }}
+              onChange={event => {
+                setStudentInput(event.target.value)
+                setPickedStudent(null)
+                setStudentMenuOpen(true)
+              }}
+            />
+          </label>
+          {pickedStudent && (
+            <small className="picked-hint">Selected: {pickedStudent.name} ({pickedStudent.student_no})</small>
+          )}
+          {studentMenuOpen && !pickedStudent && studentHits.length > 0 && (
+            <ul className="suggest-menu" role="listbox" aria-label="Suggested students">
+              {studentHits.map(student => {
+                const eligible = student.status === 'active' && Boolean(student.student_no)
+                return (
+                  <li key={student.account_id} role="option" aria-selected={false}>
+                    <button
+                      type="button"
+                      className="suggest-option"
+                      disabled={!eligible}
+                      onMouseDown={event => {
+                        event.preventDefault()
+                        if (eligible) chooseStudent(student)
+                      }}
+                    >
+                      <span className="suggest-main">
+                        <strong>{student.name}</strong>
+                        <small>{student.email}</small>
+                      </span>
+                      <span className="suggest-id">
+                        {student.student_no}
+                        {!eligible && ` · ${memberStatusLabel(student.status)}`}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
+
+        <button className="button-primary" disabled={Boolean(busy)} type="submit">
+          {busy === 'issue' ? 'Issuing…' : 'Issue book'}
+        </button>
+      </form>
+
+      {loadingCopies && <p className="result-count" role="status">Loading copies…</p>}
+      {copiesError && <p className="form-error" role="alert">{copiesError}</p>}
+
+      {pickedBook && (
+        <div className="copy-picker" aria-label={`Copies of ${pickedBook.title}`}>
+          <div className="copy-picker-header">
+            <div>
+              <strong>{pickedBook.title}</strong>
+              {pickedBook.authors.length > 0 && (
+                <span> — {pickedBook.authors.map(author => author.name).join(', ')}</span>
+              )}
+            </div>
+            <button type="button" className="button-link" onClick={clearBook} disabled={Boolean(busy)}>
+              Change book
+            </button>
+          </div>
+
+          {pickedBook.copies.length === 0 ? (
+            <p className="result-count">This book has no physical copies yet.</p>
+          ) : (
+            <>
+              <div className="copy-chips">
+                {pickedBook.copies.map(copy => {
+                  const available = copy.status === 'available'
+                  const selected = selectedBarcode === copy.barcode
+                  let chipClass = 'copy-chip'
+                  if (selected) chipClass += ' copy-chip-selected'
+                  else if (!available) chipClass += ' copy-chip-unavailable'
+                  return (
+                    <button
+                      key={copy.copy_id}
+                      type="button"
+                      className={chipClass}
+                      disabled={!available || Boolean(busy)}
+                      aria-pressed={selected}
+                      onClick={() => chooseCopy(copy.barcode)}
+                    >
+                      <strong>{selected ? `✓ ${copy.barcode}` : copy.barcode}</strong>
+                      {copy.shelf_mark && <span>Shelf {copy.shelf_mark}</span>}
+                      <small>{copyStatusLabel(copy.status)}</small>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="copy-picker-note">
+                {availableCopies === 0
+                  ? 'No available copies are on the shelf right now.'
+                  : selectedBarcode
+                    ? `Copy ${selectedBarcode} is selected and ready to issue.`
+                    : 'Click an available copy above to select it for checkout.'}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  )
 }
 
 export function Loans({ librarian }: { librarian: boolean }) {
@@ -86,16 +432,12 @@ export function Loans({ librarian }: { librarian: boolean }) {
     }
   }
 
-  function issue(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const fields = new FormData(form)
-    const barcode = String(fields.get('copy_barcode')).trim()
-    const student = String(fields.get('student_no')).trim()
+  function issue(barcode: string, studentNo: string, studentName: string, reset: () => void) {
     saveAction('issue', async () => {
-      const loan = await api<LoanReceipt>('/api/loans', 'POST', { copy_barcode: barcode, student_no: student })
-      form.reset()
-      return `Issued copy ${barcode} to student ${student}. Loan #${loan.loan_id} is due ${loan.due_date}.`
+      const loan = await api<LoanReceipt>('/api/loans', 'POST', { copy_barcode: barcode, student_no: studentNo })
+      reset()
+      const who = studentName ? `${studentName} (${studentNo})` : `student ${studentNo}`
+      return `Issued copy ${barcode} to ${who}. Loan #${loan.loan_id} is due ${loan.due_date}.`
     })
   }
 
@@ -134,14 +476,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
 
   return <section>
     <div className="page-heading"><h1>{librarian ? 'Circulation' : 'My loans'}</h1></div>
-    {librarian && <section className="issue-panel" aria-labelledby="issue-title">
-      <h2 id="issue-title">Issue a book</h2>
-      <form className="issue-form" onSubmit={issue}>
-        <label className="form-field">Copy barcode<input name="copy_barcode" maxLength={30} required disabled={Boolean(busy)} /></label>
-        <label className="form-field">Student ID<input name="student_no" maxLength={20} required disabled={Boolean(busy)} placeholder="e.g. 2211042" /></label>
-        <button className="button-primary" disabled={Boolean(busy)} type="submit">{busy === 'issue' ? 'Issuing…' : 'Issue book'}</button>
-      </form>
-    </section>}
+    {librarian && <IssueBookPanel busy={busy} onIssue={issue} onValidationError={setActionError} />}
     {receipt && <p className="form-notice" role="status">{receipt}</p>}
     {actionError && <p className="form-error" role="alert">{actionError}</p>}
     <div className="loan-filters">

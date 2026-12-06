@@ -48,7 +48,7 @@ class LoanReturns
             );
 
             $current = $db->selectOne(
-                'SELECT l.loan_id, l.account_id, l.copy_id, l.returned_at, c.book_id
+                'SELECT l.loan_id, l.account_id, l.copy_id, l.returned_at, c.book_id, c.barcode, b.title
                  FROM loan AS l
                  JOIN book_copy AS c ON c.copy_id = l.copy_id
                  JOIN book AS b ON b.book_id = c.book_id
@@ -83,7 +83,13 @@ class LoanReturns
             if ($current->returned_at === null) {
                 $db->update('UPDATE loan SET returned_at = NOW() WHERE loan_id = ?', [$loanId]);
                 $db->update("UPDATE book_copy SET status = 'available' WHERE copy_id = ?", [$current->copy_id]);
-                // A copy is back on the shelf: every student waiting for this book is told.
+                // A copy is back on the shelf: notify every student waiting for this book, then mark holds ready.
+                Notifications::notifyHolders(
+                    $db,
+                    (int) $current->book_id,
+                    'waiting',
+                    'Hold ready: a copy of “'.$current->title.'” is back at the library desk.'
+                );
                 $db->update(
                     "UPDATE hold SET status = 'ready' WHERE book_id = ? AND status = 'waiting'",
                     [$current->book_id]
@@ -114,6 +120,31 @@ class LoanReturns
                 if ($fine->blocks_borrowing && $stillBlocking == 0) {
                     $cards = self::reissueCard($db, (int) $fine->account_id);
                 }
+            }
+
+            // Step 4: record notifications for the returning student.
+            if ($fineAmount > 0) {
+                if ($copyReturned) {
+                    $notice = 'Returned “'.$current->title.'” (copy '.$current->barcode.') and cleared '.$fineAmount.' Tk fine.';
+                } else {
+                    $notice = 'Cleared '.$fineAmount.' Tk fine for “'.$current->title.'” (copy '.$current->barcode.').';
+                }
+                Notifications::send($db, (int) $current->account_id, 'fine', $notice);
+            } elseif ($copyReturned) {
+                Notifications::send(
+                    $db,
+                    (int) $current->account_id,
+                    'loan',
+                    'Returned “'.$current->title.'” (copy '.$current->barcode.').'
+                );
+            }
+            if ($cards['new_card'] !== null) {
+                Notifications::send(
+                    $db,
+                    (int) $current->account_id,
+                    'card',
+                    'Borrowing is unblocked and new library card '.$cards['new_card']->card_no.' was issued. Collect it at the library desk.'
+                );
             }
 
             return [

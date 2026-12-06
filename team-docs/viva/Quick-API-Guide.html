@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quick API Guide · Library Management System (45 Routes)</title>
+<title>Quick API Guide · Library Management System (48 Routes)</title>
 <style>
 @page {
   size: A4;
   margin: 12mm 13mm 13mm 13mm;
   @bottom-left {
-    content: "CSE311L · Quick API Guide (45 Routes)";
+    content: "CSE311L · Quick API Guide (48 Routes)";
     font-family: "Segoe UI", Arial, sans-serif;
     font-size: 8pt;
     color: #5f6470;
@@ -139,7 +139,7 @@ table.routes tbody tr:nth-child(even) { background: #fcfafb; }
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <strong>NSU Library · Quick API Guide (45 Routes)</strong>
+    <strong>NSU Library · Quick API Guide (48 Routes)</strong>
     <nav>
       <a href="#start">Start</a>
       <a href="#auth">1. Auth</a>
@@ -159,7 +159,7 @@ table.routes tbody tr:nth-child(even) { background: #fcfafb; }
 <section class="sheet" id="start">
   <div class="kicker">CSE311L · Section 6, Group 4 · Compact Edition (Zero Source Dumps)</div>
   <h1>Quick API Guide</h1>
-  <p class="lead">Every one of the <b>45 REST endpoints</b>, roles, request/response JSON shapes, Postman setup, and business rules — condensed into a fast, readable handbook.</p>
+  <p class="lead">Every one of the <b>48 REST endpoints</b>, roles, request/response JSON shapes, Postman setup, and business rules — condensed into a fast, readable handbook.</p>
   <div class="callout green">
     <b>Why this compact guide exists:</b> The full <a href="API-Guide.html">API Guide (174 pages)</a> prints all 59 source files verbatim for offline reassembly. Use <b>this Quick Guide</b> to understand, test, and demonstrate the API in 10 minutes without scrolling through 150 pages of code dumps.
   </div>
@@ -233,9 +233,9 @@ table.routes tbody tr:nth-child(even) { background: #fcfafb; }
   </table>
 </section>
 
-<!-- SHEET 2: POSTMAN / CURL + AUTH (5 ROUTES) -->
+<!-- SHEET 2: POSTMAN / CURL + AUTH & NOTIFICATIONS (8 ROUTES) -->
 <section class="sheet" id="auth">
-  <h2><span>1. Sign-In, Profile &amp; Quick Testing</span><span class="owner-tag">Member 1 (Sadman) · shared-base · 5 routes</span></h2>
+  <h2><span>1. Sign-In, Profile &amp; Notifications</span><span class="owner-tag">Member 1 (Sadman) · shared-base · 8 routes</span></h2>
   <div class="grid2">
     <div class="box">
       <h3>Test in Postman (60 seconds)</h3>
@@ -254,7 +254,7 @@ table.routes tbody tr:nth-child(even) { background: #fcfafb; }
       <p style="font-size:8.3pt;margin:0">Copy the returned <code>token</code> and send <code>-H "Authorization: Bearer &lt;token&gt;"</code> on later calls.</p>
     </div>
   </div>
-  <table class="routes"><thead><tr><th>Endpoint</th><th>Who</th><th>What it does &amp; key rules</th></tr></thead><tbody><tr><td class="col-ep"><span class="verb post">POST</span> <code>/api/auth/register</code></td><td class="col-role"><span class="role public">Public</span></td><td>Create a student account (status starts <code>pending</code>). Accepts 7-digit NSU ID prefix (<code>2211042</code>) or full 10 digits (<code>2211042642</code>). Returns <code>201</code> or <code>422</code>.</td></tr><tr><td class="col-ep"><span class="verb post">POST</span> <code>/api/auth/login</code></td><td class="col-role"><span class="role public">Public</span></td><td>Sign in with <code>login</code> (7- or 10-digit student ID, or librarian email) + <code>password</code>. Returns <code>{ token, account }</code>. Refuses <code>pending</code>/<code>suspended</code> accounts (<code>403</code>).</td></tr><tr><td class="col-ep"><span class="verb post">POST</span> <code>/api/auth/logout</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Deletes the current Sanctum token and returns <code>204 No Content</code>.</td></tr><tr><td class="col-ep"><span class="verb get">GET</span> <code>/api/me</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Returns the caller’s account, active <code>card</code>, <code>open_loans</code> count, and <code>borrowing_blocked</code> (<code>0</code> or <code>1</code>).</td></tr><tr><td class="col-ep"><span class="verb patch">PATCH</span> <code>/api/me</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Updates caller’s <code>phone</code> and/or <code>password</code> (min 8 chars). Changing password revokes all other devices’ tokens.</td></tr></tbody></table>
+  <table class="routes"><thead><tr><th>Endpoint</th><th>Who</th><th>What it does &amp; key rules</th></tr></thead><tbody><tr><td class="col-ep"><span class="verb post">POST</span> <code>/api/auth/register</code></td><td class="col-role"><span class="role public">Public</span></td><td>Create a student account (status starts <code>pending</code>). Accepts 7-digit NSU ID prefix (<code>2211042</code>) or full 10 digits (<code>2211042642</code>). Returns <code>201</code> or <code>422</code>.</td></tr><tr><td class="col-ep"><span class="verb post">POST</span> <code>/api/auth/login</code></td><td class="col-role"><span class="role public">Public</span></td><td>Sign in with <code>login</code> (7- or 10-digit student ID, or librarian email) + <code>password</code>. Returns <code>{ token, account }</code>. Refuses <code>pending</code>/<code>suspended</code> accounts (<code>403</code>).</td></tr><tr><td class="col-ep"><span class="verb post">POST</span> <code>/api/auth/logout</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Deletes the current Sanctum token and returns <code>204 No Content</code>.</td></tr><tr><td class="col-ep"><span class="verb get">GET</span> <code>/api/me</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Returns the caller’s account, active <code>card</code>, <code>open_loans</code> count, <code>unread_notifications</code> count, and <code>borrowing_blocked</code> (<code>0</code> or <code>1</code>).</td></tr><tr><td class="col-ep"><span class="verb patch">PATCH</span> <code>/api/me</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Updates caller’s <code>phone</code> and/or <code>password</code> (min 8 chars). Changing password revokes all other devices’ tokens.</td></tr><tr><td class="col-ep"><span class="verb get">GET</span> <code>/api/notifications</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Returns the caller’s notifications newest first (optional <code>?unread=1</code>). Populated atomically by desk actions &amp; hold status changes.</td></tr><tr><td class="col-ep"><span class="verb patch">PATCH</span> <code>/api/notifications/{id}/read</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Marks one of the caller’s own notifications as read (<code>404</code> if missing or belongs to another user).</td></tr><tr><td class="col-ep"><span class="verb patch">PATCH</span> <code>/api/notifications/read-all</code></td><td class="col-role"><span class="role any-user">Any user</span></td><td>Marks all of the caller’s unread notifications as read and returns <code>{ marked_read }</code>.</td></tr></tbody></table>
   <div class="grid2">
     <div>
       <h3>POST /api/auth/login → Request &amp; Response</h3>
@@ -271,7 +271,7 @@ table.routes tbody tr:nth-child(even) { background: #fcfafb; }
       <pre class="json">{ "account_id": 2, "name": "Rahim Ahmed", "role": "student",
   "status": "active", "student_no": "2211042642",
   "card": { "card_no": "LIB-0002", "expires_on": "2027-06-09" },
-  "open_loans": 2, "borrowing_blocked": 0 }</pre>
+  "open_loans": 2, "unread_notifications": 1, "borrowing_blocked": 0 }</pre>
     </div>
   </div>
   <p class="callout"><b>NSU Student ID format:</b> <code>^2[1-6][1-3]\d{4}(642)?$</code>. Entering the first 7 digits (<code>2211042</code>) automatically normalizes to the 10-digit ID (<code>2211042642</code>). <b>Watch MariaDB live while testing:</b> keep <code>http://localhost/phpmyadmin/</code> open beside Postman/Browser, or see the 2-second live PowerShell watcher in <a href="Beginner-Starter-Guide.html#live-db">Beginner Starter Guide → Live DB</a>.</p>

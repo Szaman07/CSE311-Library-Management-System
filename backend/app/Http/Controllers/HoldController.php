@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Notifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -85,17 +86,24 @@ class HoldController extends Controller
             abort(409, 'You already have a hold on this book.');
         }
 
-        $db->insert(
-            'INSERT INTO hold (book_id, account_id) VALUES (?, ?)',
-            [$data['book_id'], $me->account_id]
-        );
+        $book = $db->selectOne('SELECT title FROM book WHERE book_id = ?', [$data['book_id']]);
+        $hold = $db->transaction(function () use ($db, $data, $me, $book) {
+            $db->insert(
+                'INSERT INTO hold (book_id, account_id) VALUES (?, ?)',
+                [$data['book_id'], $me->account_id]
+            );
+            $holdId = $db->getPdo()->lastInsertId();
+            Notifications::send(
+                $db,
+                (int) $me->account_id,
+                'hold',
+                'Hold waiting: you are in the queue for “'.$book->title.'”. You will be notified when a copy returns.'
+            );
 
-        $holdId = $db->getPdo()->lastInsertId();
+            return $db->selectOne('SELECT * FROM hold WHERE hold_id = ?', [$holdId]);
+        }, 3);
 
-        return response()->json(
-            $db->selectOne('SELECT * FROM hold WHERE hold_id = ?', [$holdId]),
-            201
-        );
+        return response()->json($hold, 201);
     }
 
     /**

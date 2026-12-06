@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LibraryCards;
+use App\Services\Notifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,7 @@ class MemberController extends Controller
                 }
             }
 
+            $oldStatus = $account->status;
             $members->update('UPDATE account SET status = ? WHERE account_id = ?', [$status, $id]);
 
             // Suspending or closing signs the student out immediately by deleting their login tokens.
@@ -123,6 +125,20 @@ class MemberController extends Controller
                      WHERE account_id = ? AND status = 'pending'",
                     [$librarianId, $id]
                 );
+            }
+
+            // Record a notification whenever a librarian changes this student's account status.
+            if ($status !== $oldStatus) {
+                if ($status === 'active' && $oldStatus === 'pending') {
+                    $notice = 'Your student library account has been approved. Welcome to the University Library.';
+                } elseif ($status === 'active') {
+                    $notice = 'Your library account has been reactivated. You can sign in and borrow books again.';
+                } elseif ($status === 'suspended') {
+                    $notice = 'Your library account was suspended by a librarian. Please visit the library desk.';
+                } else {
+                    $notice = 'Your library account was closed by a librarian.';
+                }
+                Notifications::send($members, $id, 'account', $notice);
             }
 
             $account->status = $status;
@@ -184,6 +200,14 @@ class MemberController extends Controller
     {
         $this->requireLibrarian($request, 'Only librarians can issue cards.');
 
-        return response()->json(LibraryCards::issue($id), 201);
+        $card = LibraryCards::issue($id);
+        Notifications::send(
+            DB::connection('lib_members'),
+            $id,
+            'card',
+            'A librarian issued you a new library card '.$card->card_no.' (valid until '.$card->expires_on.'). Collect it at the library desk.'
+        );
+
+        return response()->json($card, 201);
     }
 }
