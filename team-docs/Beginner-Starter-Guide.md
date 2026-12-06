@@ -1,0 +1,201 @@
+# Beginner Starter Guide: Run From a Fresh ZIP (Zero Experience Needed)
+
+**CSE311L — Database Systems (North South University), Section 6, Group 4**  
+**Goal:** Go from downloading `Library-XAMPP-viva.zip` to using the full working Library Management System in **under 5 minutes** — using **only XAMPP** (no coding, no terminal, no Composer, no Node.js required!).
+
+> Looking for the printable / offline visual edition with SVG diagrams? Open [`viva/Beginner-Starter-Guide.html`](viva/Beginner-Starter-Guide.html) in Chrome or Edge, or print [`viva/Beginner-Starter-Guide.pdf`](viva/Beginner-Starter-Guide.pdf).
+
+---
+
+## What You Need (and What You Do NOT Need)
+
+| Tool | Needed to Run the ZIP? | Why |
+| --- | --- | --- |
+| **XAMPP (Windows, PHP 8.2)** | **YES — required** | Gives you **Apache** (web server) and **MySQL / MariaDB** (database) in one Control Panel. |
+| **Chrome or Edge browser** | **YES — required** | To open and use the Library app. |
+| **Ollama (`bge-m3`)** | *Optional* | Only needed if you want AI "Search by Meaning" (e.g. `"boy adrift with a tiger"`). **Every other feature works without it.** |
+| **Git, Composer, Node.js, VS Code** | **NO — not needed!** | The release ZIP already includes Laravel's `vendor/` packages, the prebuilt React app, all 370 book covers, and all 6 SQL files. |
+
+---
+
+## The 5-Minute Roadmap
+
+```mermaid
+flowchart LR
+    S1["1. Install XAMPP<br/>(once only)"]
+    S2["2. Extract ZIP into<br/>C:/xampp/htdocs/library"]
+    S3["3. Start Apache<br/>& MySQL in XAMPP"]
+    S4["4. Open in browser:<br/>http://localhost/library/"]
+    S5["5. Sign in & test<br/>(Student + Librarian)"]
+
+    S1 --> S2 --> S3 --> S4 --> S5
+```
+
+---
+
+## Step 1 — Install XAMPP (Skip if You Already Have It)
+
+1. Download **XAMPP for Windows (PHP 8.2)** from https://www.apachefriends.org/.
+2. Run the installer with default settings so it installs to **`C:\xampp`**.
+3. Open **XAMPP Control Panel** from the Start menu.
+
+---
+
+## Step 2 — Extract the Fresh ZIP Into `htdocs` (Watch Out for the #1 Mistake!)
+
+1. Find **`Library-XAMPP-viva.zip`** (inside `docs/release/fallback-xampp/` or shared by your team lead).
+2. Create a new folder: **`C:\xampp\htdocs\library`**
+3. Extract the ZIP contents **directly inside** `C:\xampp\htdocs\library`.
+
+### Check Your Folder Structure (CRITICAL!)
+
+The #1 beginner mistake is **double-nesting** the folder when unzipping (`htdocs\library\Library-XAMPP-viva\index.php`). Check File Explorer right now:
+
+```mermaid
+flowchart TB
+    subgraph RIGHT["CORRECT — Works Immediately"]
+        direction TB
+        R1["C:\xampp\htdocs\library\"]
+        R2["index.php  (right here!)"]
+        R3[".htaccess"]
+        R4["RESET-LIBRARY-DATA.cmd"]
+        R5["backend\  |  database\  |  frontend\  |  team-docs\"]
+        R1 --> R2
+        R1 --> R3
+        R1 --> R4
+        R1 --> R5
+    end
+
+    subgraph WRONG["WRONG — Gives 404 or Folder Listing"]
+        direction TB
+        W1["C:\xampp\htdocs\library\"]
+        W2["Library-XAMPP-viva\  (extra folder!)"]
+        W3["index.php  (buried one level too deep)"]
+        W1 --> W2 --> W3
+    end
+```
+
+**Rule of thumb:** When you open `C:\xampp\htdocs\library`, you must immediately see **`index.php`** and **`RESET-LIBRARY-DATA.cmd`**. If you see another folder inside instead, move everything up one level.
+
+---
+
+## Step 3 — Start Apache and MySQL
+
+1. Open **XAMPP Control Panel**.
+2. Click **Start** next to **Apache** → wait until the label turns **green**.
+3. Click **Start** next to **MySQL** → wait until the label turns **green**.
+
+*(You do NOT need FileZilla, Mercury, or Tomcat.)*
+
+---
+
+## Step 4 — Open the Library (Auto-Setup Happens Automatically!)
+
+1. Open Chrome or Edge and go to:
+   **`http://localhost/library/`**
+   *(If you named your folder something else, like `htdocs\my-lms`, open `http://localhost/my-lms/`.)*
+2. **Wait ~5–15 seconds on the very first visit.** Do NOT refresh while it loads!
+
+### What Happens Automatically on That First Visit?
+
+```mermaid
+flowchart LR
+    B["Browser opens<br/>http://localhost/library/"]
+    I["Apache runs<br/>index.php"]
+    ST["backend/public/start.php<br/>creates backend/.env + APP_KEY"]
+    DB["Checks MariaDB:<br/>empty -> imports SQL 01-06<br/>(3 DBs, 370 books, covers, vectors)"]
+    APP["Redirects to React App<br/>Sign-in screen ready!"]
+
+    B --> I --> ST --> DB --> APP
+```
+
+- On your **first visit**, `start.php` automatically creates `backend/.env`, generates a fresh secret `APP_KEY`, creates all 3 databases (`lib_members`, `lib_catalog`, `lib_discovery`), loads all 370 books + sample loans/holds/fines + search index, and opens the Sign-in screen.
+- On every **later visit**, it skips setup and opens immediately!
+
+---
+
+## Step 5 — Sign In & Take the 2-Minute Test Tour
+
+Open **two browser windows** so you can test both roles side-by-side without signing out:
+- **Normal window** → Student
+- **Incognito / Private window** (`Ctrl + Shift + N`) → Librarian
+
+### Built-In Test Accounts (Password is `password` for ALL accounts)
+
+| Role | Name | Sign-In ID / Email | Password | Good For Testing |
+| --- | --- | --- | --- | --- |
+| **Librarian** | Nusrat Jahan | `librarian@northsouth.edu` | `password` | Add books/covers, issue/return, approve renewals, record fines, reissue cards |
+| **Student** | Rahim Ahmed | `2211042` *(or `2211042642`)* | `password` | Catalogue, Smart search, My loans (`C0016`), request renewal, card request |
+| **Student** | Sadia Islam | `2211045` *(or `2211045642`)* | `password` | Blocked by 31+ day overdue fine (`300 Tk` on *The Hobbit*, copy `C0014`) |
+| **Student** | Imran Hossain | `2211048` *(or `2211048642`)* | `password` | Has a seeded pending `damaged` card request & renewal request |
+
+### 5 Quick Clicks to Confirm Everything Works
+
+1. **Browse & Covers (Student window):** Sign in as `2211042` / `password`. You should see **370 titles in 10 sections** (`Textbooks & Reference` at top, `Manga & Graphic Novels` at bottom) with real book cover pictures.
+2. **Smart Typo Search (Student window):** Type **`dostovsky`** in the search box → *Crime and Punishment* ranks #1 even with the spelling mistake!
+3. **Click a Book & Check Loans (Student window):** Click **My loans** → click *Harry Potter and the Philosopher's Stone* → the book window opens showing your copy **`C0016`**. Click **Request renewal** on *Nineteen Eighty-Four* (`C0003`).
+4. **Librarian Desk Action (Incognito window):** Sign in as `librarian@northsouth.edu` / `password`. Open **Circulation** → switch filter to **Renewal requests** → click **Approve renewal** on Rahim's loan (due date moves +14 days!).
+5. **See Live Auto-Refresh:** Switch back to the Student window — **without pressing F5**, the screen automatically reloads and shows `Renewal approved`!
+
+---
+
+## How the Pieces Fit Together (In Plain English)
+
+```mermaid
+flowchart TB
+    U["You in Chrome / Edge<br/>(React UI pages)"]
+    A["XAMPP Apache<br/>Serves React + runs Laravel PHP API<br/>(.htaccess blocks direct access to .env)"]
+    M["XAMPP MySQL / MariaDB<br/>3 Databases:<br/>lib_members · lib_catalog · lib_discovery"]
+    O["Ollama (Optional, port 11434)<br/>bge-m3 model for Search by Meaning"]
+
+    U <-->|"JSON + Bearer Token"| A
+    A <-->|"SQL Queries & Transactions"| M
+    A -.->|"Only for Meaning search<br/>& indexing new books"| O
+```
+
+---
+
+## Optional: Turn On AI "Search by Meaning" (Ollama)
+
+Everything works **without** Ollama (including typo-tolerant Smart search, Similar books, and Recommendations). If you also want **Search by Meaning** (like searching `"boy adrift with a tiger"` to find *Life of Pi*):
+
+1. Install **Ollama** from https://ollama.com/.
+2. Open PowerShell once and download the embedding model (~1.2 GB):
+   ```powershell
+   ollama pull bge-m3
+   ```
+3. Make sure the Ollama icon is running in your Windows taskbar, then refresh the Library catalogue — the **Search by → Meaning** option unlocks automatically!
+
+---
+
+## Resetting Sample Data Before Practice or Demo
+
+After testing or messing around, you can wipe your test edits and reload fresh sample data in 10 seconds:
+
+1. Open `C:\xampp\htdocs\library` in File Explorer.
+2. Double-click **`RESET-LIBRARY-DATA.cmd`**.
+3. Type **`RESET`** (all caps) and press Enter — this safely drops the 3 databases.
+4. Reload **`http://localhost/library/`** in your browser — `start.php` re-imports clean sample data automatically!
+
+---
+
+## Beginner Troubleshooting Cheat Sheet
+
+| Problem You See | Why It Happens | Quick Fix |
+| --- | --- | --- |
+| **Browser shows a file list or `404 Not Found`** | The ZIP was extracted inside an extra subfolder (`htdocs\library\Library-XAMPP-viva\index.php`). | Move all files up one folder so `C:\xampp\htdocs\library\index.php` exists directly. |
+| **Apache won't turn green in XAMPP** | Another app (Skype, IIS, VMware, or another server) is using port `80` or `443`. | In XAMPP Control Panel → Apache **Config** → `httpd.conf` → change `Listen 80` to `Listen 8080`, restart Apache, and open `http://localhost:8080/library/`. |
+| **MySQL error / "Could not connect to database"** | MySQL isn't started, or your XAMPP MySQL uses a non-default port/password. | Start MySQL in XAMPP. If your port isn't `3306` or `root` has a password, edit `DB_PORT` / `DB_PASSWORD` in `backend\.env` (and top 4 lines of `RESET-LIBRARY-DATA.cmd`) and reload. |
+| **Page says "incomplete installation — run RESET-LIBRARY-DATA.cmd"** | An older or half-imported database already existed in MySQL. | Double-click `RESET-LIBRARY-DATA.cmd`, type `RESET`, then reload `http://localhost/library/`. |
+| **"Search by meaning is offline"** | Ollama isn't installed or isn't running. | Totally normal! Every other feature works. Start Ollama and run `ollama pull bge-m3` if you want Meaning search. |
+| **Books show colored drawn covers instead of photos** | You cloned from GitHub instead of using the release ZIP (copyrighted cover JPEGs are shipped only in `Library-XAMPP-viva.zip`). | Extract `Library-XAMPP-viva.zip` instead, or upload custom covers as a librarian inside any book window. |
+| **Can't open `backend/.env` in browser (`403 Forbidden`)** | `.htaccess` is doing its job! | That's **good** — it protects your database password from outside browsers. Edit it locally in Notepad/VS Code if needed. |
+
+---
+
+## Where to Go Next
+
+- **Preparing your 4-person presentation & viva?** Read [`Team-Division-Workflow-and-Viva-Guide.md`](Team-Division-Workflow-and-Viva-Guide.md).
+- **Want to trace every button through React → Laravel → SQL?** Open [`viva/Feature-walkthrough.html`](viva/Feature-walkthrough.html) ([PDF](viva/Feature-walkthrough.pdf)).
+- **Need every API endpoint, Postman guide, or source code?** Open [`viva/API-Guide.html`](viva/API-Guide.html) ([PDF](viva/API-Guide.pdf)).
+- **Want to rebuild from a GitHub clone instead of the ZIP?** Read [`viva/Rebuild-from-source.md`](viva/Rebuild-from-source.md).
