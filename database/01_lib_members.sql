@@ -60,6 +60,21 @@ CREATE TABLE card_request (
   FOREIGN KEY (handled_by) REFERENCES account (account_id) ON DELETE RESTRICT
 );
 
+-- Updates shown in a student's profile whenever a librarian or desk action affects them:
+-- book issued/returned, renewal decided, hold ready or back to waiting, fine cleared,
+-- card issued/request decided, or account status changed.
+CREATE TABLE notification (
+  notification_id  INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  account_id       INT UNSIGNED NOT NULL,
+  category         ENUM('loan', 'hold', 'fine', 'card', 'account') NOT NULL,
+  message          VARCHAR(400) NOT NULL,
+  is_read          TINYINT(1) NOT NULL DEFAULT 0,
+  created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+  INDEX (account_id, is_read, created_at),
+  FOREIGN KEY (account_id) REFERENCES account (account_id) ON DELETE RESTRICT
+);
+
 -- Sign-in tokens. Laravel Sanctum creates a row here at every login and deletes it at
 -- logout; the frontend sends the token with each request. Laravel fills every column.
 CREATE TABLE personal_access_tokens (

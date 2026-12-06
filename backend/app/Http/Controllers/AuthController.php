@@ -113,6 +113,11 @@ class AuthController extends Controller
              WHERE account_id = ? AND status = 'active'",
             [$me->account_id]
         );
+        $unreadNotifications = $members->selectOne(
+            'SELECT COUNT(*) AS n FROM notification
+             WHERE account_id = ? AND is_read = 0',
+            [$me->account_id]
+        )->n;
 
         $catalog = DB::connection('lib_catalog');
         $openLoans = $catalog->selectOne(
@@ -129,6 +134,7 @@ class AuthController extends Controller
         $result = $me->toArray();
         $result['card'] = $card;
         $result['open_loans'] = $openLoans;
+        $result['unread_notifications'] = (int) $unreadNotifications;
         if ($blockingFines > 0) {
             $result['borrowing_blocked'] = 1;
         } else {
