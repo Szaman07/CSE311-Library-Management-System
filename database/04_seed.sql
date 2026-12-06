@@ -181,7 +181,7 @@ INSERT INTO loan (loan_id, copy_id, account_id, issued_at, due_date, returned_at
   (4,  14, 5, CURDATE() - INTERVAL 54 DAY, CURDATE() - INTERVAL 40 DAY, NULL, 'none', 0),
   -- Returned 38 days late and paid (fine row below): no block.
   (5,  24, 6, CURDATE() - INTERVAL 54 DAY, CURDATE() - INTERVAL 40 DAY, CURDATE() - INTERVAL 2 DAY, 'none', 0),
-  -- Returned 8 days late, not paid yet: fine frozen at 100 Tk.
+  -- Returned 8 days late and paid on return (fine row below): 100 Tk.
   (6,  27, 7, CURDATE() - INTERVAL 30 DAY, CURDATE() - INTERVAL 16 DAY, CURDATE() - INTERVAL 8 DAY, 'none', 0),
   -- Renewal waiting for the librarian.
   (7,  30, 8, CURDATE() - INTERVAL 12 DAY, CURDATE() + INTERVAL 2 DAY,  NULL, 'requested', 0),
@@ -211,9 +211,10 @@ INSERT INTO hold (book_id, account_id, placed_at, status) VALUES
 
 -- ---------------------------------------------------------------- paid fines
 
--- Arif paid 300 Tk for loan 5; the librarian took the payment.
+-- Arif paid 300 Tk for loan 5 and Nadia paid 100 Tk for loan 6 when returning them.
 INSERT INTO lib_members.fine (loan_id, amount, paid_at, received_by) VALUES
-  (5, 300, CURDATE() - INTERVAL 2 DAY, 1);
+  (5, 300, CURDATE() - INTERVAL 2 DAY, 1),
+  (6, 100, CURDATE() - INTERVAL 8 DAY, 1);
 
 -- ---------------------------------------------------------------- more books
 
