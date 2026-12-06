@@ -19,19 +19,6 @@ export type ProfileChanges = { phone?: string | null; password?: string }
 export const SESSION_EXPIRED_EVENT = 'library:session-expired'
 export const getToken = () => localStorage.getItem('token')
 
-// Runs `reload` when the person comes back to this page (switches back to its window or
-// tab), so a change made by the other role shows up without pressing F5.
-// Returns the cleanup for useEffect.
-export function onReturnToPage(reload: () => void) {
-  const whenVisible = () => { if (document.visibilityState === 'visible') reload() }
-  window.addEventListener('focus', reload)
-  document.addEventListener('visibilitychange', whenVisible)
-  return () => {
-    window.removeEventListener('focus', reload)
-    document.removeEventListener('visibilitychange', whenVisible)
-  }
-}
-
 // Where the Laravel app starts: one folder above this page, because the built pages sit
 // in <app>/library/. Working it out from the page's own address lets the same pages run
 //   in XAMPP's htdocs:  http://localhost/<folder>/backend/public/library/index.html

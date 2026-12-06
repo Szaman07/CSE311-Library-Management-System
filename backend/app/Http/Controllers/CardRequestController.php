@@ -88,9 +88,7 @@ class CardRequestController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $me = $request->user();
-        if ($me->role !== 'librarian') {
-            abort(403, 'Only librarians decide card requests.');
-        }
+        $this->requireLibrarian($request, 'Only librarians decide card requests.');
 
         $data = $request->validate([
             'decision' => ['required', 'in:reissue,reject'],

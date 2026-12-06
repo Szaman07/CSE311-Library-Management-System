@@ -655,6 +655,42 @@
               }
             }
           }
+        },
+        {
+          "name": "List sections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sections",
+            "description": "Who may call it: both. The library's sections in the order the catalogue shows them."
+          }
+        },
+        {
+          "name": "Move a section up",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/sections/2",
+            "description": "Who may call it: librarian. Swaps Novels with the section above it; send {\"move\": \"down\"} to put it back.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"move\": \"up\"\n}"
+            }
+          }
         }
       ]
     },
@@ -920,6 +956,35 @@
           }
         },
         {
+          "name": "Return the book first",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/4/return",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "4",
+                "return"
+              ]
+            },
+            "description": "A fine is paid after the book is returned: until then it keeps growing and Record a payment answers 409."
+          }
+        },
+        {
           "name": "Record a payment",
           "request": {
             "method": "POST",
@@ -1033,20 +1098,6 @@
             ],
             "url": "{{baseUrl}}/api/books/7/genre-suggestions",
             "description": "Who may call it: librarian."
-          }
-        },
-        {
-          "name": "Rebuild the search index",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/discovery/refresh",
-            "description": "Who may call it: librarian (needs Ollama)."
           }
         }
       ]

@@ -1,6 +1,6 @@
 -- Sample data. Run after 01, 02 and 03, on empty databases.
 --
--- Books are real. Books 1-30 are the ones the loans, holds and fines below use; books 31-362
+-- Books are real. Books 1-30 are the ones the loans, holds and fines below use; books 31-370
 -- (section "more books" at the end) fill out the catalogue. An ISBN starting 9780000000 is a
 -- placeholder; the others are the ISBN of a real edition. Bangla titles are in Banglish.
 -- Every account's password is: password
@@ -44,6 +44,13 @@ USE lib_catalog;
 INSERT INTO genre (genre_id, name) VALUES
   (1, 'Fiction'), (2, 'Classics'), (3, 'Science'), (4, 'Computer Science'),
   (5, 'History'), (6, 'Philosophy'), (7, 'Bangla Literature'), (8, 'Fantasy');
+
+-- The library's sections. position is the order the catalogue shows them in: study books
+-- first, manga last. Every book's section is set further down, after all the books.
+INSERT INTO section (section_id, name, position) VALUES
+  (10, 'Textbooks & Reference', 1), (9, 'General Non-fiction', 2), (8, 'Biography & Memoir', 3),
+  (2, 'Novels', 4), (3, 'Short Stories & Novellas', 5), (4, 'Poetry', 6), (5, 'Plays', 7),
+  (6, 'Bangla Literature', 8), (7, 'Children''s & Young Adult', 9), (1, 'Manga & Graphic Novels', 10);
 
 INSERT INTO author (author_id, name) VALUES
   (1, 'Jane Austen'), (2, 'George Orwell'), (3, 'Harper Lee'), (4, 'F. Scott Fitzgerald'),
@@ -210,7 +217,7 @@ INSERT INTO lib_members.fine (loan_id, amount, paid_at, received_by) VALUES
 
 -- ---------------------------------------------------------------- more books
 
--- Books 31-362 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
+-- Books 31-370 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
 -- Copies: textbooks 3, books whose description names a film, TV or anime adaptation 2, others 1.
 -- Shelf marks start with two letters for the genre (RO = Romance, CM = Comics and Manga, ...).
 
@@ -320,7 +327,11 @@ INSERT INTO author (author_id, name) VALUES
   (334, 'Bessel van der Kolk'), (335, 'Oliver Sacks'), (336, 'Daniel Kahneman'),
   (337, 'James Stewart'), (338, 'Kenneth H. Rosen'), (339, 'Jordan Ellenberg'),
   (340, 'Gilbert Strang'), (341, 'Austin Kleon'), (342, 'Rick Rubin'), (343, 'Don Norman'),
-  (344, 'E. H. Gombrich'), (345, 'John Berger');
+  (344, 'E. H. Gombrich'), (345, 'John Berger'),
+  -- the books from the 'which book changed you' thread
+  (346, 'Martin Kleppmann'), (347, 'Gayle Laakmann McDowell'), (348, 'Andrew S. Tanenbaum'), (349, 'Herbert Bos'),
+  (350, 'Niklaus Wirth'), (351, 'Jürg Gutknecht'), (352, 'Karl Marx'), (353, 'Friedrich Engels'),
+  (354, 'Confucius');
 
 INSERT INTO book (book_id, isbn, title, title_banglish, publisher, published_year, genre_id, description) VALUES
   -- Fiction
@@ -1008,7 +1019,54 @@ INSERT INTO book (book_id, isbn, title, title_banglish, publisher, published_yea
   (361, '9780000000361', 'The Story of Art', NULL, NULL, 1950, 22,
        'A history of art from cave paintings to modern art, first written for young readers.'),
   (362, '9780000000362', 'Ways of Seeing', NULL, NULL, 1972, 22,
-       'Essays on how we look at paintings, photographs and advertisements, written alongside a BBC TV series.');
+       'Essays on how we look at paintings, photographs and advertisements, written alongside a BBC TV series.'),
+  -- Computer Science and Philosophy: books a thread of working programmers named
+  (363, '9780000000363', 'Designing Data-Intensive Applications', NULL, 'O''Reilly Media', 2017, 4,
+       'How databases, caches, message queues and stream processors really work, and how to build data systems that stay reliable, scalable and maintainable.'),
+  (364, '9780000000364', 'Cracking the Coding Interview', NULL, 'CareerCup', 2015, 4,
+       '189 programming interview questions with worked solutions, and advice on how software companies run technical interviews.'),
+  (365, '9780000000365', 'Modern Operating Systems', NULL, 'Pearson', 2014, 4,
+       'A textbook on how an operating system manages processes, memory, files, devices and security, with Linux and Windows as case studies.'),
+  (366, '9780000000366', 'Project Oberon', NULL, 'Addison-Wesley', 1992, 4,
+       'The complete design of a small workstation, from its operating system and compiler to its file system and graphics, explained and listed in full.'),
+  (367, '9780000000367', 'The Communist Manifesto', NULL, NULL, 1848, 6,
+       'A short pamphlet arguing that history is a story of class struggle, ending with a call for the workers of the world to unite.'),
+  -- one popular book each by Nietzsche, Confucius and Kafka (Sun Tzu's The Art of War is above)
+  (368, '9780000000368', 'Thus Spoke Zarathustra', NULL, NULL, 1883, 6,
+       'A prophet comes down from the mountains to teach that God is dead and that people must create their own values.'),
+  (369, '9780000000369', 'The Analects', NULL, NULL, NULL, 6,
+       'Short sayings and conversations of Confucius on virtue, learning, family duty and how a ruler should govern.'),
+  (370, '9780000000370', 'The Castle', NULL, NULL, 1926, 2,
+       'A land surveyor called K. arrives in a village and spends the whole book trying, and failing, to reach the officials in the castle above it.');
+
+-- Every book's section. Most follow from the genre ...
+UPDATE book SET section_id = 1 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Comics and Manga');
+UPDATE book SET section_id = 2 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name IN
+  ('Fiction', 'Classics', 'Fantasy', 'Science Fiction', 'Mystery and Thriller', 'Horror', 'Romance'));
+UPDATE book SET section_id = 4 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Poetry');
+UPDATE book SET section_id = 5 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Drama');
+UPDATE book SET section_id = 6 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Bangla Literature');
+UPDATE book SET section_id = 7 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Children''s Books');
+UPDATE book SET section_id = 8 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name = 'Biography and Memoir');
+UPDATE book SET section_id = 9 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name IN
+  ('Science', 'History', 'Philosophy', 'Self-Help', 'Business and Economics', 'Psychology', 'Art and Design'));
+UPDATE book SET section_id = 10 WHERE genre_id IN (SELECT genre_id FROM genre WHERE name IN ('Computer Science', 'Mathematics'));
+
+-- ... and these are placed by hand.
+-- Light novels stand with the manga.
+UPDATE book SET section_id = 1 WHERE book_id IN (56, 145, 146, 155, 185, 191);
+-- Sophie's World is a novel about philosophy.
+UPDATE book SET section_id = 2 WHERE book_id = 18;
+-- Novellas and short-story collections.
+UPDATE book SET section_id = 3 WHERE book_id IN (3, 35, 65, 73, 75, 78, 83, 147, 150, 154, 179, 190);
+-- The Odyssey is an epic poem.
+UPDATE book SET section_id = 4 WHERE book_id = 76;
+-- Young-adult novels.
+UPDATE book SET section_id = 7 WHERE book_id IN (9, 49, 133, 137, 141, 142, 144, 152, 175, 227, 230);
+-- Popular books about computing and maths.
+UPDATE book SET section_id = 9 WHERE book_id IN (94, 102, 355, 356);
+-- Textbooks filed under other genres.
+UPDATE book SET section_id = 10 WHERE book_id IN (87, 337, 338);
 
 INSERT INTO book_author (book_id, author_id) VALUES
   (31, 35), (32, 36), (33, 37), (34, 38), (35, 39), (36, 40), (37, 41), (38, 42), (39, 43),
@@ -1060,7 +1118,9 @@ INSERT INTO book_author (book_id, author_id) VALUES
   (342, 325), (343, 326), (344, 327), (344, 328), (345, 329), (346, 330), (347, 331),
   (348, 332), (349, 333), (350, 334), (351, 335), (352, 336), (353, 337), (354, 338),
   (355, 114), (356, 339), (357, 340), (358, 341), (359, 342), (360, 343), (361, 344),
-  (362, 345);
+  (362, 345),
+  (363, 346), (364, 347), (365, 348), (365, 349), (366, 350), (366, 351), (367, 352), (367, 353),
+  (368, 121), (369, 354), (370, 74);
 
 INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
   (50, 31, 'C0050', 'FI-03'), (51, 32, 'C0051', 'FI-04'), (52, 32, 'C0052', 'FI-04'),
@@ -1233,4 +1293,9 @@ INSERT INTO book_copy (copy_id, book_id, barcode, shelf_mark) VALUES
   (551, 355, 'C0551', 'MA-03'), (552, 356, 'C0552', 'MA-04'), (553, 357, 'C0553', 'MA-05'),
   (554, 357, 'C0554', 'MA-05'), (555, 357, 'C0555', 'MA-05'), (556, 358, 'C0556', 'AR-01'),
   (557, 359, 'C0557', 'AR-02'), (558, 360, 'C0558', 'AR-03'), (559, 361, 'C0559', 'AR-04'),
-  (560, 362, 'C0560', 'AR-05');
+  (560, 362, 'C0560', 'AR-05'),
+  (561, 363, 'C0561', 'CS-16'), (562, 363, 'C0562', 'CS-16'), (563, 364, 'C0563', 'CS-17'),
+  (564, 364, 'C0564', 'CS-17'), (565, 365, 'C0565', 'CS-18'), (566, 366, 'C0566', 'CS-19'),
+  (567, 367, 'C0567', 'PH-07'),
+  (568, 368, 'C0568', 'PH-08'), (569, 368, 'C0569', 'PH-08'), (570, 369, 'C0570', 'PH-09'),
+  (571, 369, 'C0571', 'PH-09'), (572, 370, 'C0572', 'CL-33'), (573, 370, 'C0573', 'CL-33');

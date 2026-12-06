@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { errorMessage, getCardRequests, onReturnToPage, requestNewCard, type CardRequest, type Profile } from './api'
+import { usePageRefresh } from './usePageRefresh'
+import { errorMessage, getCardRequests, requestNewCard, type CardRequest, type Profile } from './api'
 
 // The reasons a student can give in the card request form.
 export const CARD_REASONS: Record<string, string> = {
@@ -49,7 +50,7 @@ function RequestStatus({ request }: { request: CardRequest }) {
 // The current card keeps working until a librarian reissues it or rejects the request.
 export function MyCard({ profile }: { profile: Profile }) {
   const [requests, setRequests] = useState<CardRequest[] | null>(null)
-  const [revision, setRevision] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [formOpen, setFormOpen] = useState(false)
   const [reason, setReason] = useState('lost')
   const [details, setDetails] = useState('')
@@ -64,12 +65,6 @@ export function MyCard({ profile }: { profile: Profile }) {
     return () => { current = false }
   }, [revision])
 
-  // Load again when you come back to this page: a librarian may have decided meanwhile.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRevision(value => value + 1))
-    return stop
-  }, [])
-
   let latest: CardRequest | null = null
   if (requests && requests.length > 0) latest = requests[0]   // newest first
   const waiting = latest !== null && latest.status === 'pending'
@@ -82,7 +77,7 @@ export function MyCard({ profile }: { profile: Profile }) {
       await requestNewCard(reason, details.trim())
       setDetails('')
       setFormOpen(false)
-      setRevision(value => value + 1)
+      reload()
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
