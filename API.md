@@ -138,7 +138,7 @@ Deactivating a member with books still out or unpaid fines returns `409`. Librar
 | Endpoint | Who | Does |
 |---|---|---|
 | `POST /api/loans` | librarian | Issues a book. `409` if the copy is not on the shelf, the student has 3 books out, a 31+ day fine is unpaid, or the student already has a copy of this book |
-| `PATCH /api/loans/12/return` | librarian | Returns a book |
+| `PATCH /api/loans/12/return` | librarian | Returns a book (and settles any overdue fine + 31+ day card reissue in the same transaction) |
 | `PATCH /api/loans/12/renewal` | student | Asks to renew (own loan only) |
 | `PATCH /api/loans/12/renewal/verdict` | librarian | `{ "decision": "approved" }` or `"declined"` |
 | `GET /api/loans` | both | Students get their own loans; librarians get all |
@@ -151,7 +151,7 @@ Filters for `GET /api/loans`: `status=open|overdue|returned|due_soon`, `renewal=
 ```
 Runs as **one transaction**: locks the student's account row, then checks that the account is active, no loan is 31+ days overdue and unpaid, fewer than 3 books are out, and the copy is available. Returns `201` with the loan (`due_date` = today + 14 days), or `409` naming the rule that failed. If the student had a hold on this book, it becomes `fulfilled`. If that was the last copy on the shelf, other students' `ready` holds go back to `waiting`, so no one sees an out-of-date "a copy is back" notice.
 
-`PATCH /api/loans/12/return`: sets `returned_at` and puts the copy back on the shelf (`available`). Every `waiting` hold on that book becomes `ready`, which notifies those students. The copy is **not** kept for them: whoever comes to the desk first borrows it. Returns the loan.
+`PATCH /api/loans/12/return`: sets `returned_at` and puts the copy back on the shelf (`available`). Every `waiting` hold on that book becomes `ready`, which notifies those students. The copy is **not** kept for them: whoever comes to the desk first borrows it. If the loan is overdue, it also records the fine in `lib_members.fine` (and reissues the library card if it cleared the student's last 31+ day blocking fine) inside the same transaction. Returns the loan plus `fine_amount`, `replaced_card` and `new_card`.
 
 `PATCH /api/loans/12/renewal` sets `renewal_status` to `requested`. The loan must belong to the caller, be open, be due today or later, have zero renewals and have status `none`. The list returns `can_request_renewal` (0 or 1) from the same SQL conditions. Students use **Request renewal** in My loans. Librarians use the **Renewal requests** filter in Circulation to review active holds and select **Approve renewal** or **Decline renewal**.
 
@@ -181,9 +181,9 @@ Placing a hold returns `409` if a copy is on the shelf (borrow it instead) or if
 | Endpoint | Who | Does |
 |---|---|---|
 | `GET /api/fines?status=unpaid` | both | Reads the `loan_fine_status` view. Students see their own; librarians see all. `status=unpaid|paid|blocking` |
-| `POST /api/fines` | librarian | Records a payment: `{ "loan_id": 4 }`, once the book is back (`409` while it is still out, because the fine is still growing) |
+| `POST /api/fines` | librarian | Returns an overdue book and records its fine payment in one transaction: `{ "loan_id": 4 }` |
 
-The page never sends an amount. The server reads the amount from `loan_fine_status` (100, 200 or 300 Tk) and saves it, with the librarian as `received_by`. Paying a loan that is already paid returns `409`; a loan with no fine returns `404`.
+The page never sends an amount. Both `PATCH /api/loans/{id}/return` and `POST /api/fines` run through the same atomic transaction (`App\Services\LoanReturns::settle`): if the copy is still out, it sets `returned_at = NOW()`, puts the copy back on the shelf (`available`) and marks waiting holds `ready`; then it reads the amount from `loan_fine_status` (100, 200 or 300 Tk) and inserts the payment into `lib_members.fine` with the librarian as `received_by`. An overdue book can never be returned with an unpaid fine left behind. Paying a loan that is already paid returns `409`; a loan with no fine returns `404`.
 
 Paying a fine for a loan 31 or more days overdue also **reissues the card**, in the same transaction as the payment: the student's active card becomes `replaced` and a new active card is issued (`LIB-0005` → `LIB-0005-2`, valid for one year), once the student has no other blocking fine. A 100 or 200 Tk payment only records the payment.
 
@@ -195,12 +195,12 @@ Paying a fine for a loan 31 or more days overdue also **reissues the card**, in 
   "days_overdue": 40, "fine_amount": 300, "is_paid": 0, "blocks_borrowing": 1 }
 ```
 
-`POST /api/fines` returns `201` with the loan's row from the view, now with `"is_paid": 1` and `"blocks_borrowing": 0`, plus the card change:
+`POST /api/fines` returns `201` with the loan's row from the view, now with `"is_paid": 1` and `"blocks_borrowing": 0`, plus `copy_returned` and the card change:
 
 ```json
 { "loan_id": 4, "fine_amount": 300, "is_paid": 1, "blocks_borrowing": 0,
-  "replaced_card": "LIB-0005",
-  "new_card": { "card_no": "LIB-0005-2", "issued_on": "2026-12-02", "expires_on": "2027-12-02" } }
+  "copy_returned": true, "replaced_card": "LIB-0005",
+  "new_card": { "card_no": "LIB-0005-2", "issued_on": "2026-12-06", "expires_on": "2027-12-06" } }
 ```
 
 For a payment that does not clear a block, `replaced_card` and `new_card` are `null`.
