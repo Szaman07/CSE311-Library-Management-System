@@ -1,47 +1,178 @@
-# Library Management System · fallback, XAMPP edition
+# University Library Management System
 
-> **Branch `feature/holds-fines` (Member 4 — part 2 of 2).** Holds `shared-base` (sign-in, My account, all three databases with sample data, page shell) plus **holds and fines** only (5 routes): `HoldController.php`, `FineController.php`, the Holds and fines routes, `Holds.tsx`, and `Fines.tsx`. `main` merges every feature branch together. See [`team-docs/Team-Division-Workflow-and-Viva-Guide.md`](team-docs/Team-Division-Workflow-and-Viva-Guide.md) for the full 4-person workflow.
+**CSE311L — Database Systems Lab · North South University · Section 6, Group 4**
 
-CSE311L (Database Systems, NSU), Section 6, Group 4. The whole system (all 45 API routes, the React pages and Smart Discovery) running inside XAMPP: Apache serves the pages and the API, XAMPP's MySQL holds the three databases.
+![Laravel 12](https://img.shields.io/badge/Backend-Laravel%2012%20(PHP%208.2)-FF2D20?style=flat-square)
+![React 19](https://img.shields.io/badge/Frontend-React%2019%20%2B%20TypeScript-149ECA?style=flat-square)
+![MariaDB 10.4](https://img.shields.io/badge/Database-MariaDB%2010.4%20(3%20DBs)-003545?style=flat-square)
+![Routes](https://img.shields.io/badge/REST%20API-45%20Endpoints-173F35?style=flat-square)
+![Books](https://img.shields.io/badge/Catalogue-370%20Books%20%C2%B7%20573%20Copies-276553?style=flat-square)
+![Release](https://img.shields.io/badge/Release-v1.0.0%20Final-B98541?style=flat-square)
 
-## Run it (only XAMPP needed)
+> **Branch `feature/holds-fines` — Online Holds & Overdue Fines (Munia Islam Srabon · Part 2 of 2 · 5 routes).** Built on `shared-base`; adds `HoldController.php`, `FineController.php`, `Services/LoanReturns.php`, `Holds.tsx`, and `Fines.tsx` (notification-only holds, `loan_fine_status` SQL view, and 1-click atomic Return & pay with automatic 31+ day card reissue). Merged into [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) for the final `v1.0.0` release.
 
-1. Put this folder in `C:\xampp\htdocs`, for example `C:\xampp\htdocs\library`.
-2. In the XAMPP Control Panel, press **Start** next to **Apache** and **MySQL**.
-3. Open **http://localhost/library/** (your folder's name in place of `library`). The first visit creates `backend/.env` and the three databases (`lib_members`, `lib_catalog`, `lib_discovery`) with the sample data, then opens the library. Later visits open it straight away.
-4. Sign in as the librarian with `librarian@northsouth.edu`, or as the student Rahim with his student ID `2211042` (the first 7 digits; every ID ends in 642). The password is `password` for both.
+A complete, multi-database University Library Management System built with raw SQL schemas, Laravel 12 REST API (45 routes, Sanctum Bearer auth), React 19 + TypeScript UI, and local AI-assisted Smart Discovery (typo-tolerant trigram search + `bge-m3` semantic vectors on XAMPP MariaDB 10.4).
 
-Before a rehearsal, double-click `RESET-LIBRARY-DATA.cmd` and type `RESET`, then open the address again: the sample data loads afresh.
+---
 
-The browser can only reach `backend/public`; the `.htaccess` file in this folder refuses everything else, such as `backend/.env` with the database password. If your MySQL does not use port 3306, user `root` and no password, correct the `DB_` lines in `backend/.env` (and the four lines at the top of `RESET-LIBRARY-DATA.cmd`) and reload.
+## 1. GitHub Branches & Team Roles
 
-**What you can do:** browse the catalogue by section (Textbooks & Reference, General Non-fiction, Biography & Memoir, Novels, Short Stories & Novellas, Poetry, Plays, Bangla Literature, Children's & Young Adult, Manga & Graphic Novels; each book also keeps its genre), open a book to see its cover and details, place a hold online when every copy is out, see your library card and ask for a new one with a form (students); add books (with a cover picture) and copies, arrange sections, move books between sections, reissue or reject card requests, look up members and record fines (librarians).
+This repository is organized into **7 clean branches** with zero feature overlap — 1 shared foundation, 5 feature branches mapped to Group 4 members, and 1 final integrated `main` branch protected by [`.github/CODEOWNERS`](.github/CODEOWNERS):
 
-**Rules the system keeps:** at most 3 books out and one copy of a book per student; a hold only when every copy is out and you don't have the book yourself; returning an overdue book (from either Circulation or Fines) settles its fine (100/200/300 Tk) and restocks the copy in one transaction, and clearing a 31+ day fine reissues the card; holds turn ready when a copy reaches the shelf (returned, added or put back) and wait again when the last one leaves it.
+| Branch | Role in Repository | Owner (Group 4) | Scope & Routes | Owned Files |
+| --- | --- | --- | --- | --- |
+| [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) | **Final Integrated Release** | **All 4 Members** *(reviewed by Sadman Zaman)* | Complete merged system (**all 45 routes**), cross-feature UI glue, final report, viva guides & `v1.0.0` release | Merges `shared-base` + all 5 `feature/*` branches |
+| [`shared-base`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/shared-base) | **Shared Foundation & Auth Core** | **Sadman Zaman** *(Lead)* | Sign-in, 7/10-digit NSU ID registration, Sanctum tokens, XAMPP auto-installer (`start.php`), `.htaccess` security, all 6 SQL files, shared React shell & docs (**5 auth routes**) | `index.php`, `.htaccess`, `RESET-LIBRARY-DATA.cmd`, `backend/public/start.php`, `backend/bootstrap/app.php`, `AuthController.php`, `Controller.php`, `Account.php`, `database/01`–`06`, `AccountViews.tsx`, `usePageRefresh.ts`, `team-docs/` |
+| [`feature/members-cards`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/members-cards) | **Feature Module — Members & Cards** | **Ayat Ibne Shakhawot** | Pending registration approval, member lookup, account status control, visual NSU library card, replacement requests & direct card reissue (**7 routes**) | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php`, `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
+| [`feature/catalogue`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/catalogue) | **Feature Module — Catalogue & Inventory** | **Faiyaz Intesar** | 370-book shelf catalogue, 10 ordered sections vs. 22 subject genres, M:N `book_author` links, Open Library ISBN autofill, physical copy barcodes & JPEG cover uploads (**18 routes**) | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php`, `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
+| [`feature/loans`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/loans) | **Feature Module — Circulation & Renewals** | **Munia Islam Srabon** *(Part 1 of 2)* | Row-locked 6-rule checkout, atomic return-and-pay copy restocking, student renewal requests & librarian approve/decline workflow (**5 routes**) | `LoanController.php`, `Services/LoanReturns.php`, `Loans.tsx` |
+| [`feature/holds-fines`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/holds-fines) | **Feature Module — Holds & Overdue Fines** | **Munia Islam Srabon** *(Part 2 of 2)* | Notification-only online holds, live `ReadyHoldsNotice` banner, `loan_fine_status` SQL view (`100`/`200`/`300 Tk`), one-click **Return & pay** with automatic 31+ day card reissue (**5 routes**) | `HoldController.php`, `FineController.php`, `Services/LoanReturns.php`, `Holds.tsx`, `Fines.tsx` |
+| [`feature/discovery`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/discovery) | **Feature Module — Smart Discovery** | **Sadman Zaman** *(Lead)* | Built on top of `feature/catalogue`: hybrid typo/Banglish trigram search + `bge-m3` semantic search (RRF ranking), similar books, personalized recommendations, genre check & automatic `source_hash` indexing (**5 routes**) | `DiscoveryController.php`, `Console/Commands/IndexBooks.php`, `Services/{Ollama,Trigrams,Vectors,SearchIndex}.php`, `Discovery.tsx`, discovery UI in `Catalogue.tsx` & `BookDetails.tsx` |
 
-**Book covers** are pictures in `backend/public/covers/<book_id>.jpg`; librarians can upload a new one from a book's window. The release ZIP has them; this repository does not (they are copyrighted), so a git clone shows a drawn cover for every book.
+### Branch Architecture & Merge Flow
 
-**Smart Discovery** (smart and meaning search, similar books, recommendations, section check; new and changed books are indexed by themselves) works on XAMPP's MariaDB 10.4: each book's 1,024-number meaning is stored as JSON text and PHP measures the distances (`backend/app/Services/Vectors.php`). Search by meaning needs Ollama: install it and run `ollama pull bge-m3` once. Without it everything else works, including smart search (misspellings, Banglish), similar books and recommendations, which use the meanings already stored in `lib_discovery`; the catalogue says meaning search is offline, and books added meanwhile get their meaning the next time Ollama runs.
+```mermaid
+flowchart LR
+    SB["shared-base<br/>Sadman · Auth, SQL 01-06, XAMPP Core (5 routes)"]
+    MC["feature/members-cards<br/>Ayat · Members & Cards (7 routes)"]
+    CAT["feature/catalogue<br/>Faiyaz · Catalogue & Copies (18 routes)"]
+    LN["feature/loans<br/>Munia · Circulation & Renewals (5 routes)"]
+    HF["feature/holds-fines<br/>Munia · Holds & Overdue Fines (5 routes)"]
+    DIS["feature/discovery<br/>Sadman · Smart Discovery (5 routes)"]
+    MAIN["main · v1.0.0 Final<br/>Complete Integrated Release (45 routes)"]
 
-## Guide
-
-For the current code, open [Follow a feature through the code](team-docs/viva/Feature-walkthrough.html). It traces each screen to its Laravel route, PHP method and database tables. The [print edition](team-docs/viva/Feature-walkthrough.pdf) and [PHP source pack](team-docs/viva/PHP-source.zip) use the same line numbers. On My loans a student can request a renewal. On Circulation a librarian can filter renewal requests, see active holds and approve or decline a request.
-
-**Design and testing documents** are in `team-docs/`: the ERD in Chen notation (12 entity sets, 14 relationship sets), its plain-words guide, the viva sheet and the testing guide.
-
-The earlier API implementation guide is preserved in this source checkout. The viva release includes a refreshed `API-Guide.html` with copyable listings that match its code. The release also supplies Laravel's installed dependencies and the built React pages.
-
-## Change the pages
-
-You need Node.js 22.12 or newer. In two terminals:
-
-```bash
-cd backend && C:/xampp/php/php.exe artisan serve      # the API on http://127.0.0.1:8000
-cd frontend && npm ci && npm run dev                  # the pages on http://localhost:5173
+    SB --> MC
+    SB --> CAT
+    SB --> LN
+    SB --> HF
+    CAT --> DIS
+    MC --> MAIN
+    CAT --> MAIN
+    LN --> MAIN
+    HF --> MAIN
+    DIS --> MAIN
 ```
 
-When the pages are right, run `npm run build:ship` in `frontend`. It writes the built pages to `backend/public/library`, which Apache serves.
+### Inspect Any Member's Exact Contribution
 
-## A git clone
+| Member | Direct GitHub Compare | Local Git Command |
+| --- | --- | --- |
+| **Ayat Ibne Shakhawot** | [Compare `shared-base...feature/members-cards`](https://github.com/Szaman07/CSE311-Library-Management-System/compare/shared-base...feature/members-cards) | `git diff --stat shared-base..feature/members-cards` |
+| **Faiyaz Intesar** | [Compare `shared-base...feature/catalogue`](https://github.com/Szaman07/CSE311-Library-Management-System/compare/shared-base...feature/catalogue) | `git diff --stat shared-base..feature/catalogue` |
+| **Munia Islam Srabon (Loans)** | [Compare `shared-base...feature/loans`](https://github.com/Szaman07/CSE311-Library-Management-System/compare/shared-base...feature/loans) | `git diff --stat shared-base..feature/loans` |
+| **Munia Islam Srabon (Holds & Fines)** | [Compare `shared-base...feature/holds-fines`](https://github.com/Szaman07/CSE311-Library-Management-System/compare/shared-base...feature/holds-fines) | `git diff --stat shared-base..feature/holds-fines` |
+| **Sadman Zaman (Smart Discovery)** | [Compare `feature/catalogue...feature/discovery`](https://github.com/Szaman07/CSE311-Library-Management-System/compare/feature/catalogue...feature/discovery) | `git diff --stat feature/catalogue..feature/discovery` |
 
-The branch holds the source only. Before step 1, run `composer install` in `backend`, and `npm ci` then `npm run build:ship` in `frontend`. The release ZIP already contains both.
+---
+
+## 2. Visual Preview & Entity-Relationship Diagram
+
+<table>
+  <tr>
+    <td><img src="team-docs/report/screenshots/02-catalogue-shelves.png" alt="Catalogue Shelves and Recommendations" width="100%"><br/><sub><b>Catalogue &amp; Recommendations</b> — 370 titles across 10 ordered sections</sub></td>
+    <td><img src="team-docs/report/screenshots/03-smart-search.png" alt="Typo-Tolerant Smart Discovery Search" width="100%"><br/><sub><b>Smart Discovery</b> — <code>"dostovsky"</code> ranks <i>Crime and Punishment</i> #1</sub></td>
+  </tr>
+  <tr>
+    <td><img src="team-docs/report/screenshots/11-fines-reissue.png" alt="Atomic Return and Pay Fines with Card Reissue" width="100%"><br/><sub><b>One-Click Return &amp; Pay</b> — Restocks copy, pays 300 Tk fine &amp; reissues card</sub></td>
+    <td><img src="team-docs/report/screenshots/12-members-cards.png" alt="Librarian Members Desk and Card History" width="100%"><br/><sub><b>Members &amp; Cards Desk</b> — Pending requests, member search &amp; card audit trail</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>View Entity-Relationship Diagram (Chen Notation — 3 Databases, 12 Entity Sets, 14 Relationships)</b></summary>
+<br/>
+<a href="team-docs/LMS-ERD.svg"><img src="team-docs/LMS-ERD.png" alt="Library Management System Chen ERD" width="100%"></a>
+<p>Open crisp vector <a href="team-docs/LMS-ERD.svg"><code>LMS-ERD.svg</code></a>, printable <a href="team-docs/LMS-ERD.pdf"><code>LMS-ERD.pdf</code></a>, or plain-English <a href="team-docs/LMS-ERD-Guide.pdf"><code>LMS-ERD-Guide.pdf</code></a>.</p>
+</details>
+
+---
+
+## 3. Quick Start — Run in 5 Minutes
+
+### Option A: Prebuilt XAMPP Release (Recommended — Only XAMPP Needed)
+
+> Zero Composer, zero Node.js, zero manual SQL import — includes vendor dependencies, compiled React app, and all 370 book covers.
+
+1. Download **`Library-XAMPP-viva.zip`** from the **[`v1.0.0` GitHub Release](https://github.com/Szaman07/CSE311-Library-Management-System/releases/tag/v1.0.0)**.
+2. Extract it directly into `C:\xampp\htdocs\library` (so `C:\xampp\htdocs\library\index.php` sits directly inside that folder).
+3. Open **XAMPP Control Panel** and click **Start** on **Apache** and **MySQL**.
+4. Open **[http://localhost/library/](http://localhost/library/)** — on the first visit (~5–15 seconds), `start.php` automatically creates `backend/.env` with a fresh `APP_KEY` and imports all three databases (`database/01`–`06`).
+
+### Option B: Build from a GitHub Source Clone
+
+Requires **XAMPP (PHP 8.2)**, **Composer**, and **Node.js 22.12+**:
+
+```powershell
+git clone https://github.com/Szaman07/CSE311-Library-Management-System.git C:\xampp\htdocs\library
+cd C:\xampp\htdocs\library\backend; composer install --no-dev
+cd ..\frontend; npm ci; npm run build:ship
+```
+
+Then start Apache & MySQL in XAMPP and open **`http://localhost/library/`**. *(Git clones render color-coded drawn covers automatically; librarians can upload custom JPEG covers on any book window, or use `Library-XAMPP-viva.zip` for the full 370-cover pack.)*
+
+### Demo Accounts *(All passwords: `password`)*
+
+| Role | Login Input | What It Demonstrates |
+| --- | --- | --- |
+| **Librarian** | `librarian@northsouth.edu` | Full desk controls: Add book/cover, Arrange sections, Issue/Return & pay, Renewals, Members & Card requests |
+| **Student (Rahim)** | `2211042` *(or `2211042642`)* | Active loans (`C0016` Harry Potter), eligible renewal, active card `LIB-0002`, personalized recommendations |
+| **Student (Sadia)** | `2211045` | 40-day overdue loan (`C0014`, 300 Tk, borrowing blocked) — test 1-click **Return & pay** + auto card reissue |
+| **Student (Imran)** | `2211048` | Pending card replacement request (`damaged`) and pending renewal request |
+
+- **Reset sample data anytime:** Double-click `RESET-LIBRARY-DATA.cmd`, type `RESET`, and reload `http://localhost/library/`.
+- **Optional AI Meaning Search:** Install [Ollama](https://ollama.com/), run `ollama pull bge-m3`, and keep Ollama running. Without Ollama, every other feature (including Smart typo/Banglish search, Similar books, and Recommendations) still works offline using the stored vectors in `lib_discovery`.
+
+---
+
+## 4. Database Architecture & Key Rules
+
+| Database | Tables / Views | Responsibility |
+| --- | --- | --- |
+| `lib_members` | `account`, `library_card`, `card_request`, `fine`, `personal_access_tokens` | Member accounts, 1-active-card history (`active_account_id` generated unique column), replacement workflow, paid fine receipts, Sanctum tokens |
+| `lib_catalog` | `section`, `genre`, `author`, `book`, `book_author` *(M:N)*, `book_copy`, `loan`, `hold` + **`loan_fine_status` VIEW** | 370 books, 10 ordered sections, 573 physical barcodes (`open_copy_id` generated unique column), lending, notification-only holds, live fine calculation |
+| `lib_discovery` | `book_index`, `book_index_trigram` | 1,024-d JSON semantic vectors (MariaDB 10.4 compatible), 12,566 spelling trigrams, automatic `md5` `source_hash` catch-up |
+
+**Enforced Library Business Rules:**
+- **Row-locked checkout (`FOR UPDATE`):** Active student account, active library card, max **3** open loans, max **1** copy of a given title per student, no unpaid 31+ day blocking fine, and copy must be `available`.
+- **One-click atomic Return & Pay (`Services/LoanReturns::settle`):** Triggered from either **Circulation** or **Fines** — in one cross-DB InnoDB transaction, stamps `returned_at`, restocks `book_copy.status = 'available'`, promotes waiting holds to `ready`, records the `100` / `200` / `300 Tk` fine from `loan_fine_status`, and reissues the library card when clearing the student's last 31+ day block. Overdue books can never be returned with unpaid fines left behind.
+- **Security & XAMPP Stability:** Root `.htaccess` blocks browser access to `backend/.env`, `database/*.sql`, and config files (`HTTP 403`). `Env::disablePutenv()` in `backend/bootstrap/app.php` prevents thread-unsafe `.env` leaks under concurrent Windows Apache requests.
+
+---
+
+## 5. Documentation, Report & Viva Pack
+
+| Document | Format | Purpose |
+| --- | --- | --- |
+| **Final Project Report** | [PDF](team-docs/report/CSE311L-Project-Report.pdf) · [HTML](team-docs/report/CSE311L-Project-Report.html) | Print-ready 21-page A4 CSE311L submission report (cover, Group 4 contributions, objectives, tools, Chen ERD, live SQL evidence & 13 annotated screenshots) |
+| **Beginner Starter Guide** | [Markdown](team-docs/Beginner-Starter-Guide.md) · [PDF](team-docs/viva/Beginner-Starter-Guide.pdf) · [HTML](team-docs/viva/Beginner-Starter-Guide.html) | Step-by-step zero-experience XAMPP setup guide with diagrams, real-time MariaDB testing (phpMyAdmin + 2-second PowerShell watcher), and troubleshooting |
+| **Quick API Guide (7 Pages)** | [PDF](team-docs/viva/Quick-API-Guide.pdf) · [HTML](team-docs/viva/Quick-API-Guide.html) · [API.md](API.md) | Compact reference for all 45 routes, roles, JSON payloads, Postman collection ([`Library-API.postman_collection.json`](postman/Library-API.postman_collection.json)), and error codes |
+| **4-Person Team & Viva Guide** | [Markdown](team-docs/Team-Division-Workflow-and-Viva-Guide.md) | Branch ownership, Git PR workflow, plain-English file breakdown per teammate, timed 10-minute demo script, and Viva Q&A bank |
+| **Viva Feature Walkthrough** | [HTML](team-docs/viva/Feature-walkthrough.html) · [PDF](team-docs/viva/Feature-walkthrough.pdf) · [PHP ZIP](team-docs/viva/PHP-source.zip) | 14 visual traces following each browser click through React, Laravel, and MariaDB with line-by-line code explorer |
+| **Full Archival API Guide** | [HTML](team-docs/viva/API-Guide.html) · [PDF](team-docs/viva/API-Guide.pdf) | Complete 178-page archival reference with embedded copyable source archive |
+| **ERD & Testing Docs** | [ERD SVG](team-docs/LMS-ERD.svg) · [ERD PDF](team-docs/LMS-ERD.pdf) · [ERD Guide](team-docs/LMS-ERD-Guide.pdf) · [Viva Sheet](team-docs/LMS-ERD-Viva-Sheet.pdf) · [Testing Guide](team-docs/Testing-Guide.pdf) | Complete Chen ERD documentation and verification guide |
+
+---
+
+## 6. Verification Summary
+
+Tested end-to-end from a fresh extraction of `Library-XAMPP-viva.zip` on Apache + MariaDB 10.4:
+
+| Verification Suite | Result |
+| --- | --- |
+| First-Visit Auto-Setup & `.htaccess` `403` Security Checks | **PASS** |
+| Core API Flow Checks (cards, catalogue, holds, renewals, atomic return-and-pay fines) | **83 / 83 PASS** |
+| Feature API Checks (NSU ID auth, 10 sections, member search, covers, auto-index, hold/copy sync) | **65 / 65 PASS** |
+| Randomized DB Consistency Fuzzing (17 relational invariants, incl. zero unpaid returned overdue loans) | **600 / 600 steps · 0 broken** |
+| Concurrent Windows Apache Load Test (16 worker threads) | **320 / 320 HTTP 200** |
+| Smart Discovery 20-Query Evaluation (Ollama ON / OFF fallback) | **Recall@10 = 1.00** *(Smart)* / **0.65** *(offline)* |
+| Playwright Headless Edge E2E Browser Suite (both roles, all tabs, 20/20 covers) | **35 / 35 PASS · 0 console/HTTP errors** |
+
+---
+
+## Local Development (Frontend Hot Reload)
+
+```powershell
+cd backend; C:\xampp\php\php.exe artisan serve   # API on http://127.0.0.1:8000
+cd frontend; npm ci; npm run dev                 # Vite dev server on http://localhost:5173
+cd frontend; npm run build:ship                  # Compile production bundle into backend/public/library
+```

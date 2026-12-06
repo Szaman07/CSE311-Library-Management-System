@@ -36,10 +36,10 @@ The repository has **1 shared foundation branch (`shared-base`)** and **5 featur
 
 | Team Member | Role & Feature Area | GitHub Branch(es) | Database Tables Owned | Routes | Key Backend Files | Key Frontend Files |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Member 1 (Sadman — Lead)** | **Auth, XAMPP Core & Smart Discovery** | `shared-base` + `feature/discovery` + `main` integration | `lib_members.personal_access_tokens`, `lib_discovery.book_index`, `lib_discovery.book_index_trigram` | **10** (5 auth + 5 discovery) | `AuthController.php`, `Controller.php`, `Account.php`, `start.php`, `bootstrap/app.php`, `DiscoveryController.php`, `IndexBooks.php`, `Services/{Ollama,Trigrams,Vectors,SearchIndex}.php` | `App.tsx`, `AccountViews.tsx`, `api.ts`, `usePageRefresh.ts`, `Discovery.tsx`, discovery search in `Catalogue.tsx` |
-| **Member 2** | **Members, Library Cards & Card Requests** | `feature/members-cards` | `lib_members.account`, `lib_members.library_card`, `lib_members.card_request` | **7** | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php` | `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
-| **Member 3** | **Catalogue, Sections, Books, Copies & Covers** | `feature/catalogue` | `lib_catalog.section`, `lib_catalog.genre`, `lib_catalog.author`, `lib_catalog.book`, `lib_catalog.book_author` *(M:N)*, `lib_catalog.book_copy` | **18** | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php` | `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
-| **Member 4** | **Circulation: Loans, Renewals, Holds & Fines** | `feature/loans` + `feature/holds-fines` | `lib_catalog.loan`, `lib_catalog.hold`, `lib_members.fine` *(cross-DB FK)*, view `lib_catalog.loan_fine_status` | **10** (5 loans + 5 holds/fines) | `LoanController.php`, `HoldController.php`, `FineController.php` | `Loans.tsx`, `Holds.tsx`, `Fines.tsx` |
+| **Member 1 (Sadman Zaman — Lead)** | **Auth, XAMPP Core & Smart Discovery** | `shared-base` + `feature/discovery` + `main` integration | `lib_members.personal_access_tokens`, `lib_discovery.book_index`, `lib_discovery.book_index_trigram` | **10** (5 auth + 5 discovery) | `AuthController.php`, `Controller.php`, `Account.php`, `start.php`, `bootstrap/app.php`, `DiscoveryController.php`, `IndexBooks.php`, `Services/{Ollama,Trigrams,Vectors,SearchIndex}.php` | `App.tsx`, `AccountViews.tsx`, `api.ts`, `usePageRefresh.ts`, `Discovery.tsx`, discovery search in `Catalogue.tsx` |
+| **Member 2 (Ayat Ibne Shakhawot)** | **Members, Library Cards & Card Requests** | `feature/members-cards` | `lib_members.account`, `lib_members.library_card`, `lib_members.card_request` | **7** | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php` | `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
+| **Member 3 (Faiyaz Intesar)** | **Catalogue, Sections, Books, Copies & Covers** | `feature/catalogue` | `lib_catalog.section`, `lib_catalog.genre`, `lib_catalog.author`, `lib_catalog.book`, `lib_catalog.book_author` *(M:N)*, `lib_catalog.book_copy` | **18** | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php` | `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
+| **Member 4 (Munia Islam Srabon)** | **Circulation: Loans, Renewals, Holds & Fines** | `feature/loans` + `feature/holds-fines` | `lib_catalog.loan`, `lib_catalog.hold`, `lib_members.fine` *(cross-DB FK)*, view `lib_catalog.loan_fine_status` | **10** (5 loans + 5 holds/fines) | `LoanController.php`, `HoldController.php`, `FineController.php`, `Services/LoanReturns.php` | `Loans.tsx`, `Holds.tsx`, `Fines.tsx` |
 
 > **Why this 4-person split works so well:**
 > - **Member 1 (Lead)** owns the hardest infrastructure & AI parts (Sanctum tokens, XAMPP Apache setup, PR merges, and Ollama/trigram/vector Smart Discovery) so the other three teammates can master clean, readable SQL + CRUD + transactions.
@@ -61,7 +61,7 @@ flowchart LR
     LN["feature/loans<br/>Member 4: 5 routes"]
     HF["feature/holds-fines<br/>Member 4: 5 routes"]
     DIS["feature/discovery<br/>Member 1: +5 routes on catalogue"]
-    MAIN["main (also fallback-xampp)<br/>All 45 routes + cross-feature UI glue"]
+    MAIN["main · v1.0.0 Final<br/>All 45 routes + cross-feature UI glue"]
 
     SB --> MC
     SB --> CAT
