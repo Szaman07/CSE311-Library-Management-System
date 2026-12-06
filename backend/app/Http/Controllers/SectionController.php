@@ -33,7 +33,11 @@ class SectionController extends Controller
         ]);
 
         $db = DB::connection('lib_catalog');
-        $last = $db->selectOne('SELECT MAX(position) AS p FROM section')->p ?? 0;
+        $row = $db->selectOne('SELECT MAX(position) AS p FROM section');
+        $last = 0;
+        if ($row && $row->p !== null) {
+            $last = (int) $row->p;
+        }
         $id = $db->table('section')->insertGetId(['name' => $data['name'], 'position' => $last + 1]);
 
         return response()->json(['section_id' => $id, 'name' => $data['name'], 'position' => $last + 1], 201);
