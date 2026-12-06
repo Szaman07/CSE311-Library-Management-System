@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePageRefresh } from './usePageRefresh'
 import { api, errorMessage } from './api'
+import { BookDetails } from './BookDetails'
 
 type Fine = {
   loan_id: number
@@ -17,6 +18,7 @@ type Fine = {
 }
 
 type Payment = Fine & {
+  copy_returned: boolean
   replaced_card: string | null
   new_card: { card_no: string; expires_on: string } | null
 }
@@ -36,6 +38,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
   const [busy, setBusy] = useState<number | null>(null)
+  const [openBookId, setOpenBookId] = useState<number | null>(null)
 
   useEffect(() => {
     let current = true
@@ -62,13 +65,18 @@ export function Fines({ librarian }: { librarian: boolean }) {
 
   async function pay(fine: Fine) {
     if (busy !== null) return
-    if (!window.confirm(`Record ${fine.fine_amount} Tk paid by ${fine.name} for “${fine.title}”?`)) return
+    const prompt = fine.returned_at
+      ? `Record ${fine.fine_amount} Tk paid by ${fine.name} for “${fine.title}”?`
+      : `Return “${fine.title}” (copy ${fine.barcode}) and record ${fine.fine_amount} Tk paid by ${fine.name}?`
+    if (!window.confirm(prompt)) return
     setBusy(fine.loan_id)
     setActionError('')
     setReceipt('')
     try {
       const paid = await api<Payment>('/api/fines', 'POST', { loan_id: fine.loan_id })
-      let message = `Recorded ${paid.fine_amount} Tk from ${fine.name} for loan #${paid.loan_id}.`
+      let message = paid.copy_returned
+        ? `Returned copy ${fine.barcode} and recorded ${paid.fine_amount} Tk from ${fine.name} for loan #${paid.loan_id}.`
+        : `Recorded ${paid.fine_amount} Tk from ${fine.name} for loan #${paid.loan_id}.`
       if (paid.new_card) {
         message += ` Borrowing is unblocked and card ${paid.new_card.card_no} was issued`
         message += paid.replaced_card ? ` in place of ${paid.replaced_card}.` : '.'
@@ -85,7 +93,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
   return <section>
     <div className="page-heading"><h1>{librarian ? 'Fines' : 'My fines'}</h1></div>
     <p className="result-count">
-      100 Tk for 1–10 days late, 200 Tk for 11–30, 300 Tk for 31 or more. Paying a 31+ day fine reissues the library card.
+      100 Tk for 1–10 days late, 200 Tk for 11–30, 300 Tk for 31 or more. Recording a fine also returns the copy to the shelf; a 31+ day fine reissues the library card.
     </p>
     {receipt && <p className="form-notice" role="status">{receipt}</p>}
     {actionError && <p className="form-error" role="alert">{actionError}</p>}
@@ -108,21 +116,24 @@ export function Fines({ librarian }: { librarian: boolean }) {
         <ul className="records">
           {rows.map(fine => <li className="catalogue-row" key={fine.loan_id}>
             <div className="record-title">
-              <h2>{fine.title}</h2>
+              <h2><button type="button" className="title-link" onClick={() => setOpenBookId(fine.book_id)}>{fine.title}</button></h2>
               <p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p>
             </div>
             <div className="record-meta">Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}</div>
             <div className="availability">
               <span>{fine.fine_amount} Tk · {fineState(fine)}</span>
-              {/* A fine is paid once the book is back; until then it keeps growing. */}
-              {!Number(fine.is_paid) && !fine.returned_at && <small>Pay after the book is returned</small>}
-              {librarian && !Number(fine.is_paid) && fine.returned_at && <button className="button-link" type="button" disabled={busy !== null}
-                aria-label={`Record payment for loan ${fine.loan_id}, ${fine.name}`} onClick={() => pay(fine)}>
-                {busy === fine.loan_id ? 'Recording…' : 'Record payment'}
+              {/* Returning an overdue book and recording its fine happen together at the desk. */}
+              {!librarian && !Number(fine.is_paid) && <small>Return the book and pay at the desk</small>}
+              {librarian && !Number(fine.is_paid) && <button className="button-link" type="button" disabled={busy !== null}
+                aria-label={`Return and record payment for loan ${fine.loan_id}, ${fine.name}`} onClick={() => pay(fine)}>
+                {busy === fine.loan_id ? 'Recording…' : (fine.returned_at ? 'Record payment' : 'Return & pay')}
               </button>}
             </div>
           </li>)}
         </ul>
       </>}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() => setOpenBookId(null)} onChanged={refresh} />}
   </section>
 }

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Database\Connection;
+use App\Services\LoanReturns;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,12 +57,12 @@ class FineController extends Controller
     }
 
     /**
-     * POST /api/fines: a librarian records that a fine was paid.
+     * POST /api/fines: a librarian returns an overdue copy and records its fine payment together.
      * Sends: { "loan_id": 4 }
      *
-     * The book must be back first: until then the fine is still growing.
-     * Paying a fine for a loan 31 or more days overdue also reissues the
-     * student's library card, in the same transaction as the payment.
+     * Runs in one transaction (LoanReturns::settle): puts the copy back on the shelf, marks
+     * waiting holds ready, inserts the payment into lib_members.fine, and reissues the library
+     * card when the student's last 31+ day fine is settled.
      */
     public function store(Request $request): JsonResponse
     {
@@ -73,102 +73,13 @@ class FineController extends Controller
         $data = $request->validate([
             'loan_id' => ['required', 'integer'],
         ]);
-        $loanId = $data['loan_id'];
 
-        $db = DB::connection('lib_members');
+        $result = LoanReturns::settle((int) $data['loan_id'], (int) $me->account_id, true);
+        $paid = $result['fine'];
+        $paid->copy_returned = $result['copy_returned'];
+        $paid->replaced_card = $result['replaced_card'];
+        $paid->new_card = $result['new_card'];
 
-        // One transaction: the payment and the card swap happen together or not at all.
-        $answer = $db->transaction(function () use ($db, $loanId, $me) {
-            // Lock the loan and its borrower, so two desks cannot pay the same fine at once.
-            $borrower = $db->selectOne(
-                'SELECT a.account_id FROM lib_catalog.loan AS l
-                 JOIN account AS a ON a.account_id = l.account_id
-                 WHERE l.loan_id = ? FOR UPDATE',
-                [$loanId]
-            );
-
-            // The amount comes from the view, never from the page.
-            $fine = $db->selectOne(
-                'SELECT * FROM lib_catalog.loan_fine_status WHERE loan_id = ?',
-                [$loanId]
-            );
-            if (! $borrower || ! $fine) {
-                abort(404, 'This loan has no fine.');
-            }
-            if ($fine->is_paid) {
-                abort(409, 'This fine has already been paid.');
-            }
-            if ($fine->returned_at === null) {
-                abort(409, 'Return the book first: its fine grows until it comes back.');
-            }
-
-            // Record the payment.
-            $db->insert(
-                'INSERT INTO fine (loan_id, amount, received_by) VALUES (?, ?, ?)',
-                [$loanId, $fine->fine_amount, $me->account_id]
-            );
-
-            // How many fines still block this student's borrowing?
-            $stillBlocking = $db->selectOne(
-                'SELECT COUNT(*) AS n FROM lib_catalog.loan_fine_status
-                 WHERE account_id = ? AND blocks_borrowing = 1',
-                [$fine->account_id]
-            )->n;
-
-            // A 31+ day fine blocked the card. Paying the last one reissues it.
-            $cards = ['replaced_card' => null, 'new_card' => null];
-            if ($fine->blocks_borrowing && $stillBlocking == 0) {
-                $cards = $this->reissueCard($db, $fine->account_id);
-            }
-
-            // Read the fine again: it is now paid.
-            $paid = $db->selectOne(
-                'SELECT loan_id, account_id, due_date, returned_at, days_overdue, fine_amount,
-                        is_paid, blocks_borrowing FROM lib_catalog.loan_fine_status WHERE loan_id = ?',
-                [$loanId]
-            );
-            $paid->replaced_card = $cards['replaced_card'];
-            $paid->new_card = $cards['new_card'];
-            return $paid;
-        });
-
-        return response()->json($answer, 201);
-    }
-
-    /**
-     * Replaces a student's active card with a new one.
-     * Runs inside the payment's transaction, so it is undone if anything fails.
-     */
-    private function reissueCard(Connection $db, int $accountId): array
-    {
-        // The number of the card being replaced (a student may have none).
-        $oldCardNo = $db->table('library_card')->where('account_id', $accountId)
-            ->where('status', 'active')->value('card_no');
-
-        // Card numbers look like LIB-0005-2: the member's number, then which card it is.
-        $cardsSoFar = $db->selectOne(
-            'SELECT COUNT(*) AS n FROM library_card WHERE account_id = ?',
-            [$accountId]
-        )->n;
-        $newCardNo = 'LIB-'.str_pad((string) $accountId, 4, '0', STR_PAD_LEFT).'-'.($cardsSoFar + 1);
-
-        // The old card must stop being active first: only one active card is allowed.
-        $db->update(
-            "UPDATE library_card SET status = 'replaced'
-             WHERE account_id = ? AND status = 'active'",
-            [$accountId]
-        );
-        $db->insert(
-            'INSERT INTO library_card (card_no, account_id, issued_on, expires_on)
-             VALUES (?, ?, CURDATE(), CURDATE() + INTERVAL 1 YEAR)',
-            [$newCardNo, $accountId]
-        );
-
-        $newCard = $db->selectOne(
-            'SELECT card_no, issued_on, expires_on FROM library_card WHERE card_no = ?',
-            [$newCardNo]
-        );
-
-        return ['replaced_card' => $oldCardNo, 'new_card' => $newCard];
+        return response()->json($paid, 201);
     }
 }
