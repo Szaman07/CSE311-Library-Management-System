@@ -1,5 +1,5 @@
-# Used only when this folder sits in XAMPP's htdocs and Apache serves it:
-# open http://localhost/<this folder>/ (START-LIBRARY.cmd does not need this file).
+# Used when this folder sits in XAMPP's htdocs and Apache serves it:
+# open http://localhost/<this folder>/.
 #
 # Apache may show just two things from this folder:
 #   index.php        sends the browser on to backend/public/start.php
