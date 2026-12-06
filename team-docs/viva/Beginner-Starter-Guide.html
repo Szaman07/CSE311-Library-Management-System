@@ -77,6 +77,7 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
       <a href="#folder">Folder Check</a>
       <a href="#first-visit">First Visit</a>
       <a href="#test-tour">2-Min Test</a>
+      <a href="#live-db">Live DB</a>
       <a href="#reset">Reset &amp; Fixes</a>
       <a href="Feature-walkthrough.html">Viva Guide</a>
       <a href="API-Guide.html">API Guide</a>
@@ -347,6 +348,29 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
     <strong>Optional — Turn on AI "Search by Meaning":</strong> Install Ollama from <code>ollama.com</code>, run the command below once in PowerShell, keep Ollama running in the taskbar, and reload the catalogue. Even without Ollama, typo search, similar books, and recommendations still work!
     <div class="cmd"><button type="button" onclick="copyCmd(this)">Copy</button>ollama pull bge-m3</div>
   </div>
+</section>
+
+<section class="sheet" id="live-db">
+  <div class="kicker">Real-Time Verification · Watch MariaDB Live</div>
+  <h2>Test the Database in Real Time as You Click</h2>
+  <p>Want proof that every click in the browser writes real rows into MariaDB? Choose <b>phpMyAdmin</b> (visual, no terminal) or the <b>2-second live PowerShell dashboard</b> below:</p>
+  <h3>Option A — phpMyAdmin Side-by-Side (Click → Refresh Table)</h3>
+  <p>Keep <code>http://localhost/library/</code> on the left half of your screen and <code>http://localhost/phpmyadmin/</code> on the right half. After each click, open the matching table and press <b>Refresh</b>:</p>
+  <table>
+    <thead><tr><th>Action in Browser</th><th>Database &amp; Table to Watch</th><th>Change You Will See Instantly</th></tr></thead>
+    <tbody>
+      <tr><td><b>Sign in / Sign out</b></td><td><code>lib_members.personal_access_tokens</code></td><td>Token row inserted on Sign in, deleted immediately on Sign out.</td></tr>
+      <tr><td><b>Register / Approve student</b></td><td><code>lib_members.account</code></td><td>Starts <code>pending</code> (ID expanded to <code>...642</code>) → turns <code>active</code>.</td></tr>
+      <tr><td><b>Request / Reissue card</b></td><td><code>lib_members.card_request</code> &amp; <code>library_card</code></td><td>Request turns <code>reissued</code>; old card <code>replaced</code>, new card <code>active</code>.</td></tr>
+      <tr><td><b>Add book &amp; copy</b></td><td><code>lib_catalog.book</code>, <code>book_author</code>, <code>book_copy</code></td><td>Title + M:N author links + barcode appear; <code>lib_discovery.book_index</code> auto-catches up.</td></tr>
+      <tr><td><b>Issue / Renew / Return</b></td><td><code>lib_catalog.loan</code> &amp; <code>book_copy</code></td><td><code>due_date</code> / <code>renewal_status</code> / <code>returned_at</code> update; copy flips <code>available</code> ↔ <code>on_loan</code>.</td></tr>
+      <tr><td><b>Place / Cancel hold</b></td><td><code>lib_catalog.hold</code></td><td><code>waiting</code> → turns <code>ready</code> on return → <code>fulfilled</code> or <code>cancelled</code>.</td></tr>
+      <tr><td><b>Record 300 Tk fine</b></td><td><code>lib_members.fine</code> + <code>lib_catalog.loan_fine_status</code></td><td>Payment saved; view flips <code>is_paid=1</code>, <code>blocks_borrowing=0</code>; card auto-reissued!</td></tr>
+    </tbody>
+  </table>
+  <h3>Option B — Auto-Refreshing Live Terminal Watcher (Updates Every 2 Seconds!)</h3>
+  <p>Open <b>PowerShell</b> beside your browser and paste this loop to watch all 3 databases update automatically while you play around (press <code>Ctrl + C</code> to stop; swap <code>-P 3306</code> if using another port like <code>3399</code>):</p>
+  <div class="cmd"><button type="button" onclick="copyCmd(this)">Copy</button>while ($true) { Clear-Host; Write-Host "LIVE MARIADB ($(Get-Date -Format 'HH:mm:ss')) - Ctrl+C to stop" -ForegroundColor Green; &amp; C:\xampp\mysql\bin\mysql.exe -h 127.0.0.1 -P 3306 -u root -t -e "SELECT (SELECT COUNT(*) FROM lib_members.account) AS accounts,(SELECT COUNT(*) FROM lib_members.personal_access_tokens) AS tokens,(SELECT COUNT(*) FROM lib_members.card_request WHERE status='pending') AS card_reqs,(SELECT COUNT(*) FROM lib_members.fine) AS paid_fines,(SELECT COUNT(*) FROM lib_catalog.book) AS books,(SELECT COUNT(*) FROM lib_catalog.loan WHERE returned_at IS NULL) AS open_loans,(SELECT COUNT(*) FROM lib_catalog.hold WHERE status IN ('waiting','ready')) AS holds,(SELECT COUNT(*) FROM lib_discovery.book_index) AS indexed; SELECT l.loan_id,a.name,c.barcode,l.due_date,l.renewal_status FROM lib_catalog.loan l JOIN lib_members.account a ON a.account_id=l.account_id JOIN lib_catalog.book_copy c ON c.copy_id=l.copy_id WHERE l.returned_at IS NULL ORDER BY l.loan_id DESC LIMIT 5;"; Start-Sleep 2 }</div>
 </section>
 
 <section class="sheet" id="reset">
