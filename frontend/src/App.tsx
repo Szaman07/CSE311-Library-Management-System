@@ -61,8 +61,6 @@ export default function App() {
     return () => { current = false }
   }, [token, revision])
 
-  // Load my account again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
 
   async function signOut() {
     setSigningOut(true)
