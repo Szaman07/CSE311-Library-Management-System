@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Database\Connection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
@@ -95,51 +97,16 @@ class BookController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can add books.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can add books.');
 
-        $data = $request->validate([
-            'isbn' => ['required', 'string', 'max:13', 'unique:lib_catalog.book,isbn'],
-            'title' => ['required', 'string', 'max:255'],
-            'title_banglish' => ['nullable', 'string', 'max:255'],
-            'publisher' => ['nullable', 'string', 'max:150'],
-            'published_year' => ['nullable', 'integer'],
-            'genre_id' => ['nullable', 'integer', 'exists:lib_catalog.genre,genre_id'],
-            'section_id' => ['nullable', 'integer', 'exists:lib_catalog.section,section_id'],
-            'description' => ['nullable', 'string'],
-            'author_ids' => ['array'],
-            'author_ids.*' => ['integer', 'distinct', 'exists:lib_catalog.author,author_id'],
-        ]);
-
+        $data = $this->validateBook($request);
         $db = DB::connection('lib_catalog');
 
         $bookId = $db->transaction(function () use ($db, $data) {
-            $db->insert(
-                'INSERT INTO book (isbn, title, title_banglish, publisher, published_year,
-                                   genre_id, section_id, description)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                [
-                    $data['isbn'],
-                    $data['title'],
-                    $data['title_banglish'] ?? null,
-                    $data['publisher'] ?? null,
-                    $data['published_year'] ?? null,
-                    $data['genre_id'] ?? null,
-                    $data['section_id'] ?? null,
-                    $data['description'] ?? null,
-                ]
-            );
-            $bookId = $db->getPdo()->lastInsertId();
-
-            foreach ($data['author_ids'] ?? [] as $authorId) {
-                $db->insert(
-                    'INSERT INTO book_author (book_id, author_id) VALUES (?, ?)',
-                    [$bookId, $authorId]
-                );
-            }
-
-            return (int) $bookId;
+            $fields = Arr::except($data, 'author_ids');
+            $bookId = $db->table('book')->insertGetId($fields);
+            $this->addAuthors($db, $bookId, $data['author_ids'] ?? []);
+            return $bookId;
         });
 
         return response()->json($this->findBook($bookId), 201);
@@ -150,50 +117,22 @@ class BookController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can edit books.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can edit books.');
         $this->findBook($id);   // answers 404 if the book does not exist
 
-        $data = $request->validate([
-            'isbn' => [
-                'sometimes', 'string', 'max:13',
-                Rule::unique('lib_catalog.book', 'isbn')->ignore($id, 'book_id'),
-            ],
-            'title' => ['sometimes', 'string', 'max:255'],
-            'title_banglish' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'publisher' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'published_year' => ['sometimes', 'nullable', 'integer'],
-            'genre_id' => [
-                'sometimes', 'nullable', 'integer', 'exists:lib_catalog.genre,genre_id',
-            ],
-            'section_id' => [
-                'sometimes', 'nullable', 'integer', 'exists:lib_catalog.section,section_id',
-            ],
-            'description' => ['sometimes', 'nullable', 'string'],
-            'author_ids' => ['sometimes', 'array'],
-            'author_ids.*' => ['integer', 'distinct', 'exists:lib_catalog.author,author_id'],
-        ]);
-
+        $data = $this->validateBook($request, $id);
         $db = DB::connection('lib_catalog');
 
         $db->transaction(function () use ($db, $data, $id) {
-            // $data only holds the fields listed above, so the column names are safe to use.
-            foreach ($data as $column => $value) {
-                if ($column !== 'author_ids') {
-                    $db->update("UPDATE book SET $column = ? WHERE book_id = ?", [$value, $id]);
-                }
+            $fields = Arr::except($data, 'author_ids');
+            if ($fields) {
+                $db->table('book')->where('book_id', $id)->update($fields);
             }
 
             // Sending author_ids replaces the whole list of authors.
             if (isset($data['author_ids'])) {
                 $db->delete('DELETE FROM book_author WHERE book_id = ?', [$id]);
-                foreach ($data['author_ids'] as $authorId) {
-                    $db->insert(
-                        'INSERT INTO book_author (book_id, author_id) VALUES (?, ?)',
-                        [$id, $authorId]
-                    );
-                }
+                $this->addAuthors($db, $id, $data['author_ids']);
             }
         });
 
@@ -206,9 +145,7 @@ class BookController extends Controller
      */
     public function uploadCover(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can change covers.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can change covers.');
         $this->findBook($id);   // answers 404 if the book does not exist
 
         $request->validate([
@@ -231,9 +168,7 @@ class BookController extends Controller
      */
     public function destroy(Request $request, int $id): Response
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can delete books.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can delete books.');
         $this->findBook($id);
 
         $db = DB::connection('lib_catalog');
@@ -262,9 +197,7 @@ class BookController extends Controller
      */
     public function lookupIsbn(Request $request, string $isbn): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can add books.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can add books.');
 
         try {
             $response = Http::timeout(10)->get('https://openlibrary.org/api/books', [
@@ -303,9 +236,38 @@ class BookController extends Controller
         ]);
     }
 
-    /**
-     * One book with everything the book page needs. Answers 404 if it does not exist.
-     */
+    // Creating and editing accept the same fields. Only a new book must supply its title and ISBN.
+    private function validateBook(Request $request, ?int $id = null): array
+    {
+        $presence = 'required';
+        $uniqueIsbn = Rule::unique('lib_catalog.book', 'isbn');
+        if ($id !== null) {
+            $presence = 'sometimes';
+            $uniqueIsbn->ignore($id, 'book_id');
+        }
+
+        return $request->validate([
+            'isbn' => [$presence, 'string', 'max:13', $uniqueIsbn],
+            'title' => [$presence, 'string', 'max:255'],
+            'title_banglish' => ['nullable', 'string', 'max:255'],
+            'publisher' => ['nullable', 'string', 'max:150'],
+            'published_year' => ['nullable', 'integer'],
+            'genre_id' => ['nullable', 'integer', 'exists:lib_catalog.genre,genre_id'],
+            'section_id' => ['nullable', 'integer', 'exists:lib_catalog.section,section_id'],
+            'description' => ['nullable', 'string'],
+            'author_ids' => ['array'],
+            'author_ids.*' => ['integer', 'distinct', 'exists:lib_catalog.author,author_id'],
+        ]);
+    }
+
+    private function addAuthors(Connection $db, int $bookId, array $authorIds): void
+    {
+        foreach ($authorIds as $authorId) {
+            $db->insert('INSERT INTO book_author (book_id, author_id) VALUES (?, ?)', [$bookId, $authorId]);
+        }
+    }
+
+    /** One book with everything the book page needs. Answers 404 if it does not exist. */
     private function findBook(int $id): object
     {
         $db = DB::connection('lib_catalog');

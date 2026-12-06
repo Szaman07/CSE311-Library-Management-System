@@ -32,10 +32,11 @@ export function Cover({ bookId, title, authors, sectionId, large = false, versio
 }
 
 // The window that opens when you click a book: cover, details and copies.
-export function BookDetails({ bookId, librarian, sections, onClose, onChanged }: {
+export function BookDetails({ bookId, librarian, sections, initialCoverError, onClose, onChanged }: {
   bookId: number
   librarian: boolean
   sections: Section[]
+  initialCoverError?: string
   onClose: () => void
   onChanged: () => void
 }) {
@@ -77,7 +78,7 @@ export function BookDetails({ bookId, librarian, sections, onClose, onChanged }:
     content = <div className="book-page">
       <div>
         <Cover key={coverVersion} bookId={book.book_id} title={book.title} authors={authors} sectionId={book.section_id} large version={coverVersion} />
-        {librarian && <ChangeCover bookId={book.book_id} onChanged={() => { setCoverVersion(Date.now()); onChanged() }} />}
+        {librarian && <ChangeCover bookId={book.book_id} initialError={initialCoverError} onChanged={() => { setCoverVersion(Date.now()); onChanged() }} />}
       </div>
       <div>
         <p className="eyebrow">{book.section ?? 'Not in a section'}</p>
@@ -97,9 +98,9 @@ export function BookDetails({ bookId, librarian, sections, onClose, onChanged }:
         {!librarian && yours && <p className="form-notice">You have this book: copy {yours.barcode}, due {yours.due_date}.</p>}
         {!librarian && !yours && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
         {librarian && <CopiesTable book={book} />}
-        {librarian && <AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} />}
+        {librarian && <AddCopy key={`add-${book.book_id}`} bookId={book.book_id} onAdded={moved} />}
         {/* Pages without the section list (sections = []) open the window without this part. */}
-        {librarian && sections.length > 0 && <MoveToSection book={book} sections={sections} onMoved={moved} />}
+        {librarian && sections.length > 0 && <MoveToSection key={`move-${book.book_id}`} book={book} sections={sections} onMoved={moved} />}
       </div>
     </div>
   }
@@ -163,9 +164,9 @@ function AddCopy({ bookId, onAdded }: { bookId: number; onAdded: () => void }) {
 }
 
 // Librarians: upload a new cover picture for this book.
-function ChangeCover({ bookId, onChanged }: { bookId: number; onChanged: () => void }) {
+function ChangeCover({ bookId, initialError = '', onChanged }: { bookId: number; initialError?: string; onChanged: () => void }) {
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(initialError)
 
   async function upload(file: File | undefined) {
     if (!file) return
@@ -184,7 +185,11 @@ function ChangeCover({ bookId, onChanged }: { bookId: number; onChanged: () => v
 
   return <label className="change-cover">
     <span className="button-link">{busy ? 'Uploading…' : 'Change cover'}</span>
-    <input type="file" accept="image/jpeg" disabled={busy} onChange={event => upload(event.target.files?.[0])} />
+    <input type="file" accept="image/jpeg" disabled={busy} onChange={event => {
+      const file = event.target.files?.[0]
+      event.target.value = ''
+      upload(file)
+    }} />
     {message && <small role="status">{message}</small>}
   </label>
 }

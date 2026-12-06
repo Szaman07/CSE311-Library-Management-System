@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getBooks, getSections, onReturnToPage, type Book, type Section } from './api'
+import { usePageRefresh } from './usePageRefresh'
+import { getBooks, getSections, type Book, type Section } from './api'
 import { AddBook } from './AddBook'
 import { BookDetails, Cover } from './BookDetails'
 import { ArrangeSections } from './Sections'
@@ -29,8 +30,9 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const [genre, setGenre] = useState('')           // '' means every genre
   const [availableOnly, setAvailableOnly] = useState(false)
   const [error, setError] = useState('')
-  const [retry, setRetry] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [openBookId, setOpenBookId] = useState<number | null>(null)
+  const [coverError, setCoverError] = useState('')
   const [arranging, setArranging] = useState(false)
   const [adding, setAdding] = useState(false)
 
@@ -44,14 +46,7 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
       })
       .catch((cause: Error) => { if (current) setError(cause.message) })
     return () => { current = false }
-  }, [retry])
-
-  // Load the catalogue again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRetry(value => value + 1))
-    return stop
-  }, [])
+  }, [revision])
 
   const typed = query.trim()
   const collection = books ?? []
@@ -94,14 +89,11 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
   const unsorted = collection.filter(book => book.section_id === null)
   if (unsorted.length > 0) shelves.push({ id: '', name: 'Not in a section', books: unsorted })
 
-  function reload() {
-    setRetry(value => value + 1)
-  }
-
   // A librarian saved a new book: show it, and open its window so copies can be added.
-  function bookAdded(bookId: number) {
+  function bookAdded(bookId: number, uploadError = '') {
     setAdding(false)
     reload()
+    setCoverError(uploadError)
     setOpenBookId(bookId)
   }
 
@@ -174,7 +166,8 @@ export function Catalogue({ librarian }: { librarian: boolean }) {
         <button onClick={clearFilters}>Clear filters</button>
       </div>}
     </>}
-    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={sections}
-      onClose={() => setOpenBookId(null)} onChanged={reload} />}
+    {openBookId !== null && <BookDetails key={openBookId} bookId={openBookId} librarian={librarian} sections={sections}
+      initialCoverError={coverError}
+      onClose={() => { setCoverError(''); setOpenBookId(null) }} onChanged={reload} />}
   </section>
 }

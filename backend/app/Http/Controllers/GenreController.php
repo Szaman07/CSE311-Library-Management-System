@@ -24,9 +24,7 @@ class GenreController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can add genres.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can add genres.');
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', 'unique:lib_catalog.genre,name'],
@@ -42,9 +40,7 @@ class GenreController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can rename genres.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can rename genres.');
 
         $data = $request->validate([
             'name' => [
