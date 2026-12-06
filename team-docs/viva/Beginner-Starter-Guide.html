@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beginner Starter Guide · Run Library System from Fresh ZIP</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#e9eeeb;color:#172d28;font:15.5px/1.56 "Segoe UI",Arial,sans-serif}
+.topbar{position:sticky;top:0;z-index:20;background:#173f35;color:#f4f7f5;padding:10px 18px;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.topbar-in{max-width:900px;margin:auto;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-size:13.5px}
+.topbar strong{font-family:Georgia,serif;font-size:15px;color:#fff;letter-spacing:.01em}
+.topbar nav{display:flex;flex-wrap:wrap;gap:12px}
+.topbar a{color:#d8ece4;text-decoration:none;font-weight:500}
+.topbar a:hover{color:#fff;text-decoration:underline}
+main{max-width:900px;margin:0 auto;padding:12px 12px 48px}
+.sheet{background:#fff;margin:16px 0;padding:34px 44px;border-top:4px solid #276553;border-radius:3px;box-shadow:0 2px 10px rgba(23,45,40,.06)}
+.kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#276553;margin-bottom:4px}
+h1,h2{font-family:Georgia,serif;line-height:1.15;margin:.1em 0 .45em;color:#122b25}
+h1{font-size:38px}
+h2{font-size:26px;padding-bottom:6px;border-bottom:1px solid #d5e2dc}
+h3{font-size:16px;margin:1.1em 0 .35em;color:#1f5848}
+p{margin:.55em 0}
+a{color:#145646;text-decoration-thickness:1px}
+ol,ul{padding-left:1.5em;margin:.45em 0 .75em}
+li{margin:.35em 0}
+code{font:13px/1.4 Consolas,"Courier New",monospace;background:#eef4f1;padding:1px 5px;border-radius:3px;color:#12382e}
+.lead{font-size:17.5px;color:#3d5b51;margin-bottom:14px}
+.diagram{width:100%;height:auto;display:block;margin:14px 0}
+.pill-row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.pill{background:#eef5f1;border:1px solid #c4dad0;border-radius:999px;padding:5px 13px;font-size:13px;font-weight:600;color:#19493b}
+.callout{border-left:4px solid #276553;background:#f2f8f5;padding:12px 16px;margin:14px 0;border-radius:0 6px 6px 0}
+.callout.warn{border-left-color:#b98541;background:#fcf6ea}
+.callout strong{color:#122b25}
+.cmd{position:relative;background:#162924;color:#edf5f2;padding:12px 72px 12px 14px;border-radius:6px;font:12.5px/1.55 Consolas,monospace;margin:10px 0;overflow-x:auto;white-space:pre}
+.cmd button{position:absolute;top:8px;right:8px;background:#2a5c4d;color:#fff;border:0;border-radius:4px;padding:4px 10px;font:12px "Segoe UI",sans-serif;cursor:pointer}
+.cmd button:hover{background:#377562}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th,td{border-bottom:1px solid #d5e2dc;padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:#275346}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:700}
+.badge.yes{background:#daf0e4;color:#155339}
+.badge.opt{background:#f7ecd5;color:#785218}
+.badge.no{background:#eceff1;color:#4f5d66}
+.step-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.card{border:1px solid #d2e0d9;border-radius:8px;padding:14px 16px;background:#fafcfb}
+.card h3{margin-top:0}
+.cred-box{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
+.cred{border:1px solid #c2d8ce;border-radius:8px;padding:14px 16px;background:#f4faf7}
+.cred.lib{background:#faf6ee;border-color:#dec9a6}
+.cred h3{margin-top:0;font-size:15px}
+.links-bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.links-bar a{display:inline-block;padding:7px 14px;background:#eef5f1;border:1px solid #bdd5ca;border-radius:6px;text-decoration:none;font-weight:600;font-size:13.5px}
+.links-bar a:hover{background:#dcece4}
+@page{size:A4;margin:12mm 14mm}
+@media print{
+  body{background:#fff;font:10.3pt/1.38 Arial,sans-serif}
+  .topbar,.cmd button,.links-bar{display:none}
+  main{max-width:none;padding:0}
+  .sheet{box-shadow:none;border:0;border-top:2pt solid #276553;padding:4mm 0 0;margin:0;break-after:page}
+  .sheet:last-of-type{break-after:auto}
+  h1{font-size:28pt}h2{font-size:18pt}h3{font-size:11.5pt}
+  .diagram{max-height:54mm;margin:4mm auto}
+  .cmd{background:#f3f6f4;color:#172d28;border:1px solid #c8d6cf;font-size:8.8pt;padding:6pt 8pt}
+  table{font-size:9pt}th,td{padding:3.5pt 5pt}
+}
+@media (max-width:680px){.sheet{padding:22px 18px}.step-grid,.cred-box{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <strong>NSU Library · Beginner Starter Guide</strong>
+    <nav>
+      <a href="#roadmap">5-Min Setup</a>
+      <a href="#folder">Folder Check</a>
+      <a href="#first-visit">First Visit</a>
+      <a href="#test-tour">2-Min Test</a>
+      <a href="#reset">Reset &amp; Fixes</a>
+      <a href="Feature-walkthrough.html">Viva Guide</a>
+      <a href="API-Guide.html">API Guide</a>
+    </nav>
+  </div>
+</header>
+<main>
+
+<section class="sheet" id="roadmap">
+  <div class="kicker">CSE311L · Section 6, Group 4 · Zero-Experience Starter Guide</div>
+  <h1>Run the Library System<br>from a Fresh ZIP</h1>
+  <p class="lead">Everything you need to go from <code>Library-XAMPP-viva.zip</code> to a working library website in 5 minutes — using <b>only XAMPP</b>.</p>
+  <div class="pill-row">
+    <span class="pill">No Git needed</span>
+    <span class="pill">No Composer needed</span>
+    <span class="pill">No Node.js needed</span>
+    <span class="pill">370 books &amp; covers included</span>
+    <span class="pill">Auto-builds 3 databases</span>
+  </div>
+  <svg class="diagram" viewBox="0 0 820 150" role="img" aria-label="Five step setup roadmap from ZIP download to sign in">
+  <defs>
+    <marker id="arr1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#276553"/>
+    </marker>
+  </defs>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="6" y="18" width="144" height="106" rx="10" fill="#f3f7f5" stroke="#276553" stroke-width="1.6"/>
+    <circle cx="30" cy="40" r="13" fill="#276553"/><text x="30" y="45" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">1</text>
+    <text x="50" y="44" fill="#172d28" font-size="12.5" font-weight="700">Install XAMPP</text>
+    <text x="18" y="68" fill="#425f54" font-size="11">PHP 8.2 edition</text>
+    <text x="18" y="84" fill="#425f54" font-size="11">to C:\xampp</text>
+    <rect x="18" y="96" width="66" height="18" rx="9" fill="#e0ece5"/><text x="51" y="109" text-anchor="middle" fill="#1e5243" font-size="10" font-weight="600">Once only</text>
+
+    <path d="M150 71H168" stroke="#276553" stroke-width="2" fill="none" marker-end="url(#arr1)"/>
+
+    <rect x="172" y="18" width="144" height="106" rx="10" fill="#f3f7f5" stroke="#276553" stroke-width="1.6"/>
+    <circle cx="196" cy="40" r="13" fill="#276553"/><text x="196" y="45" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">2</text>
+    <text x="216" y="44" fill="#172d28" font-size="12.5" font-weight="700">Unzip to htdocs</text>
+    <text x="184" y="68" fill="#425f54" font-size="11">htdocs\library\</text>
+    <text x="184" y="84" fill="#425f54" font-size="11">index.php inside</text>
+    <rect x="184" y="96" width="54" height="18" rx="9" fill="#e0ece5"/><text x="211" y="109" text-anchor="middle" fill="#1e5243" font-size="10" font-weight="600">~1 min</text>
+
+    <path d="M316 71H334" stroke="#276553" stroke-width="2" fill="none" marker-end="url(#arr1)"/>
+
+    <rect x="338" y="18" width="144" height="106" rx="10" fill="#f3f7f5" stroke="#276553" stroke-width="1.6"/>
+    <circle cx="362" cy="40" r="13" fill="#276553"/><text x="362" y="45" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">3</text>
+    <text x="382" y="44" fill="#172d28" font-size="12.5" font-weight="700">Start Servers</text>
+    <text x="350" y="68" fill="#425f54" font-size="11">Apache → Green</text>
+    <text x="350" y="84" fill="#425f54" font-size="11">MySQL → Green</text>
+    <rect x="350" y="96" width="58" height="18" rx="9" fill="#e0ece5"/><text x="379" y="109" text-anchor="middle" fill="#1e5243" font-size="10" font-weight="600">~20 sec</text>
+
+    <path d="M482 71H500" stroke="#276553" stroke-width="2" fill="none" marker-end="url(#arr1)"/>
+
+    <rect x="504" y="18" width="144" height="106" rx="10" fill="#e6f2ec" stroke="#276553" stroke-width="1.8"/>
+    <circle cx="528" cy="40" r="13" fill="#276553"/><text x="528" y="45" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">4</text>
+    <text x="548" y="44" fill="#172d28" font-size="12.5" font-weight="700">Open Browser</text>
+    <text x="516" y="68" fill="#172d28" font-size="10.8" font-family="Consolas, monospace">localhost/library/</text>
+    <text x="516" y="84" fill="#425f54" font-size="11">Auto-creates DBs</text>
+    <rect x="516" y="96" width="60" height="18" rx="9" fill="#d0e5da"/><text x="546" y="109" text-anchor="middle" fill="#143c32" font-size="10" font-weight="600">~15 sec</text>
+
+    <path d="M648 71H666" stroke="#276553" stroke-width="2" fill="none" marker-end="url(#arr1)"/>
+
+    <rect x="670" y="18" width="144" height="106" rx="10" fill="#173f35" stroke="#173f35" stroke-width="1.6"/>
+    <circle cx="694" cy="40" r="13" fill="#dabc8e"/><text x="694" y="45" text-anchor="middle" fill="#172d28" font-size="12" font-weight="700">5</text>
+    <text x="714" y="44" fill="#ffffff" font-size="12.5" font-weight="700">Sign In &amp; Go!</text>
+    <text x="682" y="68" fill="#d8e9e2" font-size="11">Student: 2211042</text>
+    <text x="682" y="84" fill="#d8e9e2" font-size="11">Pass: password</text>
+    <rect x="682" y="96" width="76" height="18" rx="9" fill="#2c6352"/><text x="720" y="109" text-anchor="middle" fill="#f8f5e9" font-size="10" font-weight="600">Ready to use</text>
+  </g>
+</svg>
+  <h3>What you need (and what you can skip)</h3>
+  <table>
+    <thead><tr><th>Software</th><th>Required?</th><th>Plain-English Reason</th></tr></thead>
+    <tbody>
+      <tr><td><b>XAMPP for Windows (PHP 8.2)</b></td><td><span class="badge yes">Required</span></td><td>Runs <b>Apache</b> (web server) and <b>MySQL/MariaDB</b> (database) from one window.</td></tr>
+      <tr><td><b>Chrome or Edge browser</b></td><td><span class="badge yes">Required</span></td><td>Opens the website and lets you test Student + Librarian side by side.</td></tr>
+      <tr><td><b>Ollama (<code>bge-m3</code>)</b></td><td><span class="badge opt">Optional</span></td><td>Only needed for AI "Search by Meaning". Every other feature works offline without it.</td></tr>
+      <tr><td><b>Git, Composer, Node.js</b></td><td><span class="badge no">Not needed</span></td><td>The release ZIP already includes Laravel dependencies, compiled React pages, SQL, and all 370 book covers.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="sheet" id="folder">
+  <div class="kicker">Steps 1 to 3 · Install, Unzip &amp; Start</div>
+  <h2>Unzip into XAMPP <code>htdocs</code> the Right Way</h2>
+  <ol>
+    <li><b>Install XAMPP</b> (skip if already installed): download XAMPP for Windows (PHP 8.2) from <code>apachefriends.org</code> and install to the default path <code>C:\xampp</code>.</li>
+    <li><b>Create a clean folder:</b> make <code>C:\xampp\htdocs\library</code>.</li>
+    <li><b>Extract <code>Library-XAMPP-viva.zip</code> directly inside it</b> so <code>index.php</code> sits right inside <code>C:\xampp\htdocs\library</code>.</li>
+    <li><b>Open XAMPP Control Panel</b> and press <b>Start</b> next to <b>Apache</b> and <b>MySQL</b>. Wait until both names turn <b>green</b>.</li>
+  </ol>
+  <svg class="diagram" viewBox="0 0 820 205" role="img" aria-label="Correct folder extraction versus wrong double-nested folder extraction">
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="8" y="8" width="392" height="188" rx="10" fill="#f1f8f4" stroke="#276553" stroke-width="1.8"/>
+    <rect x="8" y="8" width="392" height="34" rx="10" fill="#276553"/>
+    <rect x="8" y="30" width="392" height="12" fill="#276553"/>
+    <text x="24" y="30" fill="#ffffff" font-size="13" font-weight="700">RIGHT — Extract directly into htdocs\library</text>
+    <g font-family="Consolas, monospace" font-size="12.2" fill="#172d28">
+      <text x="26" y="66" font-weight="700">C:\xampp\htdocs\library\</text>
+      <text x="44" y="88" fill="#1d6146" font-weight="700">├── index.php   &lt;-- must be RIGHT HERE</text>
+      <text x="44" y="108">├── .htaccess</text>
+      <text x="44" y="128">├── RESET-LIBRARY-DATA.cmd</text>
+      <text x="44" y="148">├── backend\   database\   frontend\</text>
+      <text x="44" y="168">└── team-docs\  postman\</text>
+    </g>
+    <text x="26" y="187" fill="#1d6146" font-size="11.5" font-weight="600">Opening http://localhost/library/ launches the app!</text>
+
+    <rect x="420" y="8" width="392" height="188" rx="10" fill="#fdf4f2" stroke="#b34a3c" stroke-width="1.8"/>
+    <rect x="420" y="8" width="392" height="34" rx="10" fill="#b34a3c"/>
+    <rect x="420" y="30" width="392" height="12" fill="#b34a3c"/>
+    <text x="436" y="30" fill="#ffffff" font-size="13" font-weight="700">WRONG — Extra folder inside (double-nested)</text>
+    <g font-family="Consolas, monospace" font-size="12.2" fill="#442420">
+      <text x="438" y="66" font-weight="700">C:\xampp\htdocs\library\</text>
+      <text x="456" y="88" fill="#b34a3c" font-weight="700">└── Library-XAMPP-viva\  &lt;-- extra layer!</text>
+      <text x="488" y="110">├── index.php   (too deep)</text>
+      <text x="488" y="130">├── .htaccess</text>
+      <text x="488" y="150">└── backend\ ...</text>
+    </g>
+    <text x="438" y="187" fill="#9c2f23" font-size="11.5" font-weight="600">Fix: Cut everything inside and paste into htdocs\library\</text>
+  </g>
+</svg>
+  <div class="callout warn">
+    <strong>Most common beginner mistake:</strong> Right-clicking a ZIP and clicking "Extract All" sometimes creates an extra folder like <code>htdocs\library\Library-XAMPP-viva\index.php</code>. Always check that <code>index.php</code> is directly inside <code>htdocs\library\</code>!
+  </div>
+</section>
+
+<section class="sheet" id="first-visit">
+  <div class="kicker">Step 4 · Automatic Setup &amp; Architecture</div>
+  <h2>Open <code>http://localhost/library/</code></h2>
+  <p>Open Chrome or Edge and visit <b><code>http://localhost/library/</code></b> (if you chose a different folder name in <code>htdocs</code>, use that name in the URL). On the <b>very first visit</b>, wait 5–15 seconds while the app sets itself up automatically — do not press Refresh.</p>
+  <svg class="diagram" viewBox="0 0 820 176" role="img" aria-label="What happens automatically on your first visit to localhost/library/">
+  <defs>
+    <marker id="arr2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#276553"/>
+    </marker>
+  </defs>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="8" y="16" width="180" height="54" rx="8" fill="#f3f7f5" stroke="#537a6d" stroke-width="1.5"/>
+    <text x="98" y="39" text-anchor="middle" fill="#172d28" font-size="12.5" font-weight="700">1. Browser visits URL</text>
+    <text x="98" y="57" text-anchor="middle" fill="#425f54" font-size="11" font-family="Consolas, monospace">localhost/library/</text>
+
+    <path d="M188 43H218" stroke="#276553" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
+
+    <rect x="222" y="16" width="186" height="54" rx="8" fill="#f3f7f5" stroke="#537a6d" stroke-width="1.5"/>
+    <text x="315" y="39" text-anchor="middle" fill="#172d28" font-size="12.5" font-weight="700">2. start.php runs</text>
+    <text x="315" y="57" text-anchor="middle" fill="#425f54" font-size="11">Writes .env + fresh APP_KEY</text>
+
+    <path d="M408 43H438" stroke="#276553" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
+
+    <rect x="442" y="16" width="182" height="54" rx="8" fill="#e0ece5" stroke="#276553" stroke-width="1.7"/>
+    <text x="533" y="39" text-anchor="middle" fill="#172d28" font-size="12.5" font-weight="700">3. Databases exist?</text>
+    <text x="533" y="57" text-anchor="middle" fill="#2c584a" font-size="11">Checks all 3 DBs</text>
+
+    <!-- No path -->
+    <path d="M500 70V92H315V106" stroke="#276553" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
+    <text x="390" y="88" fill="#1e5243" font-size="11" font-weight="600">First visit (empty)</text>
+
+    <rect x="222" y="110" width="186" height="54" rx="8" fill="#f3f7f5" stroke="#537a6d" stroke-width="1.5"/>
+    <text x="315" y="133" text-anchor="middle" fill="#172d28" font-size="12.5" font-weight="700">Imports SQL 01–06</text>
+    <text x="315" y="151" text-anchor="middle" fill="#425f54" font-size="11">370 books, covers &amp; index</text>
+
+    <path d="M222 137H192" stroke="#276553" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
+
+    <rect x="8" y="110" width="180" height="54" rx="8" fill="#173f35" stroke="#173f35"/>
+    <text x="98" y="133" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="700">Opens React App!</text>
+    <text x="98" y="151" text-anchor="middle" fill="#d8e9e2" font-size="11">Sign-in screen ready</text>
+
+    <!-- Yes path -->
+    <path d="M565 70V106" stroke="#276553" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
+    <text x="574" y="92" fill="#425f54" font-size="11" font-weight="600">Already set up</text>
+
+    <rect x="442" y="110" width="182" height="54" rx="8" fill="#e6f2ec" stroke="#276553" stroke-width="1.5"/>
+    <text x="533" y="133" text-anchor="middle" fill="#172d28" font-size="12" font-weight="700">Skips import</text>
+    <text x="533" y="151" text-anchor="middle" fill="#425f54" font-size="11">Opens straight away (&lt;1s)</text>
+
+    <!-- Partial path -->
+    <path d="M624 43H650" stroke="#9c6828" stroke-width="1.8" fill="none" marker-end="url(#arr2)"/>
+    <rect x="654" y="16" width="158" height="148" rx="8" fill="#faf3e6" stroke="#b98541" stroke-width="1.5"/>
+    <text x="733" y="42" text-anchor="middle" fill="#6b4514" font-size="12" font-weight="700">Old / half DB?</text>
+    <text x="733" y="66" text-anchor="middle" fill="#6b4514" font-size="11">Stops safely without</text>
+    <text x="733" y="82" text-anchor="middle" fill="#6b4514" font-size="11">wiping your data.</text>
+    <text x="733" y="108" text-anchor="middle" fill="#172d28" font-size="11" font-weight="700">Run:</text>
+    <text x="733" y="126" text-anchor="middle" fill="#6b4514" font-size="10.2" font-family="Consolas, monospace">RESET-LIBRARY-</text>
+    <text x="733" y="140" text-anchor="middle" fill="#6b4514" font-size="10.2" font-family="Consolas, monospace">DATA.cmd</text>
+  </g>
+</svg>
+  <h3>How the 3 parts work together behind the scenes</h3>
+  <p>During your demo or viva, you can explain the entire system in one picture:</p>
+  <svg class="diagram" viewBox="0 0 820 184" role="img" aria-label="How Browser, XAMPP Apache Laravel, MariaDB, and optional Ollama connect">
+  <defs>
+    <marker id="arr3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#276553"/>
+    </marker>
+    <marker id="arr3b" viewBox="0 0 8 8" refX="1" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M8 0L0 4L8 8Z" fill="#276553"/>
+    </marker>
+  </defs>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <!-- Browser -->
+    <rect x="8" y="24" width="180" height="132" rx="10" fill="#f3f7f5" stroke="#276553" stroke-width="1.8"/>
+    <text x="98" y="50" text-anchor="middle" fill="#172d28" font-size="13.5" font-weight="700">Your Browser</text>
+    <text x="98" y="70" text-anchor="middle" fill="#425f54" font-size="11.5">Chrome or Edge</text>
+    <line x1="26" y1="84" x2="170" y2="84" stroke="#cfe0d7"/>
+    <text x="98" y="104" text-anchor="middle" fill="#172d28" font-size="11">Runs prebuilt React UI</text>
+    <text x="98" y="122" text-anchor="middle" fill="#425f54" font-size="10.5">Sends JSON +</text>
+    <text x="98" y="137" text-anchor="middle" fill="#425f54" font-size="10.5">Bearer login token</text>
+
+    <path d="M192 90H242" stroke="#276553" stroke-width="2" fill="none" marker-start="url(#arr3b)" marker-end="url(#arr3)"/>
+    <text x="217" y="78" text-anchor="middle" fill="#276553" font-size="10" font-weight="600">HTTP</text>
+
+    <!-- Apache + Laravel -->
+    <rect x="246" y="24" width="214" height="132" rx="10" fill="#e6f2ec" stroke="#276553" stroke-width="1.8"/>
+    <text x="353" y="50" text-anchor="middle" fill="#172d28" font-size="13.5" font-weight="700">XAMPP Apache + Laravel</text>
+    <text x="353" y="70" text-anchor="middle" fill="#2c584a" font-size="11.5">Port 80 (45 API routes)</text>
+    <line x1="264" y1="84" x2="442" y2="84" stroke="#b9d4c7"/>
+    <text x="353" y="104" text-anchor="middle" fill="#172d28" font-size="11">Checks login &amp; librarian role</text>
+    <text x="353" y="122" text-anchor="middle" fill="#172d28" font-size="11">Runs transactions &amp; cover upload</text>
+    <text x="353" y="139" text-anchor="middle" fill="#425f54" font-size="10.5">.htaccess blocks .env (HTTP 403)</text>
+
+    <!-- To MariaDB -->
+    <path d="M464 62H536" stroke="#276553" stroke-width="2" fill="none" marker-start="url(#arr3b)" marker-end="url(#arr3)"/>
+    <text x="500" y="52" text-anchor="middle" fill="#276553" font-size="10" font-weight="600">SQL :3306</text>
+
+    <rect x="540" y="12" width="272" height="86" rx="10" fill="#173f35" stroke="#173f35"/>
+    <text x="676" y="36" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">XAMPP MySQL / MariaDB 10.4</text>
+    <text x="676" y="56" text-anchor="middle" fill="#dabc8e" font-size="11" font-family="Consolas, monospace">lib_members · lib_catalog · lib_discovery</text>
+    <text x="676" y="77" text-anchor="middle" fill="#d8e9e2" font-size="10.8">15 tables + loan_fine_status view · 370 books</text>
+
+    <!-- To Ollama -->
+    <path d="M464 134H536" stroke="#8a6a38" stroke-width="1.8" stroke-dasharray="5 4" fill="none" marker-end="url(#arr3)"/>
+    <text x="500" y="124" text-anchor="middle" fill="#7a5a26" font-size="10" font-weight="600">Optional</text>
+
+    <rect x="540" y="108" width="272" height="64" rx="10" fill="#faf4e8" stroke="#b98541" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="676" y="131" text-anchor="middle" fill="#6b4514" font-size="12.5" font-weight="700">Ollama (Optional · Port 11434)</text>
+    <text x="676" y="150" text-anchor="middle" fill="#6b4514" font-size="10.8">Model bge-m3 — only needed for Search by Meaning</text>
+    <text x="676" y="164" text-anchor="middle" fill="#8b6b3e" font-size="10">Everything else works 100% offline without it</text>
+  </g>
+</svg>
+</section>
+
+<section class="sheet" id="test-tour">
+  <div class="kicker">Step 5 · 2-Minute Verification Tour</div>
+  <h2>Sign In and Test Both Roles Side-by-Side</h2>
+  <p>Open a <b>Normal browser window</b> for the student and an <b>Incognito / Private window</b> (<code>Ctrl + Shift + N</code>) for the librarian. That way both stay logged in at the same time!</p>
+  <div class="cred-box">
+    <div class="cred">
+      <h3>Student Window (Normal tab)</h3>
+      <p><b>Student ID:</b> <code>2211042</code> <i>(Rahim Ahmed)</i><br>
+      <b>Password:</b> <code>password</code><br>
+      <small>Other seeded students: <code>2211045</code> (Sadia — 300 Tk blocking fine), <code>2211048</code> (Imran — pending card &amp; renewal request).</small></p>
+    </div>
+    <div class="cred lib">
+      <h3>Librarian Window (Incognito tab)</h3>
+      <p><b>Email:</b> <code>librarian@northsouth.edu</code> <i>(Nusrat Jahan)</i><br>
+      <b>Password:</b> <code>password</code><br>
+      <small>Full desk controls: Add book &amp; cover, Arrange sections, Issue/Return, Approve renewals, Record fines, Members &amp; Card requests.</small></p>
+    </div>
+  </div>
+  <h3>5 quick clicks to prove everything works</h3>
+  <ol>
+    <li><b>Catalogue &amp; Covers (Student):</b> Confirm you see <b>370 titles in 10 sections</b> (<i>Textbooks &amp; Reference</i> at top, <i>Manga &amp; Graphic Novels</i> at bottom) with book cover photos.</li>
+    <li><b>Typo-tolerant Smart Search (Student):</b> Type <code>dostovsky</code> in the search bar → <i>Crime and Punishment</i> appears #1 despite the typo.</li>
+    <li><b>Loans &amp; Renewal (Student):</b> Open <b>My loans</b>, click <i>Harry Potter</i> to see copy <code>C0016</code>, close it, then click <b>Request renewal</b> on <i>Nineteen Eighty-Four</i>.</li>
+    <li><b>Approve at the Desk (Librarian):</b> Open <b>Circulation</b>, switch the filter to <b>Renewal requests</b>, and click <b>Approve renewal</b> on Rahim’s loan (due date jumps +14 days).</li>
+    <li><b>Live Auto-Refresh:</b> Click back to the Student window — without pressing F5, the page refreshes automatically and shows <b>Renewal approved</b>!</li>
+  </ol>
+  <div class="callout">
+    <strong>Optional — Turn on AI "Search by Meaning":</strong> Install Ollama from <code>ollama.com</code>, run the command below once in PowerShell, keep Ollama running in the taskbar, and reload the catalogue. Even without Ollama, typo search, similar books, and recommendations still work!
+    <div class="cmd"><button type="button" onclick="copyCmd(this)">Copy</button>ollama pull bge-m3</div>
+  </div>
+</section>
+
+<section class="sheet" id="reset">
+  <div class="kicker">Resetting Data &amp; Quick Fixes</div>
+  <h2>Reset Before a Demo &amp; Troubleshooting</h2>
+  <div class="step-grid">
+    <div class="card">
+      <h3>Reset to fresh sample data (10 seconds)</h3>
+      <ol>
+        <li>Open <code>C:\xampp\htdocs\library</code>.</li>
+        <li>Double-click <code>RESET-LIBRARY-DATA.cmd</code>.</li>
+        <li>Type <b><code>RESET</code></b> and press Enter.</li>
+        <li>Reload <code>http://localhost/library/</code> in your browser.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Prove the database in phpMyAdmin</h3>
+      <p>Open <code>http://localhost/phpmyadmin/</code>, click <b>SQL</b>, and run this read-only check (both should read <b>370</b> on fresh data):</p>
+      <div class="cmd"><button type="button" onclick="copyCmd(this)">Copy</button>SELECT (SELECT COUNT(*) FROM lib_catalog.book) AS books,
+       (SELECT COUNT(*) FROM lib_discovery.book_index) AS indexed;</div>
+    </div>
+  </div>
+  <h3>Common beginner problems &amp; instant fixes</h3>
+  <table>
+    <thead><tr><th>What you see</th><th>Cause</th><th>How to fix it</th></tr></thead>
+    <tbody>
+      <tr><td><b>404 Not Found</b> or folder list</td><td>Extra folder inside <code>htdocs\library</code></td><td>Move files up one level so <code>htdocs\library\index.php</code> exists directly.</td></tr>
+      <tr><td><b>Apache won’t turn green</b></td><td>Port 80 is used by another app</td><td>In XAMPP → Apache <b>Config</b> → <code>httpd.conf</code> → change <code>Listen 80</code> to <code>Listen 8080</code>, restart, open <code>http://localhost:8080/library/</code>.</td></tr>
+      <tr><td><b>Cannot connect to MySQL</b></td><td>MySQL stopped or non-default port/password</td><td>Start MySQL in XAMPP. If port ≠ <code>3306</code> or <code>root</code> has a password, edit <code>DB_</code> lines in <code>backend\.env</code> and reload.</td></tr>
+      <tr><td><b>"Incomplete installation" message</b></td><td>Old or half-loaded DB already in MySQL</td><td>Double-click <code>RESET-LIBRARY-DATA.cmd</code>, type <code>RESET</code>, then reload the page.</td></tr>
+      <tr><td><b>"Search by meaning is offline"</b></td><td>Ollama isn’t running</td><td>Safe to ignore for everything else; start Ollama + <code>ollama pull bge-m3</code> if you want Meaning search.</td></tr>
+      <tr><td><b><code>403 Forbidden</code> on <code>backend/.env</code></b></td><td><code>.htaccess</code> security rule working</td><td>Expected! That blocks browsers from reading your DB credentials.</td></tr>
+    </tbody>
+  </table>
+  <div class="links-bar">
+    <a href="Feature-walkthrough.html">Open Viva Feature Walkthrough →</a>
+    <a href="API-Guide.html">Open Complete API Guide &amp; Code →</a>
+    <a href="../Team-Division-Workflow-and-Viva-Guide.md">4-Person Team &amp; Viva Q&amp;A →</a>
+    <a href="../LMS-ERD.pdf">View ERD Diagram (PDF) →</a>
+  </div>
+</section>
+
+</main>
+<script>
+function copyCmd(btn){
+  const text=btn.parentElement.textContent.replace(/^Copy/,'').trim();
+  navigator.clipboard.writeText(text).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',1500);}).catch(()=>{btn.textContent='Select & copy';});
+}
+</script>
+</body>
+</html>
