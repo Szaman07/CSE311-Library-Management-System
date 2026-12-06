@@ -41,6 +41,25 @@ CREATE TABLE library_card (
   FOREIGN KEY (account_id) REFERENCES account (account_id) ON DELETE RESTRICT
 );
 
+-- A student's request for a new library card (lost, damaged, stolen ...). Every librarian
+-- sees it until one of them reissues the card or rejects the request; either way the
+-- student comes to the desk.
+CREATE TABLE card_request (
+  request_id      INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  account_id      INT UNSIGNED NOT NULL,      -- the student who asks
+  reason          ENUM('lost', 'damaged', 'stolen', 'expired', 'other') NOT NULL,
+  details         VARCHAR(500) NULL,          -- what the student wrote in the form
+  status          ENUM('pending', 'reissued', 'rejected') NOT NULL DEFAULT 'pending',
+  requested_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  handled_by      INT UNSIGNED NULL,          -- the librarian who decided
+  handled_at      DATETIME NULL,
+  librarian_note  VARCHAR(255) NULL,          -- e.g. "Bring your NSU ID to the desk"
+  new_card_no     VARCHAR(20) NULL,           -- the card issued, when reissued
+
+  FOREIGN KEY (account_id) REFERENCES account (account_id) ON DELETE RESTRICT,
+  FOREIGN KEY (handled_by) REFERENCES account (account_id) ON DELETE RESTRICT
+);
+
 -- Sign-in tokens. Laravel Sanctum creates a row here at every login and deletes it at
 -- logout; the frontend sends the token with each request. Laravel fills every column.
 CREATE TABLE personal_access_tokens (

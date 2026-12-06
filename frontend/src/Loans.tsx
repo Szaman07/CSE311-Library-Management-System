@@ -1,47 +1,47 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, errorMessage, onReturnToPage } from './api'
+import { usePageRefresh } from './usePageRefresh'
+import { api, errorMessage } from './api'
 
 type Loan = {
   loan_id: number
+  book_id: number
   title: string
   barcode: string
   name: string
   issued_at: string
   due_date: string
   returned_at: string | null
+  renewal_status: 'none' | 'requested' | 'approved' | 'declined'
+  can_request_renewal: 0 | 1
+  waiting: number
 }
 
-type IssuedLoan = { loan_id: number; due_date: string }
+type LoanReceipt = { loan_id: number; due_date: string }
 
 export function Loans({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('open')
-  const [revision, setRevision] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [rows, setRows] = useState<Loan[] | null>(null)
   const [listError, setListError] = useState('')
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
-  const [busy, setBusy] = useState<'issue' | number | null>(null)
+  const [busy, setBusy] = useState('')
 
   useEffect(() => {
     let current = true
-    const query = filter === 'all' ? '' : `?status=${filter}`
+    let query = ''
+    if (filter === 'requested') query = '?renewal=requested'
+    else if (filter !== 'all') query = `?status=${filter}`
     api<Loan[]>(`/api/loans${query}`)
       .then(loans => { if (current) { setRows(loans); setListError('') } })
       .catch((error: Error) => { if (current) setListError(error.message) })
     return () => { current = false }
   }, [filter, revision])
 
-  // Load the loans again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRevision(value => value + 1))
-    return stop
-  }, [])
-
   function refresh() {
     setRows(null)
     setListError('')
-    setRevision(value => value + 1)
+    reload()
   }
 
   function changeFilter(value: string) {
@@ -50,46 +50,55 @@ export function Loans({ librarian }: { librarian: boolean }) {
     setFilter(value)
   }
 
-  async function issue(event: FormEvent<HTMLFormElement>) {
+  // Every desk or student action has the same finish: show its receipt, then reload the list.
+  async function saveAction(action: string, send: () => Promise<string>) {
+    if (busy) return
+    setBusy(action)
+    setActionError('')
+    setReceipt('')
+    try {
+      setReceipt(await send())
+      refresh()
+    } catch (error) {
+      setActionError(errorMessage(error))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  function issue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy !== null) return
     const form = event.currentTarget
     const fields = new FormData(form)
     const barcode = String(fields.get('copy_barcode')).trim()
     const student = String(fields.get('student_no')).trim()
-    setBusy('issue')
-    setActionError('')
-    setReceipt('')
-    try {
-      const loan = await api<IssuedLoan>('/api/loans', 'POST', {
-        copy_barcode: barcode,
-        student_no: student,
-      })
-      setReceipt(`Issued copy ${barcode} to student ${student}. Loan #${loan.loan_id} is due ${loan.due_date}.`)
+    saveAction('issue', async () => {
+      const loan = await api<LoanReceipt>('/api/loans', 'POST', { copy_barcode: barcode, student_no: student })
       form.reset()
-      refresh()
-    } catch (error) {
-      setActionError(errorMessage(error))
-    } finally {
-      setBusy(null)
-    }
+      return `Issued copy ${barcode} to student ${student}. Loan #${loan.loan_id} is due ${loan.due_date}.`
+    })
   }
 
-  async function returnCopy(loan: Loan) {
-    if (busy !== null) return
+  function returnCopy(loan: Loan) {
     if (!window.confirm(`Return “${loan.title}”, copy ${loan.barcode}, from ${loan.name}?`)) return
-    setBusy(loan.loan_id)
-    setActionError('')
-    setReceipt('')
-    try {
+    saveAction(`return-${loan.loan_id}`, async () => {
       await api(`/api/loans/${loan.loan_id}/return`, 'PATCH')
-      setReceipt(`Returned “${loan.title}”, copy ${loan.barcode}, for ${loan.name}.`)
-      refresh()
-    } catch (error) {
-      setActionError(errorMessage(error))
-    } finally {
-      setBusy(null)
-    }
+      return `Returned “${loan.title}”, copy ${loan.barcode}, for ${loan.name}.`
+    })
+  }
+
+  function requestRenewal(loan: Loan) {
+    saveAction('renewal', async () => {
+      await api(`/api/loans/${loan.loan_id}/renewal`, 'PATCH')
+      return `Renewal requested for copy ${loan.barcode}. The due date stays ${loan.due_date} until approval.`
+    })
+  }
+
+  function decideRenewal(loan: Loan, decision: 'approved' | 'declined') {
+    saveAction('renewal', async () => {
+      const updated = await api<LoanReceipt>(`/api/loans/${loan.loan_id}/renewal/verdict`, 'PATCH', { decision })
+      return `Renewal ${decision} for copy ${loan.barcode}. Due ${updated.due_date}.`
+    })
   }
 
   return <section>
@@ -97,18 +106,19 @@ export function Loans({ librarian }: { librarian: boolean }) {
     {librarian && <section className="issue-panel" aria-labelledby="issue-title">
       <h2 id="issue-title">Issue a book</h2>
       <form className="issue-form" onSubmit={issue}>
-        <label className="form-field">Copy barcode<input name="copy_barcode" maxLength={30} required disabled={busy !== null} /></label>
-        <label className="form-field">Student ID<input name="student_no" maxLength={20} required disabled={busy !== null} placeholder="e.g. 2211042" /></label>
-        <button className="button-primary" disabled={busy !== null} type="submit">{busy === 'issue' ? 'Issuing…' : 'Issue book'}</button>
+        <label className="form-field">Copy barcode<input name="copy_barcode" maxLength={30} required disabled={Boolean(busy)} /></label>
+        <label className="form-field">Student ID<input name="student_no" maxLength={20} required disabled={Boolean(busy)} placeholder="e.g. 2211042" /></label>
+        <button className="button-primary" disabled={Boolean(busy)} type="submit">{busy === 'issue' ? 'Issuing…' : 'Issue book'}</button>
       </form>
     </section>}
     {receipt && <p className="form-notice" role="status">{receipt}</p>}
     {actionError && <p className="form-error" role="alert">{actionError}</p>}
     <div className="loan-filters">
       <label className="form-field">Loan status
-        <select value={filter} disabled={busy !== null} onChange={event => changeFilter(event.target.value)}>
+        <select value={filter} disabled={Boolean(busy)} onChange={event => changeFilter(event.target.value)}>
           <option value="open">Open</option><option value="overdue">Overdue</option>
           <option value="returned">Returned</option><option value="all">All loans</option>
+          <option value="requested">Renewal requests</option>
         </select>
       </label>
     </div>
@@ -119,13 +129,24 @@ export function Loans({ librarian }: { librarian: boolean }) {
         <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'loan' : 'loans'}</p>
         <ul className="records">
           {rows.map(loan => <li className="catalogue-row" key={loan.loan_id}>
-            <div className="record-title"><h2>{loan.title}</h2><p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p></div>
+            <div className="record-title">
+              <h2>{loan.title}</h2>
+              <p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p>
+            </div>
             <div className="record-meta">Issued {loan.issued_at.slice(0, 10)}</div>
             <div className="availability">
               <span>{loan.returned_at ? `Returned ${loan.returned_at.slice(0, 10)}` : `Due ${loan.due_date}`}</span>
-              {librarian && !loan.returned_at && <button className="button-link" type="button" disabled={busy !== null}
+              {loan.renewal_status !== 'none' && <small>Renewal {loan.renewal_status}</small>}
+              {!librarian && Number(loan.can_request_renewal) === 1 && <button className="button-link" type="button" disabled={Boolean(busy)}
+                onClick={() => requestRenewal(loan)}>Request renewal</button>}
+              {librarian && !loan.returned_at && loan.renewal_status === 'requested' && <>
+                <small>Active holds on this title: {loan.waiting}</small>
+                <button className="button-link" type="button" disabled={Boolean(busy)} onClick={() => decideRenewal(loan, 'approved')}>Approve renewal</button>
+                <button className="button-link" type="button" disabled={Boolean(busy)} onClick={() => decideRenewal(loan, 'declined')}>Decline renewal</button>
+              </>}
+              {librarian && !loan.returned_at && <button className="button-link" type="button" disabled={Boolean(busy)}
                 aria-label={`Return copy ${loan.barcode} of ${loan.title}`} onClick={() => returnCopy(loan)}>
-                {busy === loan.loan_id ? 'Returning…' : 'Return copy'}
+                {busy === `return-${loan.loan_id}` ? 'Returning…' : 'Return copy'}
               </button>}
             </div>
           </li>)}
