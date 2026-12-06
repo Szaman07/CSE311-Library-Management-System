@@ -32,7 +32,7 @@ type ReturnReceipt = {
 function returnButtonLabel(loan: Loan, busy: string) {
   if (busy === `return-${loan.loan_id}`) return 'Returning…'
   if (Number(loan.fine_amount) > 0 && !Number(loan.fine_paid)) {
-    return `Return & pay ${loan.fine_amount} Tk`
+    return `Return & clear (${loan.fine_amount} Tk)`
   }
   return 'Return copy'
 }
@@ -102,13 +102,13 @@ export function Loans({ librarian }: { librarian: boolean }) {
   function returnCopy(loan: Loan) {
     const fine = !Number(loan.fine_paid) ? Number(loan.fine_amount) : 0
     const prompt = fine > 0
-      ? `Return “${loan.title}”, copy ${loan.barcode}, and record ${fine} Tk fine paid by ${loan.name}?`
+      ? `Return “${loan.title}”, copy ${loan.barcode}, and clear ${fine} Tk fine for ${loan.name}?`
       : `Return “${loan.title}”, copy ${loan.barcode}, from ${loan.name}?`
     if (!window.confirm(prompt)) return
     saveAction(`return-${loan.loan_id}`, async () => {
       const done = await api<ReturnReceipt>(`/api/loans/${loan.loan_id}/return`, 'PATCH')
       let message = done.fine_amount > 0
-        ? `Returned “${loan.title}”, copy ${loan.barcode}, and recorded ${done.fine_amount} Tk fine for ${loan.name}.`
+        ? `Returned “${loan.title}”, copy ${loan.barcode}, and cleared ${done.fine_amount} Tk fine for ${loan.name}.`
         : `Returned “${loan.title}”, copy ${loan.barcode}, for ${loan.name}.`
       if (done.new_card) {
         message += ` Borrowing is unblocked and card ${done.new_card.card_no} was issued`
