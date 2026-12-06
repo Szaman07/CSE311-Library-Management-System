@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Account;
+use App\Services\LoanReturns;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,12 +30,17 @@ class LoanController extends Controller
         $sql = "SELECT l.loan_id, l.account_id, a.name, b.book_id, b.title, c.barcode,
                        l.issued_at, l.due_date, l.returned_at, l.renewal_status, l.renewal_count,
                        ($renewable) AS can_request_renewal,
+                       COALESCE(f.days_overdue, 0) AS days_overdue,
+                       COALESCE(f.fine_amount, 0) AS fine_amount,
+                       COALESCE(f.is_paid, 0) AS fine_paid,
+                       COALESCE(f.blocks_borrowing, 0) AS blocks_borrowing,
                        (SELECT COUNT(*) FROM hold AS h WHERE h.book_id = b.book_id
                          AND h.status IN ('waiting', 'ready')) AS waiting
                 FROM loan AS l
                 JOIN book_copy AS c ON c.copy_id = l.copy_id
                 JOIN book AS b ON b.book_id = c.book_id
                 JOIN lib_members.account AS a ON a.account_id = l.account_id
+                LEFT JOIN loan_fine_status AS f ON f.loan_id = l.loan_id
                 WHERE 1 = 1";
         $params = [];
         $me = $request->user();
@@ -174,33 +180,17 @@ class LoanController extends Controller
 
     /**
      * PATCH /api/loans/{id}/return: a librarian takes a copy back.
+     * If the loan is overdue, the fine is recorded (and any 31+ day card reissued) in the same transaction.
      */
     public function markReturned(Request $request, int $id): JsonResponse
     {
         $this->requireLibrarian($request, 'Only librarians can return books.');
 
-        $db = DB::connection('lib_catalog');
-        $loan = $db->transaction(function () use ($db, $id) {
-            $current = $db->selectOne(
-                'SELECT l.copy_id, l.returned_at, b.book_id FROM loan AS l
-                 JOIN book_copy AS c ON c.copy_id = l.copy_id
-                 JOIN book AS b ON b.book_id = c.book_id WHERE l.loan_id = ? FOR UPDATE',
-                [$id]
-            );
-            if (! $current) {
-                abort(404, 'Loan not found.');
-            }
-            if ($current->returned_at !== null) {
-                abort(409, 'This loan has already been returned.');
-            }
-
-            $db->update('UPDATE loan SET returned_at = NOW() WHERE loan_id = ?', [$id]);
-            $db->update("UPDATE book_copy SET status = 'available' WHERE copy_id = ?", [$current->copy_id]);
-            // A copy is back on the shelf: every student waiting for this book is told.
-            $db->update("UPDATE hold SET status = 'ready' WHERE book_id = ? AND status = 'waiting'", [$current->book_id]);
-
-            return $db->selectOne('SELECT * FROM loan WHERE loan_id = ?', [$id]);
-        }, 3);
+        $result = LoanReturns::settle($id, (int) $request->user()->account_id, false);
+        $loan = $result['loan'];
+        $loan->fine_amount = $result['fine_amount'];
+        $loan->replaced_card = $result['replaced_card'];
+        $loan->new_card = $result['new_card'];
 
         return response()->json($loan);
     }
