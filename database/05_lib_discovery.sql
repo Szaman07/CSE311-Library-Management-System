@@ -16,7 +16,7 @@ CREATE TABLE book_index (
   -- MariaDB 10.4 has no VECTOR type, so PHP (app/Services/Vectors.php) compares them.
   -- NULL while Ollama was off: the book is found by its words, and gets its meaning later.
   meaning     JSON NULL,
-  -- md5 of the text the meaning was made from (title, authors, section, description).
+  -- md5 of the text the meaning was made from (title, authors, genre, description).
   -- When the book changes, this no longer matches and the book is indexed again.
   source_hash CHAR(32) NULL,
   indexed_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

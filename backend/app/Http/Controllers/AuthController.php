@@ -107,20 +107,35 @@ class AuthController extends Controller
     {
         $me = $request->user();
 
-        $card = DB::connection('lib_members')->table('library_card')
-            ->where('account_id', $me->account_id)->where('status', 'active')
-            ->first(['card_no', 'expires_on']);
-        $catalog = DB::connection('lib_catalog');
-        $openLoans = $catalog->table('loan')->where('account_id', $me->account_id)
-            ->whereNull('returned_at')->count();
-        $blocked = $catalog->table('loan_fine_status')->where('account_id', $me->account_id)
-            ->where('blocks_borrowing', 1)->exists();
+        $members = DB::connection('lib_members');
+        $card = $members->selectOne(
+            "SELECT card_no, expires_on FROM library_card
+             WHERE account_id = ? AND status = 'active'",
+            [$me->account_id]
+        );
 
-        return response()->json($me->toArray() + [
-            'card' => $card,
-            'open_loans' => $openLoans,
-            'borrowing_blocked' => $blocked ? 1 : 0,
-        ]);
+        $catalog = DB::connection('lib_catalog');
+        $openLoans = $catalog->selectOne(
+            'SELECT COUNT(*) AS n FROM loan
+             WHERE account_id = ? AND returned_at IS NULL',
+            [$me->account_id]
+        )->n;
+        $blockingFines = $catalog->selectOne(
+            'SELECT COUNT(*) AS n FROM loan_fine_status
+             WHERE account_id = ? AND blocks_borrowing = 1',
+            [$me->account_id]
+        )->n;
+
+        $result = $me->toArray();
+        $result['card'] = $card;
+        $result['open_loans'] = $openLoans;
+        if ($blockingFines > 0) {
+            $result['borrowing_blocked'] = 1;
+        } else {
+            $result['borrowing_blocked'] = 0;
+        }
+
+        return response()->json($result);
     }
 
     /**
@@ -141,7 +156,9 @@ class AuthController extends Controller
             }
             if (isset($data['password'])) {
                 $me->password_hash = Hash::make($data['password']);
-                $me->tokens()->where('id', '!=', $me->currentAccessToken()->id)->delete();
+                // Keep this login working; sign out all other devices.
+                $currentTokenId = $me->currentAccessToken()->id;
+                $me->tokens()->where('id', '!=', $currentTokenId)->delete();
             }
             $me->save();
         });

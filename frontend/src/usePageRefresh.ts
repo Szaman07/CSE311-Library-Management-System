@@ -1,9 +1,14 @@
-import { useEffect, useReducer } from 'react'
+import { useEffect, useState } from 'react'
 
-// A page includes revision in its data-loading effect. Bumping it loads fresh data
-// after a saved change or when the reader comes back from another tab.
+// Every page puts revision in its data-loading effect.
+// Calling reload() adds 1 to revision, which fetches fresh data after a change
+// or when the user switches back to this browser tab.
 export function usePageRefresh() {
-  const [revision, reload] = useReducer((previous: number) => previous + 1, 0)
+  const [revision, setRevision] = useState(0)
+
+  function reload() {
+    setRevision(previous => previous + 1)
+  }
 
   useEffect(() => {
     function reloadVisiblePage() {
