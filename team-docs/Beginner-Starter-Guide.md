@@ -43,7 +43,7 @@ flowchart LR
 
 ## Step 2 — Extract the Fresh ZIP Into `htdocs` (Watch Out for the #1 Mistake!)
 
-1. Find **`Library-XAMPP-viva.zip`** (inside `docs/release/fallback-xampp/` or shared by your team lead).
+1. Download **`Library-XAMPP-viva.zip`** from the **[GitHub `v1.0.0` Release](https://github.com/Szaman07/CSE311-Library-Management-System/releases/tag/v1.0.0)** (or copy it from your team lead).
 2. Create a new folder: **`C:\xampp\htdocs\library`**
 3. Extract the ZIP contents **directly inside** `C:\xampp\htdocs\library`.
 
