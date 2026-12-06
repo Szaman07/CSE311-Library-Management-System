@@ -12,6 +12,7 @@ export type Profile = Account & {
   card: { card_no: string; expires_on: string } | null
   open_loans: number
   borrowing_blocked: 0 | 1
+  unread_notifications: number
 }
 
 export type Book = {
@@ -109,6 +110,26 @@ export async function logOut() {
 }
 
 export const getProfile = () => api<Profile>('/api/me')
+
+// ---- Student notifications ----
+
+export type Notification = {
+  notification_id: number
+  category: 'loan' | 'hold' | 'fine' | 'card' | 'account'
+  message: string
+  is_read: 0 | 1
+  created_at: string
+}
+
+export function getNotifications(unreadOnly = false) {
+  return api<Notification[]>(unreadOnly ? '/api/notifications?unread=1' : '/api/notifications')
+}
+
+export const markNotificationRead = (notificationId: number) =>
+  api<Notification>(`/api/notifications/${notificationId}/read`, 'PATCH')
+
+export const markAllNotificationsRead = () =>
+  api<{ marked_read: number }>('/api/notifications/read-all', 'PATCH')
 export const getBooks = () => api<Book[]>('/api/books')
 
 // ---- Catalogue: the library's sections and one book's details ----
