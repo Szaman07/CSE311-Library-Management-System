@@ -7,26 +7,43 @@ import {
 import { CARD_REASONS, LibraryCard } from './Cards'
 import { PendingRegistrations } from './PendingRegistrations'
 
-// Librarians: find a student, see their card, loans and fines, and issue or reissue cards.
+function statusLabel(status: Account['status']) {
+  if (status === 'deactivated') return 'closed'
+  return status
+}
+
+// Librarians: see all students, filter or search by ID/name/email, inspect loans & fines,
+// issue/reissue cards, and suspend, reactivate or close accounts (graduated or left university).
 export function Members() {
+  const [statusFilter, setStatusFilter] = useState('')
   const [words, setWords] = useState('')
-  const [found, setFound] = useState<Account[] | null>(null)
-  const [searchError, setSearchError] = useState('')
+  const [appliedWords, setAppliedWords] = useState('')
+  const [members, setMembers] = useState<Account[] | null>(null)
+  const [listError, setListError] = useState('')
   const [chosenId, setChosenId] = useState<number | null>(null)
   const [revision, setRevision] = useState(0)
+  const { revision: pageRevision } = usePageRefresh()
 
-  async function search(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    let current = true
+    findMembers(appliedWords, statusFilter)
+      .then(rows => { if (current) { setMembers(rows); setListError('') } })
+      .catch((cause: Error) => { if (current) setListError(cause.message) })
+    return () => { current = false }
+  }, [appliedWords, statusFilter, revision, pageRevision])
+
+  function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (words.trim() === '') return
-    setSearchError('')
-    try {
-      setFound(await findMembers(words.trim()))
-    } catch (cause) {
-      setSearchError(errorMessage(cause))
-    }
+    setAppliedWords(words.trim())
   }
 
-  // After a change (new card, suspension), the card requests and the open member load again.
+  function clearSearch() {
+    setWords('')
+    setAppliedWords('')
+    setStatusFilter('')
+  }
+
+  // After a change (new card, suspension, account closed, approval), reload the list, requests and open member.
   function changed() {
     setRevision(value => value + 1)
   }
@@ -35,45 +52,76 @@ export function Members() {
     <div className="page-heading"><h1>Members</h1></div>
     <CardRequests revision={revision} onDecided={changed} onOpen={setChosenId} />
     <form className="member-search" onSubmit={search}>
+      <label className="form-field">Member status
+        <select value={statusFilter} onChange={event => { setMembers(null); setStatusFilter(event.target.value) }}>
+          <option value="">All members</option>
+          <option value="active">Active</option>
+          <option value="pending">Pending approval</option>
+          <option value="suspended">Suspended</option>
+          <option value="deactivated">Closed</option>
+        </select>
+      </label>
       <label className="form-field">Student ID, name or email
-        <input type="search" value={words} onChange={event => setWords(event.target.value)} placeholder="e.g. 2211042 or Rahim" />
+        <input type="search" value={words} onChange={event => {
+          const next = event.target.value
+          setWords(next)
+          if (next.trim() === '' && appliedWords !== '') setAppliedWords('')
+        }} placeholder="e.g. 2211042 or Rahim" />
       </label>
       <button type="submit" className="button-primary">Find</button>
+      {(appliedWords !== '' || statusFilter !== '') && (
+        <button type="button" className="button-secondary" onClick={clearSearch}>Show all</button>
+      )}
     </form>
-    {searchError && <p className="form-error" role="alert">{searchError}</p>}
-    {found !== null && <>
-      <p className="result-count" role="status">{found.length} {found.length === 1 ? 'student' : 'students'} found</p>
-      <ul className="records">
-        {found.map(account => <li key={account.account_id} className="catalogue-row">
-          <div className="record-title"><strong>{account.name}</strong><p>{account.email}</p></div>
-          <div className="record-meta">{account.student_no} · {account.status}</div>
-          <div className="availability">
-            <button type="button" className="button-link" onClick={() => setChosenId(account.account_id)}>Open</button>
-          </div>
-        </li>)}
-      </ul>
+    {listError && <p className="form-error" role="alert">Could not load members. {listError}</p>}
+    {!listError && members === null && <p role="status">Loading members…</p>}
+    {chosenId !== null && <MemberPanel key={chosenId} accountId={chosenId} revision={revision}
+      onChanged={changed} onClose={() => setChosenId(null)} />}
+    {members !== null && <>
+      <p className="result-count" role="status">
+        {members.length} {members.length === 1 ? 'student' : 'students'}
+        {appliedWords ? ` matching “${appliedWords}”` : ''}
+      </p>
+      {members.length === 0 ? <p className="empty" role="status">No members match this view.</p> : (
+        <ul className="records">
+          {members.map(account => <li key={account.account_id} className="catalogue-row">
+            <div className="record-title"><strong>{account.name}</strong><p>{account.email}</p></div>
+            <div className="record-meta">{account.student_no} · {statusLabel(account.status)}</div>
+            <div className="availability">
+              <button type="button" className="button-link" onClick={() => setChosenId(account.account_id)}>
+                {chosenId === account.account_id ? 'Viewing' : 'Open'}
+              </button>
+            </div>
+          </li>)}
+        </ul>
+      )}
     </>}
-    {chosenId !== null && <MemberPanel key={chosenId} accountId={chosenId} revision={revision} onChanged={changed} />}
-    <PendingRegistrations />
+    <PendingRegistrations onApproved={changed} />
   </section>
 }
 
 // One student: details, card, card history, open loans, unpaid fines and what a librarian can do.
-function MemberPanel({ accountId, revision, onChanged }: { accountId: number; revision: number; onChanged: () => void }) {
+function MemberPanel({ accountId, revision, onChanged, onClose }: {
+  accountId: number
+  revision: number
+  onChanged: () => void
+  onClose: () => void
+}) {
   const [member, setMember] = useState<MemberDetails | null>(null)
-  const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let current = true
     getMember(accountId)
-      .then(found => { if (current) setMember(found) })
-      .catch((cause: Error) => { if (current) setError(cause.message) })
+      .then(found => { if (current) { setMember(found); setLoadError('') } })
+      .catch((cause: Error) => { if (current) setLoadError(cause.message) })
     return () => { current = false }
   }, [accountId, revision])
 
-  if (error) return <p className="form-error" role="alert">{error}</p>
+  if (loadError) return <p className="form-error" role="alert">{loadError}</p>
   if (!member) return <p role="status">Loading the member…</p>
 
   const name = member.name
@@ -87,8 +135,8 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
     loansText = member.open_loans.map(loan => `${loan.title}, copy ${loan.barcode} (due ${loan.due_date})`).join('; ')
   }
   let finesText = 'None'
-  if (member.unpaid_fines.length === 1) finesText = `${fineTotal} Tk on 1 loan (record payments on the Fines page)`
-  if (member.unpaid_fines.length > 1) finesText = `${fineTotal} Tk on ${member.unpaid_fines.length} loans (record payments on the Fines page)`
+  if (member.unpaid_fines.length === 1) finesText = `${fineTotal} Tk on 1 loan (return & pay on Circulation or Fines)`
+  if (member.unpaid_fines.length > 1) finesText = `${fineTotal} Tk on ${member.unpaid_fines.length} loans (return & pay on Circulation or Fines)`
 
   async function newCard() {
     let question = `Issue a library card to ${name}?`
@@ -100,24 +148,28 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
     })
   }
 
-  async function changeStatus(status: 'active' | 'suspended') {
+  async function changeStatus(status: 'active' | 'suspended' | 'deactivated') {
+    if (status === 'suspended' && !window.confirm(`Suspend ${name}? They will be signed out and unable to borrow until reactivated.`)) return
+    if (status === 'deactivated' && !window.confirm(`Close ${name}’s account (graduated or left university)? Open holds and pending card requests will be cancelled, and they will be signed out.`)) return
+    if (status === 'active' && member?.status === 'deactivated' && !window.confirm(`Reactivate ${name}’s closed account?`)) return
     await act(async () => {
       await setMemberStatus(accountId, status)
       if (status === 'active') setNotice(`${name} is active and can sign in.`)
-      else setNotice(`${name} is suspended and signed out.`)
+      else if (status === 'suspended') setNotice(`${name} is suspended and signed out.`)
+      else setNotice(`${name}’s account is closed (deactivated) and signed out.`)
     })
   }
 
   // Runs one librarian action, then loads the member again.
   async function act(work: () => Promise<void>) {
     setBusy(true)
-    setError('')
+    setActionError('')
     setNotice('')
     try {
       await work()
       onChanged()
     } catch (cause) {
-      setError(errorMessage(cause))
+      setActionError(errorMessage(cause))
     } finally {
       setBusy(false)
     }
@@ -125,24 +177,36 @@ function MemberPanel({ accountId, revision, onChanged }: { accountId: number; re
 
   return <section className="member-panel" aria-labelledby="member-title">
     <div>
-      <h2 id="member-title">{member.name}</h2>
+      <div className="page-heading">
+        <h2 id="member-title">{member.name}</h2>
+        <button type="button" className="button-link" onClick={onClose}>Close panel</button>
+      </div>
       <dl className="profile-details">
         <div><dt>Student ID</dt><dd>{member.student_no}</dd></div>
         <div><dt>Email</dt><dd>{member.email}</dd></div>
         {member.phone && <div><dt>Phone</dt><dd>{member.phone}</dd></div>}
-        <div><dt>Status</dt><dd>{member.status}</dd></div>
+        <div><dt>Status</dt><dd>{statusLabel(member.status)}</dd></div>
         <div><dt>Open loans</dt><dd>{loansText}</dd></div>
         <div><dt>Unpaid fines</dt><dd>{finesText}</dd></div>
       </dl>
       {notice && <p className="form-notice" role="status">{notice}</p>}
+      {actionError && <p className="form-error" role="alert">{actionError}</p>}
       <div className="member-actions">
         {member.status === 'active' && <button type="button" className="button-primary" disabled={busy} onClick={newCard}>
           {activeCard ? 'Reissue card' : 'Issue a card'}
         </button>}
         {member.status === 'active' && <button type="button" className="button-secondary" disabled={busy} onClick={() => changeStatus('suspended')}>Suspend</button>}
         {member.status === 'pending' && <button type="button" className="button-primary" disabled={busy} onClick={() => changeStatus('active')}>Approve</button>}
-        {member.status === 'suspended' && <button type="button" className="button-primary" disabled={busy} onClick={() => changeStatus('active')}>Reactivate</button>}
+        {(member.status === 'suspended' || member.status === 'deactivated') && (
+          <button type="button" className="button-primary" disabled={busy} onClick={() => changeStatus('active')}>Reactivate</button>
+        )}
+        {member.status !== 'deactivated' && (
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => changeStatus('deactivated')}>Close account</button>
+        )}
       </div>
+      {member.status !== 'deactivated' && (member.open_loans.length > 0 || member.unpaid_fines.length > 0) && (
+        <p className="result-count">Return all open books and settle unpaid fines before closing this account.</p>
+      )}
       <table className="plain-table">
         <caption>Card history</caption>
         <thead><tr><th>Card</th><th>Issued</th><th>Expires</th><th>Status</th></tr></thead>

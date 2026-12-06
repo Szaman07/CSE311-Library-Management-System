@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePageRefresh } from './usePageRefresh'
 import { api, errorMessage, type Account } from './api'
 
-export function PendingRegistrations() {
+export function PendingRegistrations({ onApproved }: { onApproved?: () => void } = {}) {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
   const { revision, reload } = usePageRefresh()
   const [busy, setBusy] = useState<number | null>(null)
@@ -32,6 +32,7 @@ export function PendingRegistrations() {
       await api(`/api/accounts/${account.account_id}`, 'PATCH', { status: 'active' })
       setNotice(`${account.name} can now sign in.`)
       refresh()
+      onApproved?.()
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
