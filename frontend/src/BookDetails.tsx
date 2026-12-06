@@ -102,11 +102,11 @@ export function BookDetails({ bookId, librarian, sections, discovery, initialCov
         {book.description && <p className="description">{book.description}</p>}
         {!librarian && yours && <p className="form-notice">You have this book: copy {yours.barcode}, due {yours.due_date}.</p>}
         {!librarian && !yours && onShelf > 0 && <p className="form-notice">On the shelf now: take it to the library desk to borrow it.</p>}
-        {!librarian && !yours && onShelf === 0 && <PlaceHold key={book.book_id} bookId={book.book_id} />}
+        {!librarian && !yours && onShelf === 0 && <PlaceHold key={`hold-${book.book_id}`} bookId={book.book_id} />}
         {librarian && <CopiesTable book={book} />}
-        {librarian && <AddCopy key={book.book_id} bookId={book.book_id} onAdded={moved} />}
+        {librarian && <AddCopy key={`add-${book.book_id}`} bookId={book.book_id} onAdded={moved} />}
         {/* Pages without the section list (sections = []) open the window without this part. */}
-        {librarian && sections.length > 0 && <MoveToSection key={book.book_id} book={book} sections={sections} onMoved={moved} />}
+        {librarian && sections.length > 0 && <MoveToSection key={`move-${book.book_id}`} book={book} sections={sections} onMoved={moved} />}
         {discovery && <SimilarBooks bookId={book.book_id} librarian={librarian} onOpen={onOpen} />}
       </div>
     </div>
