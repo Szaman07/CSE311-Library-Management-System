@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { usePageRefresh } from './usePageRefresh'
 import { AuthView, ProfileView } from './AccountViews'
-import { getProfile, getToken, logOut, onReturnToPage, SESSION_EXPIRED_EVENT, type Profile } from './api'
+import { getProfile, getToken, logOut, SESSION_EXPIRED_EVENT, type Profile } from './api'
 
 function activePage() {
   return 'account'
@@ -24,7 +25,7 @@ export default function App() {
   const [token, setToken] = useState(getToken)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [page, setPage] = useState(activePage)
-  const [retry, setRetry] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [error, setError] = useState('')
   const [signingOut, setSigningOut] = useState(false)
 
@@ -56,14 +57,10 @@ export default function App() {
       .then(data => { if (current) setProfile(data) })
       .catch((cause: Error) => { if (current && getToken() === token) setError(cause.message) })
     return () => { current = false }
-  }, [token, retry])
+  }, [token, revision])
 
   // Load my account again when you come back to this page, so changes made in the other
   // window show without pressing F5. React calls stop() when the page closes.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRetry(value => value + 1))
-    return stop
-  }, [])
 
   async function signOut() {
     setSigningOut(true)
@@ -88,7 +85,7 @@ export default function App() {
 
   function retryProfile() {
     setError('')
-    setRetry(value => value + 1)
+    reload()
   }
 
   let content
