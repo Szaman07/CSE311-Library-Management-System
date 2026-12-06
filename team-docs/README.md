@@ -1,6 +1,6 @@
 # Team documents
 
-CSE311L, Section 6, Group 4: the design and testing documents for the Library Management System, as of 4 December 2026.
+CSE311L, Section 6, Group 4 (Sadman Zaman · Ayat Ibne Shakhawot · Faiyaz Intesar · Munia Islam Srabon): design, report, viva, and testing documents for the University Library Management System (`v1.0.0`).
 
 | File | What it is |
 | --- | --- |
