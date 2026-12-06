@@ -29,6 +29,14 @@ type ReturnReceipt = {
   new_card: { card_no: string; expires_on: string } | null
 }
 
+function returnButtonLabel(loan: Loan, busy: string) {
+  if (busy === `return-${loan.loan_id}`) return 'Returning…'
+  if (Number(loan.fine_amount) > 0 && !Number(loan.fine_paid)) {
+    return `Return & pay ${loan.fine_amount} Tk`
+  }
+  return 'Return copy'
+}
+
 export function Loans({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('open')
   const { revision, reload } = usePageRefresh()
@@ -172,9 +180,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
               </>}
               {librarian && !loan.returned_at && <button className="button-link" type="button" disabled={Boolean(busy)}
                 aria-label={`Return copy ${loan.barcode} of ${loan.title}`} onClick={() => returnCopy(loan)}>
-                {busy === `return-${loan.loan_id}`
-                  ? 'Returning…'
-                  : (Number(loan.fine_amount) > 0 && !Number(loan.fine_paid) ? `Return & pay ${loan.fine_amount} Tk` : 'Return copy')}
+                {returnButtonLabel(loan, busy)}
               </button>}
             </div>
           </li>)}
