@@ -1,7 +1,7 @@
 # Beginner Starter Guide: Run From a Fresh ZIP (Zero Experience Needed)
 
 **CSE311L — Database Systems (North South University), Section 6, Group 4**  
-**Goal:** Go from downloading `Library-XAMPP-viva.zip` to using the full working Library Management System in **under 5 minutes** — using **only XAMPP** (no coding, no terminal, no Composer, no Node.js required!).
+**Goal:** Go from downloading `Library-XAMPP-viva.zip` to running the Library Management System in under 5 minutes using only XAMPP (no Composer, Node.js, or manual SQL import required).
 
 > Looking for the printable / offline visual edition with SVG diagrams? Open [`viva/Beginner-Starter-Guide.html`](viva/Beginner-Starter-Guide.html) in Chrome or Edge, or print [`viva/Beginner-Starter-Guide.pdf`](viva/Beginner-Starter-Guide.pdf).
 
@@ -131,11 +131,11 @@ Open **two browser windows** so you can test both roles side-by-side without sig
 
 ### 5 Quick Clicks to Confirm Everything Works
 
-1. **Browse & Covers (Student window):** Sign in as `2211042` / `password`. You should see **370 titles in 10 sections** (`Textbooks & Reference` at top, `Manga & Graphic Novels` at bottom) with real book cover pictures.
-2. **Smart Typo Search (Student window):** Type **`dostovsky`** in the search box → *Crime and Punishment* ranks #1 even with the spelling mistake!
-3. **Click a Book & Check Loans (Student window):** Click **My loans** → click *Harry Potter and the Philosopher's Stone* → the book window opens showing your copy **`C0016`**. Click **Request renewal** on *Nineteen Eighty-Four* (`C0003`).
-4. **Librarian Desk Action (Incognito window):** Sign in as `librarian@northsouth.edu` / `password`. Open **Circulation** → switch filter to **Renewal requests** → click **Approve renewal** on Rahim's loan (due date moves +14 days!).
-5. **See Live Auto-Refresh:** Switch back to the Student window — **without pressing F5**, the screen automatically reloads and shows `Renewal approved`!
+1. **Browse & Covers (Student window):** Sign in as `2211042` / `password`. Confirm **370 titles in 10 sections** (`Textbooks & Reference` at top, `Manga & Graphic Novels` at bottom) with book cover photos and an unread badge next to **My account**.
+2. **Smart Typo Search (Student window):** Type **`dostovsky`** in the search box; *Crime and Punishment* ranks first despite the spelling error.
+3. **Click a Book & Check Loans (Student window):** Click **My loans**, click *Harry Potter and the Philosopher's Stone* to confirm your copy **`C0016`**, and click **Request renewal** on *Nineteen Eighty-Four* (`C0003`).
+4. **Librarian Desk Action (Incognito window):** Sign in as `librarian@northsouth.edu` / `password`. Open **Circulation**: try typing an author or book title in **Issue a book** to pick an available copy and typing a student name to auto-fill their ID. Then switch the filter to **Renewal requests** and click **Approve renewal** on Rahim's loan (the due date extends by 14 days).
+5. **Live Auto-Refresh & Notifications:** Switch back to the Student window. Without pressing F5, the screen updates to `Renewal approved`, and opening **My account** shows the new notification in the **Notifications** list.
 
 ---
 
@@ -174,9 +174,9 @@ Want to **see MariaDB changing live** while you click buttons in the Library app
 | **Approve / Suspend a member** | `lib_members` → `account` (+ `personal_access_tokens`) | `status` changes; suspending deletes that student's tokens immediately. |
 | **Ask for a new card / Reissue** | `lib_members` → `card_request` & `library_card` | Request goes `pending` → `reissued`; old card becomes `replaced`, new card `active`. |
 | **Add a book & copy** | `lib_catalog` → `book`, `book_author`, `book_copy` | New title, M:N author links, and barcode row appear; `lib_discovery.book_index` auto-updates on next search. |
-| **Issue / Renew / Return a book** | `lib_catalog` → `loan` & `book_copy` | `loan` inserts or updates `renewal_status` / `due_date` / `returned_at`; `book_copy.status` flips `available` ↔ `on_loan`. |
-| **Place / Cancel a hold** | `lib_catalog` → `hold` | Row inserts as `waiting`, turns `ready` on book return, `fulfilled` on checkout, or `cancelled`. |
-| **Clear fine & return (100/200/300 Tk)** | `lib_catalog` → `loan`, `book_copy`, `hold` + `lib_members` → `fine` & `library_card` | One click restocks copy (`available`), marks holds `ready`, records payment in `fine`, flips `loan_fine_status` (`is_paid = 1`), and auto-reissues card for 31+ day fines! |
+| **Issue / Renew / Return a book** | `lib_catalog` → `loan` & `book_copy` + `lib_members` → `notification` | `loan` inserts or updates `renewal_status` / `due_date` / `returned_at`; `book_copy.status` flips `available` ↔ `on_loan`; a notification row is added for the student. |
+| **Place / Cancel a hold** | `lib_catalog` → `hold` + `lib_members` → `notification` | Row inserts as `waiting`, turns `ready` on book return, `fulfilled` on checkout, or `cancelled`; waiting/ready transitions notify the student. |
+| **Clear fine & return (100/200/300 Tk)** | `lib_catalog` → `loan`, `book_copy`, `hold` + `lib_members` → `fine`, `library_card`, `notification` | One click restocks the copy (`available`), marks holds `ready`, records payment in `fine`, flips `loan_fine_status` (`is_paid = 1`), notifies the student, and reissues the card on 31+ day fines. |
 
 ### Option B — Live Auto-Refreshing Terminal Dashboard (Updates Every 2 Seconds!)
 
