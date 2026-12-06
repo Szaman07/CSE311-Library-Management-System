@@ -30,9 +30,9 @@ function fineState(fine: Fine) {
 }
 
 function payButtonLabel(fine: Fine, busy: number | null) {
-  if (busy === fine.loan_id) return 'Recording…'
-  if (fine.returned_at) return 'Record payment'
-  return 'Return & pay'
+  if (busy === fine.loan_id) return 'Clearing…'
+  if (fine.returned_at) return 'Clear fine'
+  return 'Clear fine & return'
 }
 
 export function Fines({ librarian }: { librarian: boolean }) {
@@ -72,8 +72,8 @@ export function Fines({ librarian }: { librarian: boolean }) {
   async function pay(fine: Fine) {
     if (busy !== null) return
     const prompt = fine.returned_at
-      ? `Record ${fine.fine_amount} Tk paid by ${fine.name} for “${fine.title}”?`
-      : `Return “${fine.title}” (copy ${fine.barcode}) and record ${fine.fine_amount} Tk paid by ${fine.name}?`
+      ? `Clear ${fine.fine_amount} Tk fine for ${fine.name} on “${fine.title}”?`
+      : `Return “${fine.title}” (copy ${fine.barcode}) and clear ${fine.fine_amount} Tk fine for ${fine.name}?`
     if (!window.confirm(prompt)) return
     setBusy(fine.loan_id)
     setActionError('')
@@ -81,8 +81,8 @@ export function Fines({ librarian }: { librarian: boolean }) {
     try {
       const paid = await api<Payment>('/api/fines', 'POST', { loan_id: fine.loan_id })
       let message = paid.copy_returned
-        ? `Returned copy ${fine.barcode} and recorded ${paid.fine_amount} Tk from ${fine.name} for loan #${paid.loan_id}.`
-        : `Recorded ${paid.fine_amount} Tk from ${fine.name} for loan #${paid.loan_id}.`
+        ? `Returned copy ${fine.barcode} and cleared ${paid.fine_amount} Tk fine for ${fine.name} (loan #${paid.loan_id}).`
+        : `Cleared ${paid.fine_amount} Tk fine for ${fine.name} (loan #${paid.loan_id}).`
       if (paid.new_card) {
         message += ` Borrowing is unblocked and card ${paid.new_card.card_no} was issued`
         message += paid.replaced_card ? ` in place of ${paid.replaced_card}.` : '.'
@@ -99,7 +99,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
   return <section>
     <div className="page-heading"><h1>{librarian ? 'Fines' : 'My fines'}</h1></div>
     <p className="result-count">
-      100 Tk for 1–10 days late, 200 Tk for 11–30, 300 Tk for 31 or more. Recording a fine also returns the copy to the shelf; a 31+ day fine reissues the library card.
+      100 Tk for 1–10 days late, 200 Tk for 11–30, 300 Tk for 31 or more. Clearing a fine also returns the copy to the shelf; clearing a 31+ day fine reissues the library card.
     </p>
     {receipt && <p className="form-notice" role="status">{receipt}</p>}
     {actionError && <p className="form-error" role="alert">{actionError}</p>}
@@ -129,9 +129,9 @@ export function Fines({ librarian }: { librarian: boolean }) {
             <div className="availability">
               <span>{fine.fine_amount} Tk · {fineState(fine)}</span>
               {/* Returning an overdue book and recording its fine happen together at the desk. */}
-              {!librarian && !Number(fine.is_paid) && <small>Return the book and pay at the desk</small>}
+              {!librarian && !Number(fine.is_paid) && <small>Return the book and clear fine at the desk</small>}
               {librarian && !Number(fine.is_paid) && <button className="button-link" type="button" disabled={busy !== null}
-                aria-label={`Return and record payment for loan ${fine.loan_id}, ${fine.name}`} onClick={() => pay(fine)}>
+                aria-label={`Clear fine and return copy for loan ${fine.loan_id}, ${fine.name}`} onClick={() => pay(fine)}>
                 {payButtonLabel(fine, busy)}
               </button>}
             </div>
