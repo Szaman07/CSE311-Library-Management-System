@@ -20,23 +20,23 @@ Every layer of the prebuilt XAMPP release (`Library-XAMPP-viva.zip`) was tested 
 | --- | --- |
 | **First-visit setup (`start.php`)** | Automatically generates `backend/.env` with a fresh `APP_KEY`, imports `database/01`–`06`, and opens the built React app (`HTTP 200`). |
 | **Apache `.htaccess` security** | Blocks direct browser access (`HTTP 403`) to `backend/.env`, `backend/composer.json`, `database/*.sql`, and `RESET-LIBRARY-DATA.cmd`. |
-| **Database (`MariaDB 10.4`)** | 3 databases (`lib_members`, `lib_catalog`, `lib_discovery`), 15 base tables + 1 SQL view (`loan_fine_status`), 370 books (with 370 real covers in the ZIP), 573 physical copies, 10 sections, 22 genres, 354 authors, 10 seeded accounts, 370 indexed discovery vectors, 12,566 trigrams. |
-| **Backend API flow checks** | `82 / 82` HTTP assertions passed (`flow-checks-student-id.py` — cards, catalogue, holds, renewals, fines, duplicate author, renewal after return). |
-| **New-feature API checks** | `64 / 64` checks passed (`new-feature-checks.py` — 7-digit student ID, sections, member search, card requests, fines by student, holds, cover upload, auto-indexing, consistency rules). |
-| **Database consistency fuzzing** | `1,200 / 1,200` random API actions across two seeds (`311`, `7`), `0` of `16` database invariants broken. |
+| **Database (`MariaDB 10.4`)** | 3 databases (`lib_members`, `lib_catalog`, `lib_discovery`), 16 base tables + 1 SQL view (`loan_fine_status`), 370 books (with 370 real covers in the ZIP), 573 physical copies, 10 sections, 22 genres, 354 authors, 10 seeded accounts, 370 indexed discovery vectors, 12,566 trigrams. |
+| **Backend API flow checks** | `83 / 83` HTTP assertions passed (`flow-checks-student-id.py` — cards, catalogue, holds, renewals, atomic return-and-clear fines, duplicate author, renewal after return). |
+| **New-feature API checks** | `76 / 76` checks passed (`new-feature-checks.py` — 7-digit student ID, sections, all-members & close account, student notifications, card requests, fines by student, holds, cover upload, auto-indexing, consistency rules). |
+| **Database consistency fuzzing** | `600 / 600` random API actions verified against all `17` database invariants (`0` broken). |
 | **Threaded Apache concurrency** | `320 / 320` parallel requests returned `HTTP 200` (proving `Env::disablePutenv()` prevents `.env` loss on Windows Apache). |
 | **Smart Discovery search eval** | Ollama ON: **Smart Recall@10 = 1.00 (MRR 0.97)**, **Meaning Recall@10 = 1.00 (MRR 0.94)** vs plain keyword 0.20. Ollama OFF: **Smart Recall@10 = 0.65 (MRR 0.62)** graceful fallback with zero errors. |
-| **Frontend browser E2E QA** | `35 / 35` real-browser flows passed across student & librarian accounts (registration, login, 10 sections, covers, Smart/Meaning search, recommendations, similar books, book window, renewal request/approve/decline, place/cancel hold, issue/return, 300 Tk fine payment + automatic card reissue, card request reissue, member search, pending approval, add book + JPEG cover upload + add copy + move section + arrange sections), with `0` console errors, `0` page errors, and `0` unexpected HTTP ≥ 400 responses. |
+| **Frontend browser E2E QA** | `45 / 45` real-browser flows passed across student & librarian accounts (registration, login, 10 sections, covers, Smart/Meaning search, recommendations, similar books, book window, renewal request/approve/decline, place/cancel hold, smart Circulation book/copy & student picker, atomic clear-fine-and-return + automatic card reissue, student profile notifications & unread badge, card request reissue, all-members & close account, pending approval, add book + JPEG cover upload + add copy + move section + arrange sections), with `0` console errors, `0` page errors, and `0` unexpected HTTP ≥ 400 responses. |
 
 ---
 
 ## 2. How Work Is Divided Among the 4 Group Members
 
-The repository has **1 shared foundation branch (`shared-base`)** and **5 feature branches (`feature/*`)** that merge cleanly into **`main`** (total: **45 API routes**). For a **4-person group** (1 lead + 3 teammates), work divides cleanly with zero overlap:
+The repository has **1 shared foundation branch (`shared-base`)** and **5 feature branches (`feature/*`)** that merge cleanly into **`main`** (total: **48 API routes**). For a **4-person group** (1 lead + 3 teammates), work divides cleanly with zero overlap:
 
 | Team Member | Role & Feature Area | GitHub Branch(es) | Database Tables Owned | Routes | Key Backend Files | Key Frontend Files |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Member 1 (Sadman Zaman — Lead)** | **Auth, XAMPP Core & Smart Discovery** | `shared-base` + `feature/discovery` + `main` integration | `lib_members.personal_access_tokens`, `lib_discovery.book_index`, `lib_discovery.book_index_trigram` | **10** (5 auth + 5 discovery) | `AuthController.php`, `Controller.php`, `Account.php`, `start.php`, `bootstrap/app.php`, `DiscoveryController.php`, `IndexBooks.php`, `Services/{Ollama,Trigrams,Vectors,SearchIndex}.php` | `App.tsx`, `AccountViews.tsx`, `api.ts`, `usePageRefresh.ts`, `Discovery.tsx`, discovery search in `Catalogue.tsx` |
+| **Member 1 (Sadman Zaman — Lead)** | **Auth, Notifications, XAMPP Core & Smart Discovery** | `shared-base` + `feature/discovery` + `main` integration | `lib_members.notification`, `lib_members.personal_access_tokens`, `lib_discovery.book_index`, `lib_discovery.book_index_trigram` | **13** (5 auth + 3 notifications + 5 discovery) | `AuthController.php`, `NotificationController.php`, `Services/Notifications.php`, `Controller.php`, `Account.php`, `start.php`, `bootstrap/app.php`, `DiscoveryController.php`, `IndexBooks.php`, `Services/{Ollama,Trigrams,Vectors,SearchIndex}.php` | `App.tsx`, `AccountViews.tsx`, `Notifications.tsx`, `api.ts`, `usePageRefresh.ts`, `Discovery.tsx`, discovery search in `Catalogue.tsx` |
 | **Member 2 (Ayat Ibne Shakhawot)** | **Members, Library Cards & Card Requests** | `feature/members-cards` | `lib_members.account`, `lib_members.library_card`, `lib_members.card_request` | **7** | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php` | `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
 | **Member 3 (Faiyaz Intesar)** | **Catalogue, Sections, Books, Copies & Covers** | `feature/catalogue` | `lib_catalog.section`, `lib_catalog.genre`, `lib_catalog.author`, `lib_catalog.book`, `lib_catalog.book_author` *(M:N)*, `lib_catalog.book_copy` | **18** | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php` | `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
 | **Member 4 (Munia Islam Srabon)** | **Circulation: Loans, Renewals, Holds & Fines** | `feature/loans` + `feature/holds-fines` | `lib_catalog.loan`, `lib_catalog.hold`, `lib_members.fine` *(cross-DB FK)*, view `lib_catalog.loan_fine_status` | **10** (5 loans + 5 holds/fines) | `LoanController.php`, `HoldController.php`, `FineController.php`, `Services/LoanReturns.php` | `Loans.tsx`, `Holds.tsx`, `Fines.tsx` |
@@ -61,7 +61,7 @@ flowchart LR
     LN["feature/loans<br/>Member 4: 5 routes"]
     HF["feature/holds-fines<br/>Member 4: 5 routes"]
     DIS["feature/discovery<br/>Member 1: +5 routes on catalogue"]
-    MAIN["main · v1.0.0 Final<br/>All 45 routes + cross-feature UI glue"]
+    MAIN["main · v1.0.0 Final<br/>All 48 routes + cross-feature UI glue"]
 
     SB --> MC
     SB --> CAT

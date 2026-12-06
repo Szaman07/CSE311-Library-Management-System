@@ -216,6 +216,17 @@ INSERT INTO lib_members.fine (loan_id, amount, paid_at, received_by) VALUES
   (5, 300, CURDATE() - INTERVAL 2 DAY, 1),
   (6, 100, CURDATE() - INTERVAL 8 DAY, 1);
 
+-- Initial student notifications matching the sample loans, renewals, holds and fines above.
+INSERT INTO lib_members.notification (account_id, category, message, is_read, created_at) VALUES
+  (2, 'loan', 'Issued “Nineteen Eighty-Four” (copy C0003). Due in 14 days.', 1, CURDATE() - INTERVAL 7 DAY),
+  (2, 'loan', 'Issued “Harry Potter and the Philosopher''s Stone” (copy C0016). Due in 14 days.', 0, CURDATE() - INTERVAL 4 DAY),
+  (3, 'loan', 'Issued “Life of Pi” (copy C0012). Return on time to avoid late fines.', 1, CURDATE() - INTERVAL 19 DAY),
+  (4, 'hold', 'Hold waiting: you are in the queue for “Harry Potter and the Philosopher''s Stone”. You will be notified when a copy returns.', 0, CURDATE() - INTERVAL 3 DAY),
+  (6, 'fine', 'Returned “Sapiens: A Brief History of Humankind” (copy C0024) and cleared 300 Tk fine.', 0, CURDATE() - INTERVAL 2 DAY),
+  (7, 'fine', 'Returned “The Republic” (copy C0027) and cleared 100 Tk fine.', 1, CURDATE() - INTERVAL 8 DAY),
+  (7, 'hold', 'Hold waiting: you are in the queue for “Harry Potter and the Philosopher''s Stone”. You will be notified when a copy returns.', 0, CURDATE() - INTERVAL 1 DAY),
+  (9, 'loan', 'Renewal approved for “Lalsalu” (copy C0048). Your due date was extended by 14 days.', 0, CURDATE() - INTERVAL 6 DAY);
+
 -- ---------------------------------------------------------------- more books
 
 -- Books 31-370 fill out the catalogue. None of them is on loan, so every copy is on the shelf.
