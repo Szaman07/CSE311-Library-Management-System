@@ -29,6 +29,12 @@ function fineState(fine: Fine) {
   return 'Unpaid'
 }
 
+function payButtonLabel(fine: Fine, busy: number | null) {
+  if (busy === fine.loan_id) return 'Recording…'
+  if (fine.returned_at) return 'Record payment'
+  return 'Return & pay'
+}
+
 export function Fines({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('unpaid')
   const [student, setStudent] = useState('')   // librarians: one student's ID or name
@@ -126,7 +132,7 @@ export function Fines({ librarian }: { librarian: boolean }) {
               {!librarian && !Number(fine.is_paid) && <small>Return the book and pay at the desk</small>}
               {librarian && !Number(fine.is_paid) && <button className="button-link" type="button" disabled={busy !== null}
                 aria-label={`Return and record payment for loan ${fine.loan_id}, ${fine.name}`} onClick={() => pay(fine)}>
-                {busy === fine.loan_id ? 'Recording…' : (fine.returned_at ? 'Record payment' : 'Return & pay')}
+                {payButtonLabel(fine, busy)}
               </button>}
             </div>
           </li>)}

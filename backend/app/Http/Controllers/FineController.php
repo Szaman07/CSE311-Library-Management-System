@@ -47,7 +47,8 @@ class FineController extends Controller
         if ($me->role === 'librarian' && $request->filled('student')) {
             $who = $request->query('student');
             $sql .= " AND (a.student_no LIKE CONCAT(?, '%') OR a.name LIKE CONCAT('%', ?, '%'))";
-            array_push($params, $who, $who);
+            $params[] = $who;
+            $params[] = $who;
         }
         $sql .= " ORDER BY f.days_overdue DESC";
 
