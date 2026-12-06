@@ -9,7 +9,7 @@
 ![Books](https://img.shields.io/badge/Catalogue-370%20Books%20%C2%B7%20573%20Copies-276553?style=flat-square)
 ![Release](https://img.shields.io/badge/Release-v1.0.0%20Final-B98541?style=flat-square)
 
-> **Branch `feature/loans` — Circulation, Loans & Renewals (Munia Islam Srabon · Part 1 of 2 · 5 routes).** Built on `shared-base`; adds `LoanController.php`, `Services/LoanReturns.php`, and `Loans.tsx` (row-locked 6-rule checkout, atomic return-and-pay restocking, and renewal requests/verdicts). Merged into [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) for the final `v1.0.0` release.
+> **Branch `feature/loans` — Circulation, Loans & Renewals (Munia Islam Srabon · Part 1 of 2 · 5 routes).** Built on `shared-base`; adds `LoanController.php`, `Services/LoanReturns.php`, and `Loans.tsx` (row-locked 6-rule checkout, atomic return-and-clear restocking, and renewal requests/verdicts). Merged into [`main`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/main) for the final `v1.0.0` release.
 
 A complete, multi-database University Library Management System built with raw SQL schemas, Laravel 12 REST API (45 routes, Sanctum Bearer auth), React 19 + TypeScript UI, and local AI-assisted Smart Discovery (typo-tolerant trigram search + `bge-m3` semantic vectors on XAMPP MariaDB 10.4).
 
@@ -26,7 +26,7 @@ This repository is organized into **7 clean branches** with zero feature overlap
 | [`feature/members-cards`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/members-cards) | **Feature Module — Members & Cards** | **Ayat Ibne Shakhawot** | All-members directory with status filters, pending registration approval, suspend/reactivate & close accounts (graduated/left), visual NSU library card, replacement requests & direct card reissue (**7 routes**) | `MemberController.php`, `CardRequestController.php`, `Services/LibraryCards.php`, `Members.tsx`, `Cards.tsx`, `PendingRegistrations.tsx` |
 | [`feature/catalogue`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/catalogue) | **Feature Module — Catalogue & Inventory** | **Faiyaz Intesar** | 370-book shelf catalogue, 10 ordered sections vs. 22 subject genres, M:N `book_author` links, Open Library ISBN autofill, physical copy barcodes & JPEG cover uploads (**18 routes**) | `BookController.php`, `CopyController.php`, `AuthorController.php`, `GenreController.php`, `SectionController.php`, `Catalogue.tsx`, `BookDetails.tsx`, `AddBook.tsx`, `Sections.tsx` |
 | [`feature/loans`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/loans) | **Feature Module — Circulation & Renewals** | **Munia Islam Srabon** *(Part 1 of 2)* | Row-locked 6-rule checkout, atomic return-and-pay copy restocking, student renewal requests & librarian approve/decline workflow (**5 routes**) | `LoanController.php`, `Services/LoanReturns.php`, `Loans.tsx` |
-| [`feature/holds-fines`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/holds-fines) | **Feature Module — Holds & Overdue Fines** | **Munia Islam Srabon** *(Part 2 of 2)* | Notification-only online holds, live `ReadyHoldsNotice` banner, `loan_fine_status` SQL view (`100`/`200`/`300 Tk`), one-click **Return & pay** with automatic 31+ day card reissue (**5 routes**) | `HoldController.php`, `FineController.php`, `Services/LoanReturns.php`, `Holds.tsx`, `Fines.tsx` |
+| [`feature/holds-fines`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/holds-fines) | **Feature Module — Holds & Overdue Fines** | **Munia Islam Srabon** *(Part 2 of 2)* | Notification-only online holds, live `ReadyHoldsNotice` banner, `loan_fine_status` SQL view (`100`/`200`/`300 Tk`), one-click **Clear fine & return** with automatic 31+ day card reissue (**5 routes**) | `HoldController.php`, `FineController.php`, `Services/LoanReturns.php`, `Holds.tsx`, `Fines.tsx` |
 | [`feature/discovery`](https://github.com/Szaman07/CSE311-Library-Management-System/tree/feature/discovery) | **Feature Module — Smart Discovery** | **Sadman Zaman** *(Lead)* | Built on top of `feature/catalogue`: hybrid typo/Banglish trigram search + `bge-m3` semantic search (RRF ranking), similar books, personalized recommendations, genre check & automatic `source_hash` indexing (**5 routes**) | `DiscoveryController.php`, `Console/Commands/IndexBooks.php`, `Services/{Ollama,Trigrams,Vectors,SearchIndex}.php`, `Discovery.tsx`, discovery UI in `Catalogue.tsx` & `BookDetails.tsx` |
 
 ### Branch Architecture & Merge Flow
@@ -73,7 +73,7 @@ flowchart LR
     <td><img src="team-docs/screenshots/03-smart-search.png" alt="Typo-Tolerant Smart Discovery Search" width="100%"><br/><sub><b>Smart Discovery</b> — <code>"dostovsky"</code> ranks <i>Crime and Punishment</i> #1</sub></td>
   </tr>
   <tr>
-    <td><img src="team-docs/screenshots/11-fines-reissue.png" alt="Atomic Return and Pay Fines with Card Reissue" width="100%"><br/><sub><b>One-Click Return &amp; Pay</b> — Restocks copy, pays 300 Tk fine &amp; reissues card</sub></td>
+    <td><img src="team-docs/screenshots/11-fines-reissue.png" alt="Atomic Return and Pay Fines with Card Reissue" width="100%"><br/><sub><b>One-Click Clear Fine &amp; Return</b> — Restocks copy, pays 300 Tk fine &amp; reissues card</sub></td>
     <td><img src="team-docs/screenshots/12-members-cards.png" alt="Librarian Members Desk and Card History" width="100%"><br/><sub><b>Members &amp; Cards Desk</b> — All members list, status filter, Close account &amp; card history</sub></td>
   </tr>
 </table>
@@ -114,9 +114,9 @@ Then start Apache & MySQL in XAMPP and open **`http://localhost/library/`**. *(G
 
 | Role | Login Input | What It Demonstrates |
 | --- | --- | --- |
-| **Librarian** | `librarian@northsouth.edu` | Full desk controls: Add book/cover, Arrange sections, Issue/Return & pay, Renewals, Members & Card requests |
+| **Librarian** | `librarian@northsouth.edu` | Full desk controls: Add book/cover, Arrange sections, Issue/Clear fine & return, Renewals, Members & Card requests |
 | **Student (Rahim)** | `2211042` *(or `2211042642`)* | Active loans (`C0016` Harry Potter), eligible renewal, active card `LIB-0002`, personalized recommendations |
-| **Student (Sadia)** | `2211045` | 40-day overdue loan (`C0014`, 300 Tk, borrowing blocked) — test 1-click **Return & pay** + auto card reissue |
+| **Student (Sadia)** | `2211045` | 40-day overdue loan (`C0014`, 300 Tk, borrowing blocked) — test 1-click **Clear fine & return** + auto card reissue |
 | **Student (Imran)** | `2211048` | Pending card replacement request (`damaged`) and pending renewal request |
 
 - **Reset sample data anytime:** Double-click `RESET-LIBRARY-DATA.cmd`, type `RESET`, and reload `http://localhost/library/`.
@@ -134,7 +134,7 @@ Then start Apache & MySQL in XAMPP and open **`http://localhost/library/`**. *(G
 
 **Enforced Library Business Rules:**
 - **Row-locked checkout (`FOR UPDATE`):** Active student account, active library card, max **3** open loans, max **1** copy of a given title per student, no unpaid 31+ day blocking fine, and copy must be `available`.
-- **One-click atomic Return & Pay (`Services/LoanReturns::settle`):** Triggered from either **Circulation** or **Fines** — in one cross-DB InnoDB transaction, stamps `returned_at`, restocks `book_copy.status = 'available'`, promotes waiting holds to `ready`, records the `100` / `200` / `300 Tk` fine from `loan_fine_status`, and reissues the library card when clearing the student's last 31+ day block. Overdue books can never be returned with unpaid fines left behind.
+- **One-click atomic Clear Fine & Return (`Services/LoanReturns::settle`):** Triggered from either **Circulation** or **Fines** — in one cross-DB InnoDB transaction, stamps `returned_at`, restocks `book_copy.status = 'available'`, promotes waiting holds to `ready`, records the `100` / `200` / `300 Tk` fine from `loan_fine_status`, and reissues the library card when clearing the student's last 31+ day block. Overdue books can never be returned with unpaid fines left behind.
 - **Security & XAMPP Stability:** Root `.htaccess` blocks browser access to `backend/.env`, `database/*.sql`, and config files (`HTTP 403`). `Env::disablePutenv()` in `backend/bootstrap/app.php` prevents thread-unsafe `.env` leaks under concurrent Windows Apache requests.
 
 ---
