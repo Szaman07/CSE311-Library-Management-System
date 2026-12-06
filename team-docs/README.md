@@ -4,6 +4,10 @@ CSE311L, Section 6, Group 4: the design and testing documents for the Library Ma
 
 | File | What it is |
 | --- | --- |
+| [Team division, branch workflow & viva guide](Team-Division-Workflow-and-Viva-Guide.md) | 4-person work division mapped to GitHub branches, Git workflow, plain-English file-by-file code explanation for teammates, timed 4-speaker demo script, and project viva Q&A bank. |
+| [Feature walkthrough](viva/Feature-walkthrough.html) · [print edition](viva/Feature-walkthrough.pdf) · [PHP source](viva/PHP-source.zip) | Follow a user action through React, Laravel and MariaDB. Includes diagrams, worked line readings and the entry points for all 45 routes in the viva edition. |
+| [Rebuild from GitHub](viva/Rebuild-from-source.md) | Start in a new folder, install the locked dependencies, build React for XAMPP, then check one borrowed copy in both the student and librarian screens. |
+| [API guide and source browser](viva/API-Guide.html) · [print edition](viva/API-Guide.pdf) | Browse individual source files or download the repository edition’s source ZIP. The guide covers the API contracts, setup steps and Postman exercises. |
 | `LMS-ERD.svg`, `LMS-ERD.pdf`, `LMS-ERD.png` | The ERD in Chen notation: 3 databases, 12 entity sets, 14 relationship sets. The SVG opens in any browser and stays sharp when zoomed; the PDF prints on A4 landscape. |
 | `LMS-ERD-Guide.pdf` | Every box and line of the ERD in plain words, with the column that stores each link. |
 | `LMS-ERD-Viva-Sheet.pdf` | What to point at and what to say about the ERD, part by part, with likely questions. |

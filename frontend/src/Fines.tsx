@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { api, errorMessage, onReturnToPage } from './api'
+import { usePageRefresh } from './usePageRefresh'
+import { api, errorMessage } from './api'
 
 type Fine = {
   loan_id: number
+  book_id: number
   name: string
   title: string
   barcode: string
@@ -28,7 +30,7 @@ function fineState(fine: Fine) {
 export function Fines({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('unpaid')
   const [student, setStudent] = useState('')   // librarians: one student's ID or name
-  const [revision, setRevision] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [rows, setRows] = useState<Fine[] | null>(null)
   const [listError, setListError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -46,17 +48,10 @@ export function Fines({ librarian }: { librarian: boolean }) {
     return () => { current = false }
   }, [filter, student, revision])
 
-  // Load the fines again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRevision(value => value + 1))
-    return stop
-  }, [])
-
   function refresh() {
     setRows(null)
     setListError('')
-    setRevision(value => value + 1)
+    reload()
   }
 
   function changeFilter(value: string) {
@@ -112,7 +107,10 @@ export function Fines({ librarian }: { librarian: boolean }) {
         <p className="result-count" role="status">{rows.length} {rows.length === 1 ? 'fine' : 'fines'}</p>
         <ul className="records">
           {rows.map(fine => <li className="catalogue-row" key={fine.loan_id}>
-            <div className="record-title"><h2>{fine.title}</h2><p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p></div>
+            <div className="record-title">
+              <h2>{fine.title}</h2>
+              <p>{librarian && `${fine.name} · `}Loan #{fine.loan_id} · Copy {fine.barcode}</p>
+            </div>
             <div className="record-meta">Due {fine.due_date} · {fine.days_overdue} days late{fine.returned_at ? '' : ', still out'}</div>
             <div className="availability">
               <span>{fine.fine_amount} Tk · {fineState(fine)}</span>

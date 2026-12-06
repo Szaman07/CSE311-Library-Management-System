@@ -67,9 +67,7 @@ class FineController extends Controller
     public function store(Request $request): JsonResponse
     {
         $me = $request->user();
-        if ($me->role !== 'librarian') {
-            abort(403, 'Only librarians can record payments.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can record payments.');
 
         // Checks the input. If it fails, Laravel answers 422 with the bad fields.
         $data = $request->validate([
@@ -125,22 +123,13 @@ class FineController extends Controller
 
             // Read the fine again: it is now paid.
             $paid = $db->selectOne(
-                'SELECT * FROM lib_catalog.loan_fine_status WHERE loan_id = ?',
+                'SELECT loan_id, account_id, due_date, returned_at, days_overdue, fine_amount,
+                        is_paid, blocks_borrowing FROM lib_catalog.loan_fine_status WHERE loan_id = ?',
                 [$loanId]
             );
-
-            return [
-                'loan_id' => $paid->loan_id,
-                'account_id' => $paid->account_id,
-                'due_date' => $paid->due_date,
-                'returned_at' => $paid->returned_at,
-                'days_overdue' => $paid->days_overdue,
-                'fine_amount' => $paid->fine_amount,
-                'is_paid' => $paid->is_paid,
-                'blocks_borrowing' => $paid->blocks_borrowing,
-                'replaced_card' => $cards['replaced_card'],
-                'new_card' => $cards['new_card'],
-            ];
+            $paid->replaced_card = $cards['replaced_card'];
+            $paid->new_card = $cards['new_card'];
+            return $paid;
         });
 
         return response()->json($answer, 201);
@@ -153,14 +142,8 @@ class FineController extends Controller
     private function reissueCard(Connection $db, int $accountId): array
     {
         // The number of the card being replaced (a student may have none).
-        $oldCardNo = null;
-        $oldCard = $db->selectOne(
-            "SELECT card_no FROM library_card WHERE account_id = ? AND status = 'active'",
-            [$accountId]
-        );
-        if ($oldCard) {
-            $oldCardNo = $oldCard->card_no;
-        }
+        $oldCardNo = $db->table('library_card')->where('account_id', $accountId)
+            ->where('status', 'active')->value('card_no');
 
         // Card numbers look like LIB-0005-2: the member's number, then which card it is.
         $cardsSoFar = $db->selectOne(
