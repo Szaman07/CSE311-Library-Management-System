@@ -365,7 +365,7 @@ th{background:#eef5f1;font-size:12.5px;text-transform:uppercase;letter-spacing:.
       <tr><td><b>Add book &amp; copy</b></td><td><code>lib_catalog.book</code>, <code>book_author</code>, <code>book_copy</code></td><td>Title + M:N author links + barcode appear; <code>lib_discovery.book_index</code> auto-catches up.</td></tr>
       <tr><td><b>Issue / Renew / Return</b></td><td><code>lib_catalog.loan</code> &amp; <code>book_copy</code></td><td><code>due_date</code> / <code>renewal_status</code> / <code>returned_at</code> update; copy flips <code>available</code> ↔ <code>on_loan</code>.</td></tr>
       <tr><td><b>Place / Cancel hold</b></td><td><code>lib_catalog.hold</code></td><td><code>waiting</code> → turns <code>ready</code> on return → <code>fulfilled</code> or <code>cancelled</code>.</td></tr>
-      <tr><td><b>Record 300 Tk fine</b></td><td><code>lib_members.fine</code> + <code>lib_catalog.loan_fine_status</code></td><td>Payment saved; view flips <code>is_paid=1</code>, <code>blocks_borrowing=0</code>; card auto-reissued!</td></tr>
+      <tr><td><b>Return &amp; pay overdue fine</b></td><td><code>lib_catalog.loan</code>, <code>book_copy</code> + <code>lib_members.fine</code>, <code>library_card</code></td><td>One click restocks copy (<code>available</code>), notifies holds, records payment, flips <code>is_paid=1</code>, and reissues card on 31+ day fines!</td></tr>
     </tbody>
   </table>
   <h3>Option B — Auto-Refreshing Live Terminal Watcher (Updates Every 2 Seconds!)</h3>

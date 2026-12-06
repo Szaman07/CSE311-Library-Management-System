@@ -176,7 +176,7 @@ Want to **see MariaDB changing live** while you click buttons in the Library app
 | **Add a book & copy** | `lib_catalog` → `book`, `book_author`, `book_copy` | New title, M:N author links, and barcode row appear; `lib_discovery.book_index` auto-updates on next search. |
 | **Issue / Renew / Return a book** | `lib_catalog` → `loan` & `book_copy` | `loan` inserts or updates `renewal_status` / `due_date` / `returned_at`; `book_copy.status` flips `available` ↔ `on_loan`. |
 | **Place / Cancel a hold** | `lib_catalog` → `hold` | Row inserts as `waiting`, turns `ready` on book return, `fulfilled` on checkout, or `cancelled`. |
-| **Record a fine payment (300 Tk)** | `lib_members` → `fine` & `library_card` + `lib_catalog` → `loan_fine_status` *(view)* | Payment row added to `fine`; view flips `is_paid = 1`, `blocks_borrowing = 0`; 31+ day payment auto-reissues card! |
+| **Return & pay an overdue fine (100/200/300 Tk)** | `lib_catalog` → `loan`, `book_copy`, `hold` + `lib_members` → `fine` & `library_card` | One click restocks copy (`available`), marks holds `ready`, records payment in `fine`, flips `loan_fine_status` (`is_paid = 1`), and auto-reissues card for 31+ day fines! |
 
 ### Option B — Live Auto-Refreshing Terminal Dashboard (Updates Every 2 Seconds!)
 
