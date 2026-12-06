@@ -4,6 +4,7 @@ CSE311L, Section 6, Group 4: the design and testing documents for the Library Ma
 
 | File | What it is |
 | --- | --- |
+| [Project report](report/CSE311L-Project-Report.html) · [printable PDF](report/CSE311L-Project-Report.pdf) | Print-ready CSE311L final project report (21 A4 pages) with cover page, Group 4 member contributions on page 2, objectives, architecture, tools, embedded Chen ERD, live MariaDB SQL outputs, and 13 annotated screenshots. |
 | [Beginner starter guide](Beginner-Starter-Guide.md) · [visual HTML](viva/Beginner-Starter-Guide.html) · [printable PDF](viva/Beginner-Starter-Guide.pdf) | Zero-experience guide to running the fresh release ZIP in XAMPP in under 5 minutes, with diagrams, folder-structure check, 2-minute test tour, and troubleshooting fixes. |
 | [Team division, branch workflow & viva guide](Team-Division-Workflow-and-Viva-Guide.md) | 4-person work division mapped to GitHub branches, Git workflow, plain-English file-by-file code explanation for teammates, timed 4-speaker demo script, and project viva Q&A bank. |
 | [Feature walkthrough](viva/Feature-walkthrough.html) · [print edition](viva/Feature-walkthrough.pdf) · [PHP source](viva/PHP-source.zip) | Follow a user action through React, Laravel and MariaDB. Includes diagrams, worked line readings and the entry points for all 45 routes in the viva edition. |
