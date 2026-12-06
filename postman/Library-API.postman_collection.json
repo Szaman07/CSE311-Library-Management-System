@@ -280,7 +280,43 @@
           }
         },
         {
-          "name": "Report my card lost",
+          "name": "Ask for a new card (student)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/card-requests",
+            "description": "Who may call it: student (log in as a student first). The new-card form; the current card keeps working until a librarian decides.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"lost\",\n  \"details\": \"I lost it on the bus.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Card requests waiting",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/card-requests?status=pending",
+            "description": "Who may call it: both. Librarians see every waiting request; the seed has one from Imran (damaged card)."
+          }
+        },
+        {
+          "name": "Reissue a card for a request",
           "request": {
             "method": "PATCH",
             "header": [
@@ -293,31 +329,12 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/me/card",
-            "description": "Who may call it: student.",
+            "url": "{{baseUrl}}/api/card-requests/1",
+            "description": "Who may call it: librarian. Issues a new card at once; send {\"decision\": \"reject\", \"note\": \"...\"} to turn the request down instead.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"lost\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"decision\": \"reissue\",\n  \"note\": \"Collect it at the desk with your NSU ID.\"\n}"
             }
-          }
-        },
-        {
-          "name": "Lost cards",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/cards?status=lost",
-            "description": "Who may call it: librarian."
           }
         }
       ]
@@ -936,6 +953,35 @@
             ],
             "url": "{{baseUrl}}/api/fines?status=blocking",
             "description": "Who may call it: librarian. Seed: Sadia, loan 4."
+          }
+        },
+        {
+          "name": "Return the book first",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/loans/4/return",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "loans",
+                "4",
+                "return"
+              ]
+            },
+            "description": "A fine is paid after the book is returned: until then it keeps growing and Record a payment answers 409."
           }
         },
         {

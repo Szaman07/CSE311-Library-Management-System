@@ -142,8 +142,9 @@ class DiscoveryController extends Controller
         );
         $borrowedIds = array_column($borrowed, 'book_id');
 
-        // A student with no loans yet gets the most borrowed books on the shelf.
-        if (! $borrowedIds) {
+        $borrowedMeanings = Vectors::ofBooks($borrowedIds);
+        // Without an indexed loan to learn from, suggest popular books the student has not borrowed.
+        if (! $borrowedMeanings) {
             $popular = DB::connection('lib_catalog')->select(
                 "SELECT b.book_id, b.title, COUNT(l.loan_id) AS times_borrowed
                  FROM book AS b
@@ -151,16 +152,20 @@ class DiscoveryController extends Controller
                  LEFT JOIN loan AS l ON l.copy_id = c.copy_id
                  WHERE EXISTS (SELECT 1 FROM book_copy AS s
                                WHERE s.book_id = b.book_id AND s.status = 'available')
+                   AND NOT EXISTS (SELECT 1 FROM loan AS past
+                                   JOIN book_copy AS pc ON pc.copy_id = past.copy_id
+                                   WHERE past.account_id = ? AND pc.book_id = b.book_id)
                  GROUP BY b.book_id, b.title
                  ORDER BY times_borrowed DESC, b.title
-                 LIMIT 10"
+                 LIMIT 10",
+                [$me->account_id]
             );
 
             return response()->json(['based_on' => 'popular', 'results' => $popular]);
         }
 
         // The average meaning of everything the student borrowed.
-        $taste = Vectors::average(Vectors::ofBooks($borrowedIds));
+        $taste = Vectors::average($borrowedMeanings);
 
         // The books to choose from: a copy is on the shelf, and this student never borrowed it.
         $candidates = DB::connection('lib_catalog')->select(
@@ -185,9 +190,7 @@ class DiscoveryController extends Controller
      */
     public function genreSuggestions(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can set genres.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can set genres.');
 
         $book = Vectors::ofBooks([$id]);
         if (! $book) {
@@ -203,11 +206,12 @@ class DiscoveryController extends Controller
                 'SELECT book_id FROM book WHERE genre_id = ? AND book_id <> ?',
                 [$genre->genre_id, $id]
             );
-            if (! $members) {
-                continue;   // a genre with no other books cannot be compared
+            $meanings = Vectors::ofBooks(array_column($members, 'book_id'));
+            if (! $meanings) {
+                continue;   // Comparing a genre needs at least one other indexed book.
             }
 
-            $genreMeaning = Vectors::average(Vectors::ofBooks(array_column($members, 'book_id')));
+            $genreMeaning = Vectors::average($meanings);
             $distance = Vectors::distance($meaning, $genreMeaning);
 
             $suggestions[] = ['genre_id' => $genre->genre_id, 'name' => $genre->name, 'distance' => $distance];
