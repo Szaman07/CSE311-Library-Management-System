@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePageRefresh } from './usePageRefresh'
 import { AuthView, ProfileView } from './AccountViews'
+import { StudentNotifications } from './Notifications'
 import { getProfile, getToken, logOut, SESSION_EXPIRED_EVENT, type Profile } from './api'
 import { MyCard } from './Cards'
 import { Members } from './Members'
@@ -60,7 +61,7 @@ export default function App() {
       .then(data => { if (current) setProfile(data) })
       .catch((cause: Error) => { if (current && getToken() === token) setError(cause.message) })
     return () => { current = false }
-  }, [token, revision])
+  }, [token, page, revision])
 
 
   async function signOut() {
@@ -98,10 +99,14 @@ export default function App() {
       {error ? <button onClick={retryProfile}>Retry loading account</button> : <p>Opening your account…</p>}
     </section>
   } else if (page === 'account') {
-    content = <>
-      <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })} />
-      {!librarian && <MyCard profile={profile} />}
-    </>
+    content = (
+      <ProfileView profile={profile} onUpdated={account => setProfile({ ...profile, ...account })}>
+        {!librarian && <>
+          <StudentNotifications onChanged={reload} />
+          <MyCard profile={profile} />
+        </>}
+      </ProfileView>
+    )
   } else if (page === 'members' && librarian) {
     content = <Members />
   }
@@ -120,7 +125,14 @@ export default function App() {
       {profile && <nav className="navigation" aria-label="Library">
         <div className="wrap nav-inner">
           {librarian && <a href="#members" aria-current={page === 'members' ? 'page' : undefined}>Members</a>}
-          <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>My account</a>
+          <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>
+            My account
+            {!librarian && Number(profile.unread_notifications) > 0 && (
+              <span className="nav-badge" aria-label={`${profile.unread_notifications} unread notifications`}>
+                {profile.unread_notifications}
+              </span>
+            )}
+          </a>
         </div>
       </nav>}
       <main className="wrap main-content">

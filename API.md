@@ -56,8 +56,11 @@ Sign-in uses a **token** (Laravel Sanctum). Login answers a token; every later r
 | `POST /api/auth/register` | anyone | Creates a student account with status `pending` |
 | `POST /api/auth/login` | anyone | Signs in; refused unless the account is `active` |
 | `POST /api/auth/logout` | both | Signs out |
-| `GET /api/me` | both | Own account, active card, and whether borrowing is blocked |
+| `GET /api/me` | both | Own account, active card, unread notification count, and whether borrowing is blocked |
 | `PATCH /api/me` | both | Change phone or password |
+| `GET /api/notifications` | both | Signed-in user's notifications, newest first (`?unread=1` for unread only) |
+| `PATCH /api/notifications/{id}/read` | both | Mark one of your own notifications as read (`404` if not yours) |
+| `PATCH /api/notifications/read-all` | both | Mark all of your unread notifications as read |
 
 `POST /api/auth/register`
 ```json
@@ -76,7 +79,7 @@ Sign-in uses a **token** (Laravel Sanctum). Login answers a token; every later r
 ```json
 { "account_id": 2, "name": "Rahim Ahmed", "role": "student", "status": "active",
   "card": { "card_no": "LIB-0002", "expires_on": "2027-04-11" },
-  "open_loans": 2, "borrowing_blocked": 0 }
+  "open_loans": 2, "unread_notifications": 1, "borrowing_blocked": 0 }
 ```
 
 ## 2. Members and cards

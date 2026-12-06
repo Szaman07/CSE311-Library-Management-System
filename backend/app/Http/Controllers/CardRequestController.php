@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\LibraryCards;
+use App\Services\Notifications;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -120,6 +121,17 @@ class CardRequestController extends Controller
                  WHERE request_id = ?',
                 [$status, $me->account_id, $data['note'] ?? null, $newCardNo, $id]
             );
+
+            $noteText = '';
+            if (! empty($data['note'])) {
+                $noteText = ' Note: '.$data['note'];
+            }
+            if ($status === 'reissued') {
+                $notice = 'Your card request was approved. New card '.$newCardNo.' is ready at the library desk.'.$noteText;
+            } else {
+                $notice = 'Your card request was not approved. Please visit the library desk.'.$noteText;
+            }
+            Notifications::send($db, (int) $cardRequest->account_id, 'card', $notice);
         });
 
         return response()->json($db->selectOne('SELECT * FROM card_request WHERE request_id = ?', [$id]));
