@@ -1,14 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   addAuthor, addBook, errorMessage, getAuthors, getGenres, lookupIsbn, uploadCover,
-  type Author, type Genre, type NewBook, type Section,
+  type Genre, type Section,
 } from './api'
 
 // Librarians: add a book to the catalogue and put it in a section.
 // Its copies are added afterwards, in the book's window.
 export function AddBook({ sections, onAdded, onCancel }: {
   sections: Section[]
-  onAdded: (bookId: number) => void
+  onAdded: (bookId: number, coverError?: string) => void
   onCancel: () => void
 }) {
   const [genres, setGenres] = useState<Genre[]>([])
@@ -52,13 +52,16 @@ export function AddBook({ sections, onAdded, onCancel }: {
 
   // For each author name: the author already in the library, or a new one.
   async function authorIds() {
-    const known: Author[] = await getAuthors()
+    const known = await getAuthors()
     const ids: number[] = []
     for (const part of authors.split(',')) {
       const name = part.trim()
       if (name === '') continue
       let author = known.find(item => item.name.toLowerCase() === name.toLowerCase())
-      if (!author) author = await addAuthor(name)
+      if (!author) {
+        author = await addAuthor(name)
+        known.push(author)
+      }
       if (!ids.includes(author.author_id)) ids.push(author.author_id)
     }
     return ids
@@ -70,22 +73,25 @@ export function AddBook({ sections, onAdded, onCancel }: {
     setError('')
     setMessage('')
     try {
-      const book: NewBook = {
+      const saved = await addBook({
         isbn: isbn.trim(),
         title: title.trim(),
         section_id: Number(sectionId),
-        genre_id: null,
-        published_year: null,
-        publisher: null,
-        description: null,
+        genre_id: genreId ? Number(genreId) : null,
+        published_year: year.trim() ? Number(year) : null,
+        publisher: publisher.trim() || null,
+        description: description.trim() || null,
         author_ids: await authorIds(),
+      })
+      // The book already exists here. If the separate upload fails, retry from its details.
+      if (cover) {
+        try {
+          await uploadCover(saved.book_id, cover)
+        } catch (cause) {
+          onAdded(saved.book_id, `Book saved. Use Change cover to retry. ${errorMessage(cause)}`)
+          return
+        }
       }
-      if (genreId !== '') book.genre_id = Number(genreId)
-      if (year.trim() !== '') book.published_year = Number(year)
-      if (publisher.trim() !== '') book.publisher = publisher.trim()
-      if (description.trim() !== '') book.description = description.trim()
-      const saved = await addBook(book)
-      if (cover) await uploadCover(saved.book_id, cover)
       onAdded(saved.book_id)
     } catch (cause) {
       setError(errorMessage(cause))

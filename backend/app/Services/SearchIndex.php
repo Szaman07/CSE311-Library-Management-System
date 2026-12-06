@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 // Keeps lib_discovery up to date without anyone pressing a button.
 //
 // Every index row remembers source_hash: an md5 of the text its meaning was made from
-// (title, authors, section and description). catchUp() compares that with the books as
+// (title, authors, genre and description). catchUp() compares that with the books as
 // they are now, and indexes again every book that is new, changed, or still waiting for
 // its meaning because Ollama was off. The catalogue calls it through
 // GET /api/discovery/status and GET /api/search, so a book a librarian adds or edits
@@ -18,7 +18,7 @@ class SearchIndex
     const BOOKS_PER_REQUEST = 10;
 
     /**
-     * Every book with its authors and section name as plain text.
+     * Every book with its authors and genre name as plain text.
      */
     public static function books(): array
     {
@@ -85,13 +85,9 @@ class SearchIndex
     public static function catchUp(): int
     {
         // What the index holds now: book_id -> its row.
-        $indexed = [];
-        $rows = DB::connection('lib_discovery')->select(
-            'SELECT book_id, source_hash, meaning IS NOT NULL AS has_meaning FROM book_index'
-        );
-        foreach ($rows as $row) {
-            $indexed[$row->book_id] = $row;
-        }
+        $indexed = DB::connection('lib_discovery')->table('book_index')
+            ->selectRaw('book_id, source_hash, meaning IS NOT NULL AS has_meaning')
+            ->get()->keyBy('book_id');
 
         $done = 0;
         $ollamaAnswers = true;
@@ -101,15 +97,15 @@ class SearchIndex
             }
 
             $row = $indexed[$book->book_id] ?? null;
-            $changed = $row === null || $row->source_hash !== md5(self::textOf($book));
-            $waitingForMeaning = $row !== null && ! $row->has_meaning;
-            if (! $changed && ! $waitingForMeaning) {
+            $text = self::textOf($book);
+            $changed = $row === null || $row->source_hash !== md5($text);
+            if (! $changed && $row->has_meaning) {
                 continue;   // up to date
             }
 
             $meaning = null;
             if ($ollamaAnswers) {
-                $meaning = Ollama::meaningOf(self::textOf($book));
+                $meaning = Ollama::meaningOf($text);
                 if ($meaning === null) {
                     $ollamaAnswers = false;   // Ollama is off: do not wait for it again in this request
                 }

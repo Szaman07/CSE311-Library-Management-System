@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
+    // The list and the update use the same MariaDB date and the same four rules.
+    private const CAN_REQUEST_RENEWAL = "l.returned_at IS NULL AND l.due_date >= CURDATE()
+                                         AND l.renewal_count = 0 AND l.renewal_status = 'none'";
+
     /**
      * GET /api/loans: students see their own loans; librarians see everyone's, or one
      * student's with ?account_id=5. Filters: ?status=open|overdue|returned|due_soon, ?renewal=requested
@@ -21,8 +25,10 @@ class LoanController extends Controller
             'renewal' => ['sometimes', 'string', 'in:requested'],
             'account_id' => ['sometimes', 'integer', 'min:1'],
         ]);
+        $renewable = self::CAN_REQUEST_RENEWAL;
         $sql = "SELECT l.loan_id, l.account_id, a.name, b.book_id, b.title, c.barcode,
                        l.issued_at, l.due_date, l.returned_at, l.renewal_status, l.renewal_count,
+                       ($renewable) AS can_request_renewal,
                        (SELECT COUNT(*) FROM hold AS h WHERE h.book_id = b.book_id
                          AND h.status IN ('waiting', 'ready')) AS waiting
                 FROM loan AS l
@@ -67,9 +73,7 @@ class LoanController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can issue books.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can issue books.');
         $data = $request->validate([
             'copy_barcode' => ['required', 'string', 'max:30'],
             'student_no' => ['required', 'string', 'max:20'],
@@ -173,9 +177,7 @@ class LoanController extends Controller
      */
     public function markReturned(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can return books.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can return books.');
 
         $db = DB::connection('lib_catalog');
         $loan = $db->transaction(function () use ($db, $id) {
@@ -220,11 +222,10 @@ class LoanController extends Controller
         }
 
         // One UPDATE checks every rule: still out, not overdue, never renewed, not asked yet.
+        $renewable = self::CAN_REQUEST_RENEWAL;
         $changed = $db->update(
-            "UPDATE loan SET renewal_status = 'requested'
-             WHERE loan_id = ?
-               AND returned_at IS NULL AND due_date >= CURDATE()
-               AND renewal_count = 0 AND renewal_status = 'none'",
+            "UPDATE loan AS l SET renewal_status = 'requested'
+             WHERE l.loan_id = ? AND $renewable",
             [$id]
         );
         if ($changed === 0) {
@@ -240,9 +241,7 @@ class LoanController extends Controller
      */
     public function renewalVerdict(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can answer renewal requests.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can answer renewal requests.');
 
         $data = $request->validate([
             'decision' => ['required', 'in:approved,declined'],

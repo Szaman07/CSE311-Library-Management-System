@@ -23,9 +23,7 @@ class AuthorController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can add authors.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can add authors.');
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -41,9 +39,7 @@ class AuthorController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can rename authors.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can rename authors.');
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],

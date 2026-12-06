@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { usePageRefresh } from './usePageRefresh'
 import {
-  decideCardRequest, errorMessage, findMembers, getCardRequests, getMember, issueCard, onReturnToPage, setMemberStatus,
+  decideCardRequest, errorMessage, findMembers, getCardRequests, getMember, issueCard, setMemberStatus,
   type Account, type CardRequest, type MemberDetails,
 } from './api'
 import { CARD_REASONS, LibraryCard } from './Cards'
@@ -163,7 +164,7 @@ function CardRequests({ revision, onDecided, onOpen }: {
   onOpen: (accountId: number) => void
 }) {
   const [requests, setRequests] = useState<CardRequest[]>([])
-  const [reload, setReload] = useState(0)
+  const { revision: pageRevision } = usePageRefresh()
 
   useEffect(() => {
     let current = true
@@ -171,13 +172,7 @@ function CardRequests({ revision, onDecided, onOpen }: {
       .then(rows => { if (current) setRequests(rows) })
       .catch(() => { if (current) setRequests([]) })
     return () => { current = false }
-  }, [revision, reload])
-
-  // Load again when you come back to this page (a student may have just sent a request).
-  useEffect(() => {
-    const stop = onReturnToPage(() => setReload(value => value + 1))
-    return stop
-  }, [])
+  }, [revision, pageRevision])
 
   if (requests.length === 0) return null
   return <section className="request-panel" aria-labelledby="requests-title">

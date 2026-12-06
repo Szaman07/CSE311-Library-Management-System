@@ -26,9 +26,7 @@ class SectionController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can add sections.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can add sections.');
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', 'unique:lib_catalog.section,name'],
@@ -47,9 +45,7 @@ class SectionController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can change sections.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can change sections.');
 
         $data = $request->validate([
             'name' => [

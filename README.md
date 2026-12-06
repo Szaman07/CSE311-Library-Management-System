@@ -23,9 +23,11 @@ The browser can only reach `backend/public`; the `.htaccess` file in this folder
 
 ## Guide
 
+For the current code, open [Follow a feature through the code](team-docs/viva/Feature-walkthrough.html). It traces each screen to its Laravel route, PHP method and database tables. The [print edition](team-docs/viva/Feature-walkthrough.pdf) and [PHP source pack](team-docs/viva/PHP-source.zip) use the same line numbers. On My loans a student can request a renewal. On Circulation a librarian can filter renewal requests, see active holds and approve or decline a request.
+
 **Design and testing documents** are in `team-docs/`: the ERD in Chen notation (12 entity sets, 14 relationship sets), its plain-words guide, the viva sheet and the testing guide.
 
-Open `API-Guide.html`. It explains every feature and prints every file we wrote in full, with a **Copy entire file** button: paste each one into the same path of a copy of this folder and the project is reassembled. The ZIP supplies the rest (Laravel's own files, `backend/vendor` and the built pages).
+The earlier API implementation guide is preserved in this source checkout. The viva release includes a refreshed `API-Guide.html` with copyable listings that match its code. The release also supplies Laravel's installed dependencies and the built React pages.
 
 ## Change the pages
 

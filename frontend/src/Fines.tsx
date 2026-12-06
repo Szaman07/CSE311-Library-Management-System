@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, errorMessage, onReturnToPage } from './api'
+import { usePageRefresh } from './usePageRefresh'
+import { api, errorMessage } from './api'
 import { BookDetails } from './BookDetails'
 
 type Fine = {
@@ -30,7 +31,7 @@ function fineState(fine: Fine) {
 export function Fines({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('unpaid')
   const [student, setStudent] = useState('')   // librarians: one student's ID or name
-  const [revision, setRevision] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [rows, setRows] = useState<Fine[] | null>(null)
   const [listError, setListError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -49,17 +50,10 @@ export function Fines({ librarian }: { librarian: boolean }) {
     return () => { current = false }
   }, [filter, student, revision])
 
-  // Load the fines again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRevision(value => value + 1))
-    return stop
-  }, [])
-
   function refresh() {
     setRows(null)
     setListError('')
-    setRevision(value => value + 1)
+    reload()
   }
 
   function changeFilter(value: string) {

@@ -15,21 +15,13 @@ class Vectors
      */
     public static function ofBooks(?array $bookIds = null): array
     {
-        if ($bookIds === null) {
-            $rows = DB::connection('lib_discovery')->select('SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL');
-        } elseif (count($bookIds) === 0) {
-            return [];
-        } else {
-            // One ? per book id: "?, ?, ?".
-            $marks = implode(', ', array_fill(0, count($bookIds), '?'));
-            $rows = DB::connection('lib_discovery')->select(
-                "SELECT book_id, meaning FROM book_index WHERE meaning IS NOT NULL AND book_id IN ($marks)",
-                $bookIds
-            );
+        $query = DB::connection('lib_discovery')->table('book_index')->whereNotNull('meaning');
+        if ($bookIds !== null) {
+            $query->whereIn('book_id', $bookIds);
         }
 
         $meanings = [];
-        foreach ($rows as $row) {
+        foreach ($query->get(['book_id', 'meaning']) as $row) {
             $meanings[$row->book_id] = json_decode($row->meaning);
         }
 
@@ -52,6 +44,10 @@ class Vectors
             $lengthB += $b[$i] * $b[$i];
         }
 
+        // A zero vector has no direction. Give it the neutral score instead of dividing by zero.
+        if ($lengthA == 0 || $lengthB == 0) {
+            return 1.0;
+        }
         return 1 - $dot / (sqrt($lengthA) * sqrt($lengthB));
     }
 
@@ -67,10 +63,7 @@ class Vectors
         }
         asort($distances);   // smallest distance first, keeping the book ids
 
-        $titles = [];
-        foreach (DB::connection('lib_catalog')->select('SELECT book_id, title FROM book') as $book) {
-            $titles[$book->book_id] = $book->title;
-        }
+        $titles = DB::connection('lib_catalog')->table('book')->pluck('title', 'book_id');
 
         $nearest = [];
         foreach ($distances as $bookId => $distance) {

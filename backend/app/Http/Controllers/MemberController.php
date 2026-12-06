@@ -17,9 +17,7 @@ class MemberController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can see members.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can see members.');
         $filters = $request->validate([
             'status' => ['sometimes', 'string', 'in:pending,active,suspended,deactivated'],
             'role' => ['sometimes', 'string', 'in:student,librarian'],
@@ -47,9 +45,7 @@ class MemberController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can change members.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can change members.');
         $data = $request->validate([
             'status' => ['required', 'string', 'in:active,suspended,deactivated'],
         ]);
@@ -98,9 +94,7 @@ class MemberController extends Controller
      */
     public function show(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can see members.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can see members.');
 
         $members = DB::connection('lib_members');
         $account = $members->selectOne(
@@ -144,9 +138,7 @@ class MemberController extends Controller
      */
     public function issueCard(Request $request, int $id): JsonResponse
     {
-        if ($request->user()->role !== 'librarian') {
-            abort(403, 'Only librarians can issue cards.');
-        }
+        $this->requireLibrarian($request, 'Only librarians can issue cards.');
 
         return response()->json(LibraryCards::issue($id), 201);
     }

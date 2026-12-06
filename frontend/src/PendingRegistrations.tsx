@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { api, errorMessage, onReturnToPage, type Account } from './api'
+import { usePageRefresh } from './usePageRefresh'
+import { api, errorMessage, type Account } from './api'
 
 export function PendingRegistrations() {
   const [accounts, setAccounts] = useState<Account[] | null>(null)
-  const [revision, setRevision] = useState(0)
+  const { revision, reload } = usePageRefresh()
   const [busy, setBusy] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -16,17 +17,10 @@ export function PendingRegistrations() {
     return () => { current = false }
   }, [revision])
 
-  // Load the waiting students again when you come back to this page, so changes made in the other
-  // window show without pressing F5. React calls stop() when the page closes.
-  useEffect(() => {
-    const stop = onReturnToPage(() => setRevision(value => value + 1))
-    return stop
-  }, [])
-
   function refresh() {
     setAccounts(null)
     setError('')
-    setRevision(value => value + 1)
+    reload()
   }
 
   async function approve(account: Account) {

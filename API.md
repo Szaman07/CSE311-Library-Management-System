@@ -153,7 +153,7 @@ Runs as **one transaction**: locks the student's account row, then checks that t
 
 `PATCH /api/loans/12/return`: sets `returned_at` and puts the copy back on the shelf (`available`). Every `waiting` hold on that book becomes `ready`, which notifies those students. The copy is **not** kept for them: whoever comes to the desk first borrows it. Returns the loan.
 
-`PATCH /api/loans/12/renewal`: allowed once, while the loan is open and not overdue; sets `renewal_status` to `requested`.
+`PATCH /api/loans/12/renewal` sets `renewal_status` to `requested`. The loan must belong to the caller, be open, be due today or later, have zero renewals and have status `none`. The list returns `can_request_renewal` (0 or 1) from the same SQL conditions. Students use **Request renewal** in My loans. Librarians use the **Renewal requests** filter in Circulation to review active holds and select **Approve renewal** or **Decline renewal**.
 
 `PATCH /api/loans/12/renewal/verdict`: `approved` adds 14 days to `due_date` and sets `renewal_count` to 1. Returns the loan, or `409` if no request is waiting.
 
