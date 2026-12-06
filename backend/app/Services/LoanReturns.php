@@ -37,7 +37,10 @@ class LoanReturns
                 [$loanId]
             );
             if (! $owner) {
-                abort(404, $requireFine ? 'This loan has no fine.' : 'Loan not found.');
+                if ($requireFine) {
+                    abort(404, 'This loan has no fine.');
+                }
+                abort(404, 'Loan not found.');
             }
             $db->selectOne(
                 'SELECT account_id FROM lib_members.account WHERE account_id = ? FOR UPDATE',
@@ -53,7 +56,10 @@ class LoanReturns
                 [$loanId]
             );
             if (! $current) {
-                abort(404, $requireFine ? 'This loan has no fine.' : 'Loan not found.');
+                if ($requireFine) {
+                    abort(404, 'This loan has no fine.');
+                }
+                abort(404, 'Loan not found.');
             }
 
             $fine = $db->selectOne(
@@ -132,18 +138,23 @@ class LoanReturns
      */
     private static function reissueCard(Connection $db, int $accountId): array
     {
-        $oldCardNo = $db->selectOne(
+        $oldCard = $db->selectOne(
             "SELECT card_no FROM lib_members.library_card
              WHERE account_id = ? AND status = 'active'",
             [$accountId]
-        )?->card_no;
+        );
+        $oldCardNo = null;
+        if ($oldCard) {
+            $oldCardNo = $oldCard->card_no;
+        }
 
-        // Card numbers look like LIB-0005-2: the member's number, then which card it is.
+        // Card numbers look like LIB-0005-2: 4-digit member ID, then how many cards they have had.
         $cardsSoFar = $db->selectOne(
             'SELECT COUNT(*) AS n FROM lib_members.library_card WHERE account_id = ?',
             [$accountId]
         )->n;
-        $newCardNo = 'LIB-'.str_pad((string) $accountId, 4, '0', STR_PAD_LEFT).'-'.($cardsSoFar + 1);
+        $paddedId = str_pad((string) $accountId, 4, '0', STR_PAD_LEFT);
+        $newCardNo = 'LIB-'.$paddedId.'-'.($cardsSoFar + 1);
 
         // The old card must stop being active first: only one active card is allowed.
         $db->update(
