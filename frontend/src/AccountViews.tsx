@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { errorMessage, logIn, registerStudent, updateProfile, type Account, type Profile, type ProfileChanges } from './api'
 
 export function AuthView({ onSignedIn }: { onSignedIn: () => void }) {
@@ -96,9 +96,10 @@ export function AuthView({ onSignedIn }: { onSignedIn: () => void }) {
   )
 }
 
-export function ProfileView({ profile, onUpdated }: {
+export function ProfileView({ profile, onUpdated, children }: {
   profile: Profile
   onUpdated: (account: Account) => void
+  children?: ReactNode
 }) {
   const [phone, setPhone] = useState(profile.phone ?? '')
   const [password, setPassword] = useState('')
@@ -144,6 +145,7 @@ export function ProfileView({ profile, onUpdated }: {
         <div><dt>Open loans</dt><dd>{profile.open_loans}</dd></div>
         <div><dt>Borrowing block</dt><dd>{Number(profile.borrowing_blocked) ? 'Blocked by unpaid fines' : 'None'}</dd></div>
       </dl>
+      {children}
       <h2>Account settings</h2>
       <form className="account-form" onSubmit={save}>
         <label className="form-field">Phone
