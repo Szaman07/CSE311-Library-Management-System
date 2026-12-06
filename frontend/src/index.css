@@ -28,9 +28,10 @@ button:disabled { opacity: .62; cursor: default; }
 .signout { border: 1px solid #789487; color: inherit; padding: 6px 14px; border-radius: 4px; }
 .signout:hover { background: #284f43; }
 .navigation { border-bottom: 1px solid var(--line); }
-.nav-inner { display: flex; gap: 32px; }
+.nav-inner { display: flex; gap: 32px; overflow-x: auto; white-space: nowrap; }
 .nav-inner a { color: var(--muted); padding: 14px 0 11px; border-bottom: 3px solid transparent; text-decoration: none; }
 .nav-inner a[aria-current] { color: var(--ink); border-color: var(--ink); font-weight: 600; }
+.nav-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 7px; border-radius: 999px; background: var(--ink); color: #f8f5e9; font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .main-content { padding-block: clamp(32px, 5vw, 68px) 64px; }
 h1, h2 { font-family: var(--serif); color: var(--ink); font-weight: 400; }
 h1 { font-size: clamp(38px, 5vw, 62px); line-height: 1.08; letter-spacing: -.04em; }
@@ -71,6 +72,9 @@ input::placeholder { color: #637068; }
 .records { list-style: none; padding: 0; margin: 0; }
 .catalogue-row { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr) 140px; gap: 20px; align-items: center; border-bottom: 1px solid var(--line); padding: 16px 0; }
 .record-title h2 { font-size: 22px; }
+/* A book title that opens the book's window (loans, holds, fines) */
+.title-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; }
+.title-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 .record-title p, .availability small { color: var(--muted); font-size: 14px; margin-top: 4px; }
 .availability { text-align: right; font-variant-numeric: tabular-nums; }
 .availability > span, .availability small { display: block; }
@@ -84,8 +88,92 @@ input::placeholder { color: #637068; }
 .profile-details dt { color: var(--muted); }
 .profile-details dd, .record-title { overflow-wrap: anywhere; }
 .issue-panel { background: #eeefe7; border: 1px solid var(--line); padding: clamp(16px, 3vw, 28px); }
-.issue-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 16px; margin-top: 16px; }
-.loan-filters { margin-top: 24px; max-width: 260px; }
+.issue-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: start; gap: 16px; margin-top: 16px; }
+.issue-form > button { margin-top: 26px; min-height: 44px; }
+.suggest-field { position: relative; min-width: 0; }
+.picked-hint { display: block; margin-top: 6px; font-size: 13px; color: #225036; }
+.suggest-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 8; list-style: none; margin: 0; padding: 4px 0; background: #fff; border: 1px solid #a4b1a7; border-radius: 4px; box-shadow: 0 8px 22px rgb(20 60 50 / .14); max-height: 300px; overflow-y: auto; }
+.suggest-option { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; text-align: left; background: none; border: 0; border-bottom: 1px solid #eceee7; padding: 10px 12px; color: inherit; }
+.suggest-menu li:last-child .suggest-option { border-bottom: 0; }
+.suggest-option:hover:enabled { background: #f2f5ef; }
+.suggest-main { min-width: 0; display: grid; gap: 2px; }
+.suggest-main strong { font-size: 14px; color: var(--ink); }
+.suggest-main small { font-size: 12.5px; color: var(--muted); }
+.suggest-stock, .suggest-id { font-size: 12.5px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.suggest-stock.in-stock { color: #276243; font-weight: 600; }
+.copy-picker { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.copy-picker-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 15px; color: var(--ink); }
+.copy-picker-header span { color: var(--muted); font-size: 14px; }
+.copy-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.copy-chip { display: grid; gap: 2px; text-align: left; padding: 9px 14px; border: 1px solid #8ea397; border-radius: 4px; background: #fff; color: #222b27; min-width: 124px; }
+.copy-chip:hover:enabled { border-color: var(--ink); background: #f2f5ef; }
+.copy-chip strong { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.copy-chip span { font-size: 12.5px; color: var(--muted); }
+.copy-chip small { font-size: 12px; color: #276243; font-weight: 600; }
+.copy-chip-selected { background: var(--ink); border-color: var(--ink); color: #f8f5e9; }
+.copy-chip-selected:hover:enabled { background: #1e5144; }
+.copy-chip-selected strong, .copy-chip-selected span, .copy-chip-selected small { color: #f8f5e9; }
+.copy-chip-unavailable { background: #e8e9e1; border-color: var(--line); color: var(--muted); }
+.copy-chip-unavailable strong, .copy-chip-unavailable small { color: var(--muted); font-weight: 400; }
+.copy-picker-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+/* Student profile notifications */
+.account-section { margin-top: 28px; }
+.notifications-section { margin-top: 28px; }
+.notifications-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.notifications-header h2 { margin: 0; }
+.notif-unread-count { font: 600 13px "Segoe UI", system-ui, sans-serif; color: #225036; background: #e7eee6; padding: 3px 9px; border-radius: 999px; margin-left: 10px; vertical-align: middle; }
+.notifications-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip-button { padding: 5px 12px; border-radius: 999px; border: 1px solid #a4b1a7; background: #fff; color: var(--muted); font-size: 13px; font-weight: 600; }
+.chip-button.chip-active { background: var(--ink); border-color: var(--ink); color: #f8f5e9; }
+.notification-list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.notification-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 13px 14px; border-bottom: 1px solid var(--line); }
+.notification-unread { background: #f2f5ef; border-left: 3px solid var(--ink); }
+.notification-body { min-width: 0; }
+.notification-body p { margin: 6px 0 0; font-size: 14.5px; line-height: 1.45; }
+.notification-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.notif-tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.notif-tag-loan { background: #e4eee7; color: #1b4d37; }
+.notif-tag-hold { background: #f5ebd4; color: #7b4e18; }
+.notif-tag-fine { background: #f6e4de; color: #7a2d21; }
+.notif-tag-card { background: #e2ecef; color: #1d4b57; }
+.notif-tag-account { background: #eceae2; color: #494e45; }
+.notif-new-label { font-size: 11.5px; font-weight: 700; color: var(--ink); }
+.notification-mark { white-space: nowrap; font-size: 13.5px; }
+.loan-filters { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fill, 260px); gap: 16px; }
+/* Members and cards */
+.library-card { width: min(380px, 100%); aspect-ratio: 85.6 / 54; background: linear-gradient(135deg, #143c32, #2c6352); color: #f8f5e9; border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 6px 18px rgb(20 60 50 / .25); }
+.library-card-top { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #dabc8e; }
+.library-card-name { font: 24px/1.1 var(--serif); font-weight: 400; }
+.library-card dl { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 11px; }
+.library-card dt { color: #cbd8d0; }
+.library-card dd { font-size: 15px; font-variant-numeric: tabular-nums; }
+.library-card-code { height: 26px; background: repeating-linear-gradient(90deg, #f8f5e9 0 2px, transparent 2px 4px, #f8f5e9 4px 5px, transparent 5px 9px); opacity: .85; }
+.library-card-none { background: #eeefe7; color: var(--muted); border: 1px dashed #a4b1a7; box-shadow: none; justify-content: center; align-items: center; }
+.member-search { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; }
+.member-search .form-field { min-width: 220px; flex: 0 1 280px; }
+.member-panel { margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 32px; align-items: start; }
+.member-panel h2 { margin: 12px 0; }
+.member-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
+.button-secondary { background: #fff; color: var(--ink); border: 1px solid var(--ink); padding: 10px 18px; border-radius: 4px; font-weight: 600; }
+.plain-table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+.plain-table caption { text-align: left; font: 20px var(--serif); color: var(--ink); margin-bottom: 6px; }
+.plain-table th, .plain-table td { text-align: left; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.plain-table th { color: var(--muted); font-weight: 600; }
+/* Card requests: the student's form and the librarians' list */
+textarea { width: 100%; color: #242f28; background: #fff; border: 1px solid #a4b1a7; border-radius: 4px; padding: 10px 12px; font: inherit; font-weight: 400; }
+.card-request-form { display: grid; gap: 14px; max-width: 520px; margin-top: 18px; padding: 18px 20px; background: #eeefe7; border: 1px solid var(--line); }
+.card-request-form h3 { font: 20px var(--serif); color: var(--ink); margin: 0; }
+.card-request-form .member-actions { margin: 0; align-items: center; }
+.request-panel { background: #f6eedf; border: 1px solid #e2cfa9; border-left: 4px solid #b68950; padding: clamp(16px, 3vw, 24px); margin-bottom: 28px; }
+.request-panel h2 { margin: 0; }
+.request-panel h2 small { font: 600 14px "Segoe UI", system-ui, sans-serif; color: #8a5a2b; margin-left: 8px; }
+.request-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.request-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; padding: 14px 0; border-top: 1px solid #e2cfa9; }
+.request-row small { color: var(--muted); }
+.request-row .result-count { margin: 4px 0; }
+.request-details { font-style: italic; margin: 6px 0; }
+.request-decide { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: start; }
+.request-decide .form-error { grid-column: 1 / -1; margin: 0; }
 /* Catalogue: sections shown as shelves, book covers, the book window, arranging sections */
 .page-heading .button-link { font-size: 15px; }
 .shelf { margin-top: 36px; }
@@ -145,6 +233,18 @@ input::placeholder { color: #637068; }
 .change-cover { display: grid; gap: 4px; margin-top: 10px; cursor: pointer; font-size: 14px; }
 .change-cover input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .change-cover small { color: var(--muted); }
+/* Holds */
+.place-hold { margin: 16px 0; }
+.place-hold .result-count { margin: 0 0 10px; }
+/* Smart Discovery */
+.catalogue-controls.with-discovery { grid-template-columns: minmax(180px, 1.6fr) minmax(120px, .8fr) minmax(140px, 1fr) minmax(140px, 1fr) auto; }
+.discovery-panel { background: #eeefe7; border: 1px solid var(--line); padding: 16px 20px; margin-bottom: 20px; }
+.discovery-panel h2, .similar-panel h3 { font: 20px/1.2 var(--serif); color: var(--ink); margin: 0; }
+.discovery-panel .result-count { margin: 4px 0 0; }
+.similar-panel .result-count { margin: 10px 0 0; }
+.discovery-panel .shelf-row { grid-auto-columns: 110px; }
+.similar-panel { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 14px; }
+.similar-panel .shelf-row { grid-auto-columns: 96px; gap: 14px; }
 @media (max-width: 680px) {
   .wrap { width: calc(100% - 32px); }
   .masthead-inner { min-height: 72px; }
@@ -152,12 +252,16 @@ input::placeholder { color: #637068; }
   .nav-inner { gap: 18px; font-size: 14px; }
   .welcome { grid-template-columns: 1fr; margin: 0; }
   .reading-slip { max-width: 440px; }
-  .catalogue-controls { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .catalogue-controls, .catalogue-controls.with-discovery { grid-template-columns: 1fr 1fr; gap: 12px; }
   .catalogue-controls > :first-child { grid-column: 1 / -1; }
   .catalogue-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   .record-meta { grid-row: 2; }
   .availability { grid-column: 2; grid-row: 1 / span 2; }
   .issue-form { grid-template-columns: 1fr; }
+  .issue-form > button { margin-top: 0; }
+  .notification-item { flex-direction: column; gap: 8px; }
+  .member-panel, .member-search { grid-template-columns: 1fr; }
+  .request-row, .request-decide { grid-template-columns: 1fr; }
   .book-page { grid-template-columns: 1fr; }
   .cover-large { width: 160px; }
   .section-add, .move-book, .add-book, .add-book-isbn, .add-copy { grid-template-columns: 1fr; }

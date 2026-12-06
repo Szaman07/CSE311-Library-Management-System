@@ -44,6 +44,7 @@ if (! $mysql) {
 // Ready = the newest tables of all three databases exist.
 $ready = mysqli_query($mysql, 'SELECT 1 FROM lib_members.personal_access_tokens LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_members.card_request LIMIT 0')
+    && mysqli_query($mysql, 'SELECT 1 FROM lib_members.notification LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_members.fine LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_catalog.loan_fine_status LIMIT 0')
     && mysqli_query($mysql, 'SELECT 1 FROM lib_discovery.book_index_trigram LIMIT 0')
