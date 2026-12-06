@@ -230,7 +230,7 @@ Each area is separated onto its own GitHub branch on top of `shared-base` and me
 | `feature/members-cards` | Ayat Ibne Shakhawot | 2 (Members, library cards & card requests) |
 | `feature/catalogue` | Faiyaz Intesar | 3 (Catalogue, sections, books, copies & covers) |
 | `feature/loans` | Munia Islam Srabon | 4 (Loans, circulation, atomic return & renewals) |
-| `feature/holds-fines` | Munia Islam Srabon | 5, 6 (Online holds, overdue fines & 1-click Return & pay) |
+| `feature/holds-fines` | Munia Islam Srabon | 5, 6 (Online holds, overdue fines & 1-click Clear fine & return) |
 | `feature/discovery` | Sadman Zaman *(Lead)* | 7 (Smart Discovery — built on top of `feature/catalogue`) |
 | `main` | All 4 Members | Final integrated release (`v1.0.0`) merging all 5 feature branches |
 
