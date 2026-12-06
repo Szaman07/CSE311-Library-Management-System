@@ -20,13 +20,15 @@ class Trigrams
         // same letter, so "të_" and "te_" would otherwise count as one piece listed twice.
         $text = Str::ascii($text);
 
-        // Lower case, then cut the text into words of letters and digits.
-        $words = preg_split('/[^\p{L}\p{M}\p{N}]+/u', mb_strtolower($text), -1, PREG_SPLIT_NO_EMPTY);
+        // Lowercase, then split wherever a character is NOT a plain letter (a-z) or digit (0-9).
+        $lower = strtolower($text);
+        $words = preg_split('/[^a-z0-9]+/', $lower, -1, PREG_SPLIT_NO_EMPTY);
 
         foreach ($words as $word) {
             $padded = '__'.$word.'_';
-            for ($start = 0; $start + 3 <= mb_strlen($padded); $start++) {
-                $pieces[] = mb_substr($padded, $start, 3);
+            $length = strlen($padded);
+            for ($start = 0; $start + 3 <= $length; $start++) {
+                $pieces[] = substr($padded, $start, 3);
             }
         }
 

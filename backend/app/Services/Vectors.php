@@ -63,7 +63,11 @@ class Vectors
         }
         asort($distances);   // smallest distance first, keeping the book ids
 
-        $titles = DB::connection('lib_catalog')->table('book')->pluck('title', 'book_id');
+        $titleRows = DB::connection('lib_catalog')->select('SELECT book_id, title FROM book');
+        $titles = [];
+        foreach ($titleRows as $row) {
+            $titles[$row->book_id] = $row->title;
+        }
 
         $nearest = [];
         foreach ($distances as $bookId => $distance) {
