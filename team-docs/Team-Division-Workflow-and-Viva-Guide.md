@@ -5,6 +5,11 @@
 **Repository:** https://github.com/Szaman07/CSE311-Library-Management-System  
 **Audience:** 4-person team (Team Lead + 3 teammates) preparing for GitHub submission, live group demo, and project viva.
 
+> **Quick links to companion handbooks:**  
+> - **Brand new to running the ZIP in XAMPP?** Start with [`Beginner-Starter-Guide.md`](Beginner-Starter-Guide.md) · [Interactive HTML](viva/Beginner-Starter-Guide.html) · [Printable PDF](viva/Beginner-Starter-Guide.pdf)  
+> - **Code trace & viva diagrams:** [`viva/Feature-walkthrough.html`](viva/Feature-walkthrough.html) · [Printable PDF](viva/Feature-walkthrough.pdf)  
+> - **Full API & source browser:** [`viva/API-Guide.html`](viva/API-Guide.html) · [Printable PDF](viva/API-Guide.pdf)
+
 ---
 
 ## 1. System Snapshot & Fresh-ZIP Verification Results
@@ -358,3 +363,18 @@ SELECT
 2. **Minutes 5–15 (Individual ownership):** Open GitHub and show each teammate their own branch (`feature/members-cards`, `feature/catalogue`, `feature/loans` + `feature/holds-fines`) and walk through ONLY the 2–4 files in their row of Section 2.
 3. **Minutes 15–25 (Live dry run):** Reset data with `RESET-LIBRARY-DATA.cmd` and run the 10-minute demo script (Section 5.2) once from start to finish with each person actually typing their own inputs.
 4. **Minutes 25–30 (Lightning viva drill):** Ask each teammate 3 questions from their Section 6 Part B list until they can answer each in 2 plain sentences without reading notes.
+
+---
+
+## 7. One-Page Viva Cheat Card (Keep Open During Q&A)
+
+| Quick Fact | Exact Value |
+| --- | --- |
+| **Stack** | XAMPP Apache + Laravel 12 API + React 19 / TypeScript + MariaDB 10.4 + Optional Ollama (`bge-m3`) |
+| **Scale** | **3** databases · **15** base tables + **1** SQL view (`loan_fine_status`) · **45** API routes · **370** books & covers · **573** copies · **10** sections · **22** genres |
+| **Demo Accounts** *(all password = `password`)* | Librarian: `librarian@northsouth.edu` · Rahim: `2211042` (`C0016` open) · Sadia: `2211045` (`300 Tk` blocking fine, `C0014`) · Imran: `2211048` (pending card + renewal request) |
+| **Borrowing Rules** | 14-day loan · Max **3** open loans · **1** renewal (+14 days, librarian approves) · **1** copy per title per student · Active card required · Unpaid 31+ day fine blocks borrowing |
+| **Fine Tiers (`loan_fine_status`)** | `1–10` days = **100 Tk** · `11–30` days = **200 Tk** · `31+` days = **300 Tk** (blocks borrowing; must return book first; paying last blocking fine auto-reissues card) |
+| **HTTP Status Codes** | `200`/`201` OK/Created · `204` Deleted/Logged out · `401` Missing/invalid token · `403` Wrong role (`requireLibrarian`) · `404` Missing or not owner · `409` Business rule conflict · `422` Invalid input |
+| **Speaking Order** | **1.** Sadman (`shared-base` + `feature/discovery`) → **2.** Member 3 (`feature/catalogue`) → **3.** Member 2 (`feature/members-cards`) → **4.** Member 4 (`feature/loans` + `feature/holds-fines`) |
+

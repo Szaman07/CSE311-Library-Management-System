@@ -4,6 +4,7 @@ CSE311L, Section 6, Group 4: the design and testing documents for the Library Ma
 
 | File | What it is |
 | --- | --- |
+| [Beginner starter guide](Beginner-Starter-Guide.md) · [visual HTML](viva/Beginner-Starter-Guide.html) · [printable PDF](viva/Beginner-Starter-Guide.pdf) | Zero-experience guide to running the fresh release ZIP in XAMPP in under 5 minutes, with diagrams, folder-structure check, 2-minute test tour, and troubleshooting fixes. |
 | [Team division, branch workflow & viva guide](Team-Division-Workflow-and-Viva-Guide.md) | 4-person work division mapped to GitHub branches, Git workflow, plain-English file-by-file code explanation for teammates, timed 4-speaker demo script, and project viva Q&A bank. |
 | [Feature walkthrough](viva/Feature-walkthrough.html) · [print edition](viva/Feature-walkthrough.pdf) · [PHP source](viva/PHP-source.zip) | Follow a user action through React, Laravel and MariaDB. Includes diagrams, worked line readings and the entry points for all 45 routes in the viva edition. |
 | [Rebuild from GitHub](viva/Rebuild-from-source.md) | Start in a new folder, install the locked dependencies, build React for XAMPP, then check one borrowed copy in both the student and librarian screens. |
