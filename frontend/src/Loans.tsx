@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { usePageRefresh } from './usePageRefresh'
 import { api, errorMessage } from './api'
+import { BookDetails } from './BookDetails'
 
 type Loan = {
   loan_id: number
@@ -13,10 +14,20 @@ type Loan = {
   returned_at: string | null
   renewal_status: 'none' | 'requested' | 'approved' | 'declined'
   can_request_renewal: 0 | 1
+  days_overdue: number
+  fine_amount: number
+  fine_paid: 0 | 1
+  blocks_borrowing: 0 | 1
   waiting: number
 }
 
 type LoanReceipt = { loan_id: number; due_date: string }
+type ReturnReceipt = {
+  loan_id: number
+  fine_amount: number
+  replaced_card: string | null
+  new_card: { card_no: string; expires_on: string } | null
+}
 
 export function Loans({ librarian }: { librarian: boolean }) {
   const [filter, setFilter] = useState('open')
@@ -26,6 +37,7 @@ export function Loans({ librarian }: { librarian: boolean }) {
   const [actionError, setActionError] = useState('')
   const [receipt, setReceipt] = useState('')
   const [busy, setBusy] = useState('')
+  const [openBookId, setOpenBookId] = useState<number | null>(null)
 
   useEffect(() => {
     let current = true
@@ -80,10 +92,21 @@ export function Loans({ librarian }: { librarian: boolean }) {
   }
 
   function returnCopy(loan: Loan) {
-    if (!window.confirm(`Return “${loan.title}”, copy ${loan.barcode}, from ${loan.name}?`)) return
+    const fine = !Number(loan.fine_paid) ? Number(loan.fine_amount) : 0
+    const prompt = fine > 0
+      ? `Return “${loan.title}”, copy ${loan.barcode}, and record ${fine} Tk fine paid by ${loan.name}?`
+      : `Return “${loan.title}”, copy ${loan.barcode}, from ${loan.name}?`
+    if (!window.confirm(prompt)) return
     saveAction(`return-${loan.loan_id}`, async () => {
-      await api(`/api/loans/${loan.loan_id}/return`, 'PATCH')
-      return `Returned “${loan.title}”, copy ${loan.barcode}, for ${loan.name}.`
+      const done = await api<ReturnReceipt>(`/api/loans/${loan.loan_id}/return`, 'PATCH')
+      let message = done.fine_amount > 0
+        ? `Returned “${loan.title}”, copy ${loan.barcode}, and recorded ${done.fine_amount} Tk fine for ${loan.name}.`
+        : `Returned “${loan.title}”, copy ${loan.barcode}, for ${loan.name}.`
+      if (done.new_card) {
+        message += ` Borrowing is unblocked and card ${done.new_card.card_no} was issued`
+        message += done.replaced_card ? ` in place of ${done.replaced_card}.` : '.'
+      }
+      return message
     })
   }
 
@@ -130,12 +153,15 @@ export function Loans({ librarian }: { librarian: boolean }) {
         <ul className="records">
           {rows.map(loan => <li className="catalogue-row" key={loan.loan_id}>
             <div className="record-title">
-              <h2>{loan.title}</h2>
+              <h2><button type="button" className="title-link" onClick={() => setOpenBookId(loan.book_id)}>{loan.title}</button></h2>
               <p>{librarian && `${loan.name} · `}Copy {loan.barcode}</p>
             </div>
             <div className="record-meta">Issued {loan.issued_at.slice(0, 10)}</div>
             <div className="availability">
               <span>{loan.returned_at ? `Returned ${loan.returned_at.slice(0, 10)}` : `Due ${loan.due_date}`}</span>
+              {!loan.returned_at && Number(loan.fine_amount) > 0 && !Number(loan.fine_paid) && (
+                <small>{loan.fine_amount} Tk fine · {loan.days_overdue} days late{Number(loan.blocks_borrowing) ? ' · blocks borrowing' : ''}</small>
+              )}
               {loan.renewal_status !== 'none' && <small>Renewal {loan.renewal_status}</small>}
               {!librarian && Number(loan.can_request_renewal) === 1 && <button className="button-link" type="button" disabled={Boolean(busy)}
                 onClick={() => requestRenewal(loan)}>Request renewal</button>}
@@ -146,11 +172,16 @@ export function Loans({ librarian }: { librarian: boolean }) {
               </>}
               {librarian && !loan.returned_at && <button className="button-link" type="button" disabled={Boolean(busy)}
                 aria-label={`Return copy ${loan.barcode} of ${loan.title}`} onClick={() => returnCopy(loan)}>
-                {busy === `return-${loan.loan_id}` ? 'Returning…' : 'Return copy'}
+                {busy === `return-${loan.loan_id}`
+                  ? 'Returning…'
+                  : (Number(loan.fine_amount) > 0 && !Number(loan.fine_paid) ? `Return & pay ${loan.fine_amount} Tk` : 'Return copy')}
               </button>}
             </div>
           </li>)}
         </ul>
       </>}
+    {/* Clicking a title opens the same book window as the catalogue. */}
+    {openBookId !== null && <BookDetails bookId={openBookId} librarian={librarian} sections={[]} discovery={false}
+      onOpen={setOpenBookId} onClose={() => setOpenBookId(null)} onChanged={refresh} />}
   </section>
 }
