@@ -37,6 +37,12 @@ export function Members() {
     setAppliedWords(words.trim())
   }
 
+  function handleSearchInput(next: string) {
+    setWords(next)
+    // Clearing the box brings back the full member list automatically.
+    if (next.trim() === '' && appliedWords !== '') setAppliedWords('')
+  }
+
   function clearSearch() {
     setWords('')
     setAppliedWords('')
@@ -62,11 +68,8 @@ export function Members() {
         </select>
       </label>
       <label className="form-field">Student ID, name or email
-        <input type="search" value={words} onChange={event => {
-          const next = event.target.value
-          setWords(next)
-          if (next.trim() === '' && appliedWords !== '') setAppliedWords('')
-        }} placeholder="e.g. 2211042 or Rahim" />
+        <input type="search" value={words} onChange={event => handleSearchInput(event.target.value)}
+          placeholder="e.g. 2211042 or Rahim" />
       </label>
       <button type="submit" className="button-primary">Find</button>
       {(appliedWords !== '' || statusFilter !== '') && (

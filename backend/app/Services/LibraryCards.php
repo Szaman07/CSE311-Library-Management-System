@@ -31,12 +31,13 @@ class LibraryCards
                 abort(409, 'Only active members can get a card.');
             }
 
-            // Card numbers look like LIB-0002-2: the member's number, then which card it is.
+            // Card numbers look like LIB-0002-2: 4-digit member ID, then how many cards they have had.
             $cardsSoFar = $db->selectOne(
                 'SELECT COUNT(*) AS n FROM library_card WHERE account_id = ?',
                 [$accountId]
             )->n;
-            $cardNo = 'LIB-'.str_pad((string) $accountId, 4, '0', STR_PAD_LEFT).'-'.($cardsSoFar + 1);
+            $paddedId = str_pad((string) $accountId, 4, '0', STR_PAD_LEFT);
+            $cardNo = 'LIB-'.$paddedId.'-'.($cardsSoFar + 1);
 
             // The old card must stop being active first: only one active card is allowed.
             $db->update(

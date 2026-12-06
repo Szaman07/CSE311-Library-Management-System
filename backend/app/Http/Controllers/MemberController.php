@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Account;
 use App\Services\LibraryCards;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,66 +10,92 @@ use Illuminate\Support\Facades\DB;
 class MemberController extends Controller
 {
     /**
-     * GET /api/accounts: members, for librarians.
-     * Filters: ?status=pending, ?role=student, ?q=rahim (name, email or student ID;
-     * the first digits of an ID are enough, e.g. ?q=2211042).
+     * GET /api/accounts: list or search members (librarians only).
+     * Filters: ?status=pending|active|suspended|deactivated, ?role=student|librarian,
+     *          ?q=rahim (name, email, or the first digits of a student ID like 2211042).
      */
     public function index(Request $request): JsonResponse
     {
         $this->requireLibrarian($request, 'Only librarians can see members.');
+
         $filters = $request->validate([
             'status' => ['sometimes', 'string', 'in:pending,active,suspended,deactivated'],
             'role' => ['sometimes', 'string', 'in:student,librarian'],
             'q' => ['sometimes', 'string', 'max:150'],
         ]);
-        $members = Account::query()->select('account_id', 'name', 'email', 'role', 'status',
-            'student_no', 'phone', 'last_login_at');
+
+        $sql = 'SELECT account_id, name, email, role, status, student_no, phone, last_login_at
+                FROM account
+                WHERE 1 = 1';
+        $params = [];
+
         if (isset($filters['status'])) {
-            $members->where('status', $filters['status']);
+            $sql .= ' AND status = ?';
+            $params[] = $filters['status'];
         }
         if (isset($filters['role'])) {
-            $members->where('role', $filters['role']);
+            $sql .= ' AND role = ?';
+            $params[] = $filters['role'];
         }
         if (isset($filters['q'])) {
             $q = $filters['q'];
-            $members->where(function ($query) use ($q) {
-                $query->where('name', 'like', '%'.$q.'%')
-                    ->orWhere('email', 'like', '%'.$q.'%')
-                    ->orWhere('student_no', 'like', $q.'%');
-            });
+            $sql .= " AND (name LIKE CONCAT('%', ?, '%')
+                        OR email LIKE CONCAT('%', ?, '%')
+                        OR student_no LIKE CONCAT(?, '%'))";
+            $params[] = $q;
+            $params[] = $q;
+            $params[] = $q;
         }
+        $sql .= ' ORDER BY name, account_id';
 
-        return response()->json($members->orderBy('name')->orderBy('account_id')->get());
+        $rows = DB::connection('lib_members')->select($sql, $params);
+
+        return response()->json($rows);
     }
 
+    /**
+     * PATCH /api/accounts/{id}: approve, suspend, reactivate, or close a student account.
+     * Sends: { "status": "active" | "suspended" | "deactivated" }
+     */
     public function update(Request $request, int $id): JsonResponse
     {
         $this->requireLibrarian($request, 'Only librarians can change members.');
+
         $data = $request->validate([
             'status' => ['required', 'string', 'in:active,suspended,deactivated'],
         ]);
         $status = $data['status'];
         $librarianId = (int) $request->user()->account_id;
+
         $members = DB::connection('lib_members');
         $account = $members->transaction(function () use ($members, $id, $status, $librarianId) {
-            // Checkout locks this same account before lending, so deactivation cannot race an issue.
-            $account = Account::query()->lockForUpdate()->find($id);
+            // Lock this student row first (checkout locks it too, so closing cannot race issuing a book).
+            $account = $members->selectOne(
+                'SELECT account_id, name, email, role, status, student_no
+                 FROM account WHERE account_id = ? FOR UPDATE',
+                [$id]
+            );
             if (! $account) {
                 abort(404, 'Member not found.');
             }
             if ($account->role !== 'student') {
                 abort(409, 'Librarian accounts cannot be changed here.');
             }
+
+            // A student cannot close their account while they still have open books or unpaid fines.
             if ($status === 'deactivated') {
                 $openLoans = $members->selectOne(
-                    'SELECT COUNT(*) AS n FROM lib_catalog.loan WHERE account_id = ? AND returned_at IS NULL',
+                    'SELECT COUNT(*) AS n FROM lib_catalog.loan
+                     WHERE account_id = ? AND returned_at IS NULL',
                     [$id]
                 )->n;
                 if ($openLoans > 0) {
                     abort(409, 'This member still has books out.');
                 }
+
                 $unpaidFines = $members->selectOne(
-                    'SELECT COUNT(*) AS n FROM lib_catalog.loan_fine_status WHERE account_id = ? AND is_paid = 0',
+                    'SELECT COUNT(*) AS n FROM lib_catalog.loan_fine_status
+                     WHERE account_id = ? AND is_paid = 0',
                     [$id]
                 )->n;
                 if ($unpaidFines > 0) {
@@ -78,11 +103,13 @@ class MemberController extends Controller
                 }
             }
 
-            $account->status = $status;
-            $account->save();
+            $members->update('UPDATE account SET status = ? WHERE account_id = ?', [$status, $id]);
+
+            // Suspending or closing signs the student out immediately by deleting their login tokens.
             if ($status !== 'active') {
-                $account->tokens()->delete();
+                $members->delete('DELETE FROM personal_access_tokens WHERE tokenable_id = ?', [$id]);
             }
+
             // Closing an account (graduated or left) also clears any open holds and pending card requests.
             if ($status === 'deactivated') {
                 $members->update(
@@ -98,7 +125,9 @@ class MemberController extends Controller
                 );
             }
 
-            return $account->only(['account_id', 'name', 'email', 'role', 'status', 'student_no']);
+            $account->status = $status;
+
+            return $account;
         }, 3);
 
         return response()->json($account);
