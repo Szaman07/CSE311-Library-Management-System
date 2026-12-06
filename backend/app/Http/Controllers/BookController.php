@@ -7,7 +7,6 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
@@ -56,7 +55,10 @@ class BookController extends Controller
                                    JOIN author AS a ON a.author_id = ba.author_id
                                    WHERE ba.book_id = b.book_id
                                      AND a.name LIKE CONCAT('%', ?, '%')))";
-            array_push($params, $q, $q, $q, $q);
+            $params[] = $q;
+            $params[] = $q;
+            $params[] = $q;
+            $params[] = $q;
         }
         if ($request->filled('genre')) {
             $sql .= ' AND b.genre_id = ?';
@@ -103,9 +105,12 @@ class BookController extends Controller
         $db = DB::connection('lib_catalog');
 
         $bookId = $db->transaction(function () use ($db, $data) {
-            $fields = Arr::except($data, 'author_ids');
-            $bookId = $db->table('book')->insertGetId($fields);
-            $this->addAuthors($db, $bookId, $data['author_ids'] ?? []);
+            // Separate author_ids because authors live in the book_author junction table, not book.
+            $authorIds = $data['author_ids'] ?? [];
+            unset($data['author_ids']);
+
+            $bookId = $db->table('book')->insertGetId($data);
+            $this->addAuthors($db, $bookId, $authorIds);
             return $bookId;
         });
 
@@ -124,15 +129,18 @@ class BookController extends Controller
         $db = DB::connection('lib_catalog');
 
         $db->transaction(function () use ($db, $data, $id) {
-            $fields = Arr::except($data, 'author_ids');
-            if ($fields) {
-                $db->table('book')->where('book_id', $id)->update($fields);
+            $hasAuthors = isset($data['author_ids']);
+            $authorIds = $data['author_ids'] ?? [];
+            unset($data['author_ids']);
+
+            if ($data) {
+                $db->table('book')->where('book_id', $id)->update($data);
             }
 
             // Sending author_ids replaces the whole list of authors.
-            if (isset($data['author_ids'])) {
+            if ($hasAuthors) {
                 $db->delete('DELETE FROM book_author WHERE book_id = ?', [$id]);
-                $this->addAuthors($db, $id, $data['author_ids']);
+                $this->addAuthors($db, $id, $authorIds);
             }
         });
 
@@ -218,21 +226,44 @@ class BookController extends Controller
         }
 
         // publish_date can be "2012" or "September 21, 1937": the year is its last 4 characters.
-        $lastFour = substr($found['publish_date'] ?? '', -4);
+        $publishDate = $found['publish_date'] ?? '';
+        $lastFour = substr($publishDate, -4);
         $year = null;
         if (ctype_digit($lastFour)) {
             $year = (int) $lastFour;
+        }
+
+        // Pull out plain author names, up to 5 subject names, and the first publisher name.
+        $authorNames = [];
+        foreach ($found['authors'] ?? [] as $author) {
+            if (isset($author['name'])) {
+                $authorNames[] = $author['name'];
+            }
+        }
+        $subjectNames = [];
+        foreach ($found['subjects'] ?? [] as $subject) {
+            if (isset($subject['name']) && count($subjectNames) < 5) {
+                $subjectNames[] = $subject['name'];
+            }
+        }
+        $publisher = null;
+        if (isset($found['publishers'][0]['name'])) {
+            $publisher = $found['publishers'][0]['name'];
+        }
+        $cover = null;
+        if (isset($found['cover']['medium'])) {
+            $cover = $found['cover']['medium'];
         }
 
         // Open Library has no description: the librarian types a one-line summary.
         return response()->json([
             'isbn' => $isbn,
             'title' => $found['title'] ?? null,
-            'authors' => array_column($found['authors'] ?? [], 'name'),
-            'publisher' => $found['publishers'][0]['name'] ?? null,
+            'authors' => $authorNames,
+            'publisher' => $publisher,
             'published_year' => $year,
-            'subjects' => array_slice(array_column($found['subjects'] ?? [], 'name'), 0, 5),
-            'cover' => $found['cover']['medium'] ?? null,
+            'subjects' => $subjectNames,
+            'cover' => $cover,
         ]);
     }
 

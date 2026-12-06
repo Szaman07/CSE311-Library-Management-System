@@ -176,7 +176,7 @@ export async function uploadCover(bookId: number, file: File) {
   const res = await fetch(addressOf(`/api/books/${bookId}/cover`), { method: 'POST', headers, body: form })
   const data = await res.json().catch(() => null)
   if (!res.ok) {
-    const validation = Object.values(data?.errors ?? {}).flat().join(' ')
+    const validation = readValidationErrors(data)
     throw new Error(validation || data?.message || `Upload failed (${res.status}).`)
   }
   return data as { book_id: number; cover: string }
