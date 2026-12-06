@@ -138,8 +138,8 @@ function MemberPanel({ accountId, revision, onChanged, onClose }: {
     loansText = member.open_loans.map(loan => `${loan.title}, copy ${loan.barcode} (due ${loan.due_date})`).join('; ')
   }
   let finesText = 'None'
-  if (member.unpaid_fines.length === 1) finesText = `${fineTotal} Tk on 1 loan (return & pay on Circulation or Fines)`
-  if (member.unpaid_fines.length > 1) finesText = `${fineTotal} Tk on ${member.unpaid_fines.length} loans (return & pay on Circulation or Fines)`
+  if (member.unpaid_fines.length === 1) finesText = `${fineTotal} Tk on 1 loan (clear fine & return on Circulation or Fines)`
+  if (member.unpaid_fines.length > 1) finesText = `${fineTotal} Tk on ${member.unpaid_fines.length} loans (clear fine & return on Circulation or Fines)`
 
   async function newCard() {
     let question = `Issue a library card to ${name}?`
