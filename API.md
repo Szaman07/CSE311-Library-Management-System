@@ -222,18 +222,17 @@ A smaller `distance` means closer in meaning (0 = the same).
 
 ## Branches
 
-Each area is built on its own branch and merged into `main` through a reviewed pull request.
+Each area is separated onto its own GitHub branch on top of `shared-base` and merged into `main` through a reviewed pull request:
 
-| Branch | Sections |
-|---|---|
-| `feature/auth` | 1 |
-| `feature/members-cards` | 2 |
-| `feature/catalogue` | 3 |
-| `feature/loans` | 4 |
-| `feature/holds-fines` | 5, 6 |
-| `feature/discovery` | 7 |
-
-Sign-in (`feature/auth`) is needed by every other area to know who is asking. Until it is merged, other branches can test with a fixed account.
+| Branch | Owner (Group 4) | Sections |
+|---|---|---|
+| `shared-base` | Sadman Zaman *(Lead)* | 1 (Sign-in, XAMPP core, SQL schema & shared UI shell) |
+| `feature/members-cards` | Ayat Ibne Shakhawot | 2 (Members, library cards & card requests) |
+| `feature/catalogue` | Faiyaz Intesar | 3 (Catalogue, sections, books, copies & covers) |
+| `feature/loans` | Munia Islam Srabon | 4 (Loans, circulation, atomic return & renewals) |
+| `feature/holds-fines` | Munia Islam Srabon | 5, 6 (Online holds, overdue fines & 1-click Return & pay) |
+| `feature/discovery` | Sadman Zaman *(Lead)* | 7 (Smart Discovery — built on top of `feature/catalogue`) |
+| `main` | All 4 Members | Final integrated release (`v1.0.0`) merging all 5 feature branches |
 
 ## Trying the endpoints
 
