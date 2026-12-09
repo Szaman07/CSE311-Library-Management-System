@@ -10,7 +10,7 @@ A web-based university library management system built with raw SQL schemas on M
 
 ## 1. Repository Branches and Team Ownership
 
-The repository uses 7 branches with clear module boundaries: one shared base branch, five feature branches assigned across Group 4, and the integrated `main` branch. [`.github/CODEOWNERS`](.github/CODEOWNERS) asks the repository owner to review every pull request.
+The repository uses 7 branches with clear module boundaries: one shared base branch, five feature branches assigned across Group 4, and the integrated `main` branch. A GitHub ruleset protects `main`: changes arrive through a pull request approved by the code owner named in [`.github/CODEOWNERS`](.github/CODEOWNERS), and the branch cannot be force-pushed or deleted.
 
 | Branch | Role | Owner (Group 4) | Scope and Routes | Owned Files |
 | --- | --- | --- | --- | --- |
